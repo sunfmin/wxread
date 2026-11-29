@@ -2,20 +2,40 @@
   "suites": {
     "rust": {
       "prod_lines": 13803,
-      "test_lines": 10089,
-      "tests": 445,
+      "test_lines": 10144,
+      "tests": 449,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 7509,
-      "uncovered_lines": 1438
+      "covered_lines": 7573,
+      "uncovered_lines": 1374
     }
   },
   "loosened": [],
   "kept": [],
+  "kept_spans": [
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/window.rs",
+      "start": 316,
+      "end": 510,
+      "function": "idle",
+      "hash": "99ad335d424fdfed",
+      "reason": "idle and Window::of/look/act/restore read the real HID idle time and the running WeChat's on-screen windows (CGWindowList), and drive it: a fast test has no WeChat window to look at, so it could only run these lines, not assert what they decide; what is decided from them is wxread_leave's, tested there"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/window.rs",
+      "start": 574,
+      "end": 850,
+      "function": "recognize",
+      "hash": "5ff1dcb1d34bc5bc",
+      "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests"
+    }
+  ],
   "measured": {
     "rust": {
-      "uncovered_lines": 1438,
-      "test_seconds": 28.231
+      "uncovered_lines": 1374,
+      "test_seconds": 28.536
     }
   }
 }
