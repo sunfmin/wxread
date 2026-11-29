@@ -14,4 +14,4 @@ wxread-sqlcipher = { path = "../sqlcipher" }
 # `cargo flux` (through ../../verify.sh) checks every refinement in this crate.
 [package.metadata.flux]
 enabled = true
-check_overflow = "strict"
+check-overflow = "strict"

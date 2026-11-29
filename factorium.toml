@@ -1,6 +1,6 @@
 # How factorium gates this repo (factorium SPEC.md §5).
 [gate]
 fast = "./gate.sh"
-# Not yet measured on this host: the gate was red at its tool check
-# (wxread#1 re-pins the checkers and measures it).
-fast_limit = 1200
+# Measured on this host with flux-toolchain 2026.11.24: 68s from an empty
+# target directory, 11s warm; the limit is about four times the cold run.
+fast_limit = 300

@@ -15,4 +15,4 @@ proptest.workspace = true
 # `cargo flux` (through ../../verify.sh) checks every refinement in this crate.
 [package.metadata.flux]
 enabled = true
-check_overflow = "strict"
+check-overflow = "strict"
