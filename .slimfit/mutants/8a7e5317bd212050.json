@@ -1,0 +1,18 @@
+{
+  "tree": "c817863f7f06f78dd3152fec8d5f1f17a73317cc+d1fba762150c532c",
+  "picker": "codex:01a22637-2f46-7ad3-8fff-b64b061ede2e:default",
+  "author": "claude-code:0dd0cfa7-f864-5977-b17a-25d2bd5c82ec:opus",
+  "none": "The Rust suite lists no candidates, and the removed tests exercised a shell release workflow outside its mutation scope.",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/release.rs:45: a_release_is_tagged_with_the_version_cargo_builds",
+      "crates/cli/tests/release.rs:56: the_formula_installs_what_was_packaged_from_the_release",
+      "crates/cli/tests/release.rs:90: package_refuses_what_was_not_built",
+      "crates/cli/tests/release.rs:108: a_build_with_no_stable_toolchain_says_how_to_get_it",
+      "crates/cli/tests/release.rs:126: the_install_line_names_one_toolchain_and_both_targets",
+      "crates/cli/tests/release.rs:148: the_tap_is_not_pushed_without_a_formula",
+      "crates/cli/tests/release.rs:155: the_workflow_runs_the_steps_the_readme_gives_in_order"
+    ]
+  },
+  "added_lines": 6
+}
