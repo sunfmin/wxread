@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use serde_json::{Value, json};
 use wxread_doctor::{ALLOW_READING, DATA_DIR_UNDER_HOME, Permission};
 
-use crate::common::{World, snapshot};
+use crate::common::{World, cleared, snapshot};
 
 const DATABASES: [&str; 3] = ["contact/contact.db", "message/message_0.db", "session/session.db"];
 
@@ -61,9 +61,7 @@ fn each_way_the_keys_help_shows_to_supply_the_keys_opens_every_database() {
     let bin = std::path::Path::new(env!("CARGO_BIN_EXE_wxread")).parent().unwrap();
     for code in shown {
         let line = code.replace("<file>", &format!("'{}'", file.display()));
-        let out = std::process::Command::new("/bin/sh")
-            .args(["-c", &line])
-            .env_clear()
+        let out = cleared(std::process::Command::new("/bin/sh").args(["-c", &line]))
             .env("HOME", &world.home)
             .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
             .output()

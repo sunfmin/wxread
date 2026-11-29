@@ -95,9 +95,20 @@ impl World {
     /// The command line of wxread with `args`, in this world.
     pub fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_wxread"));
-        command.args(args).env_clear().env("HOME", &self.home);
+        cleared(command.args(args)).env("HOME", &self.home);
         command
     }
+}
+
+/// `command` with no environment but where a coverage run (slimfit's) has the
+/// binary write its profile: without it, an instrumented wxread writes one
+/// into the test's directory and its lines count as never run.
+pub fn cleared(command: &mut Command) -> &mut Command {
+    command.env_clear();
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
+    command
 }
 
 /// The keys of each database of `keyed`, its path under db_storage with the

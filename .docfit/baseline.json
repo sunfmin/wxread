@@ -1,0 +1,76 @@
+{
+  "GLOSSARY.md": {
+    "bytes": 9247
+  },
+  "README.md": {
+    "bytes": 5743,
+    "paragraph": 698
+  },
+  "docs/adr/0002-pure-crates-checked-by-flux.md": {
+    "paragraph": 739
+  },
+  "docs/adr/0003-databases-are-read-in-memory.md": {
+    "paragraph": 832
+  },
+  "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md": {
+    "bytes": 3208,
+    "paragraph": 852
+  },
+  "docs/adr/0005-keys-from-the-crypto-call.md": {
+    "bytes": 6173,
+    "paragraph": 901
+  },
+  "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md": {
+    "paragraph": 885
+  },
+  "docs/adr/0007-voice-is-decoded-in-process.md": {
+    "paragraph": 782
+  },
+  "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md": {
+    "bytes": 4010,
+    "paragraph": 778
+  },
+  "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md": {
+    "paragraph": 897
+  },
+  "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md": {
+    "bytes": 3439,
+    "paragraph": 1177
+  },
+  "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md": {
+    "paragraph": 1198
+  },
+  "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md": {
+    "paragraph": 709
+  },
+  "docs/adr/0013-a-note-sent-into-a-chat-is-its-items-as-a-favorites-note-is.md": {
+    "paragraph": 827
+  },
+  "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md": {
+    "paragraph": 846
+  },
+  "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md": {
+    "bytes": 4839,
+    "paragraph": 774
+  },
+  "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md": {
+    "bytes": 3964
+  },
+  "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md": {
+    "bytes": 3572,
+    "pointers": [
+      "help.txt",
+      "short.txt"
+    ]
+  },
+  "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md": {
+    "bytes": 6218
+  },
+  "docs/leave-group.md": {
+    "bytes": 16513,
+    "paragraph": 1288
+  },
+  "docs/moment-cache.md": {
+    "paragraph": 662
+  }
+}
