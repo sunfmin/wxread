@@ -1,0 +1,39 @@
+#!/bin/sh
+# A stand-in, by the name it is run as, for gh, rustup, cargo, lipo, ruby,
+# arch and sleep in tests/release.rs: each logs its argv to $FAKE_ARGV_LOG.
+# `gh run view <id> --json` answers the next line of $FAKE_STATE/views.
+set -eu
+name=$(basename "$0")
+echo "$name $*" >>"$FAKE_ARGV_LOG"
+case "$name $*" in
+"gh workflow run"*) touch "$FAKE_STATE/dispatched" ;;
+"gh run list"*) [ ! -e "$FAKE_STATE/dispatched" ] || echo 42 ;;
+"gh run view"*--json*)
+    head -n1 "$FAKE_STATE/views"
+    # the last answer is kept: a run polled again says it again
+    [ "$(wc -l <"$FAKE_STATE/views")" -le 1 ] || sed -i '' 1d "$FAKE_STATE/views"
+    ;;
+"gh run"*) ;;
+"rustup target list"*) printf 'aarch64-apple-darwin\nx86_64-apple-darwin\n' ;;
+"rustup which"*) echo "$(dirname "$0")/cargo" ;;
+"rustup"*) ;;
+"cargo build"*)
+    target=$(echo "$*" | sed 's/.*--target \([^ ]*\).*/\1/')
+    mkdir -p "target/$target/release"
+    printf '#!/bin/sh\necho "wxread %s"\n' "$WXREAD_RELEASE" >"target/$target/release/wxread"
+    chmod +x "target/$target/release/wxread"
+    ;;
+"cargo"*) ;;
+"lipo -create"*)
+    shift 2
+    out=$1
+    shift
+    cp "$1" "$out"
+    ;;
+"lipo -archs"*) echo "x86_64 arm64" ;;
+"arch"*)
+    shift
+    exec "$@"
+    ;;
+*) ;;
+esac

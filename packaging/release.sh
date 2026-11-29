@@ -1,162 +1,140 @@
 #!/bin/sh
-# What a release is made of, one step per subcommand, so the workflow
-# (.github/workflows/release.yml) and a human at a terminal run the same thing.
+# One version of wxread (sunfmin/homebrew-tap's README is the contract): this
+# repo builds it; sunfmin/homebrew-tap's release workflow signs, notarizes and
+# publishes it. factorium.toml's cut step runs `packaging/release.sh cut
+# $FACTORIUM_VERSION` in a worktree at the base's tip, then factorium tags
+# what it left at HEAD and `brew upgrade`s sunfmin/tap/wxread.
 #
-#   release.sh version          the version Cargo builds
-#   release.sh check <tag>      fail unless <tag> is v<version>
-#   release.sh build            both macOS binaries, Apple Silicon and Intel,
-#                               on rustup's stable toolchain
-#   release.sh package          what was built, checked, to
-#                               dist/wxread-<version>-macos-<arch>.tar.gz, with
-#                               dist/SHA256SUMS and the formula dist/wxread.rb
-#   release.sh formula          the Homebrew formula for the archives in dist/
-#   release.sh release          what is in dist/ to this repository's release
-#                               v<version>, which the formula downloads from
-#   release.sh tap              dist/wxread.rb to the tap, as Formula/wxread.rb
-#   release.sh publish          release, then tap
+#   release.sh build <vX.Y.Z> <outdir>
+#                             what the tap's workflow runs at the tag: release
+#                             builds of aarch64 and x86_64 on rustup's stable
+#                             toolchain, each checked to say `wxread X.Y.Z`,
+#                             `lipo -create`d into <outdir>/wxread, and the
+#                             formula <outdir>/wxread.rb, its url and sha256
+#                             left as @URL@ and @SHA256@ for the tap to fill
+#                             in. X.Y.Z must be Cargo.toml's version. Signs
+#                             nothing, needs no secret.
+#   release.sh cut <vX.Y.Z>   writes X.Y.Z to Cargo.toml (and Cargo.lock) and
+#                             commits it, tags it v<X.Y.Z>, builds it, pushes
+#                             the tag, runs the tap's release.yml on it and
+#                             waits for that run, bounded (RELEASE_WAIT_LIMIT
+#                             seconds from the cut's start, default 2400). A
+#                             run that fails or does not finish fails the cut:
+#                             the run is cancelled and the tag deleted, here
+#                             and on origin. Publishes nothing from this host.
 #
-# A release by hand is `check`, `build`, `package`, `publish`, at the tag's
-# commit, from a shell where `gh` and `git` may write this repository and the
-# tap. Each step can run again: a publish that failed half way is run again.
-#
-# DIST names another directory than dist/; CARGO_TARGET_DIR is where `build`
-# put the binaries, as for cargo.
+# DIST names the directory `cut` builds into, dist/ by default.
 set -eu
 cd "$(dirname "$0")/.."
 
+# A cut runs under factorium's daemon, whose PATH may lack rustup's
+# ~/.cargo/bin. It goes last, so a cargo already on PATH still comes first;
+# `toolchain` puts stable's own bin first below.
+PATH="$PATH:$HOME/.cargo/bin"
+export PATH
+
 NAME=wxread
-REPO=sunfmin/wxread
+REPO=https://github.com/sunfmin/wxread
 TAP=sunfmin/homebrew-tap
-ARCHES="arm64 x86_64"
+TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
-TARGET_DIR=${CARGO_TARGET_DIR:-target}
 
+usage() {
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z>" >&2
+    exit 2
+}
+
+# check_tag <tag>: a version tag vX.Y.Z, or usage.
+check_tag() {
+    printf '%s\n' "$1" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+' || {
+        echo "release: '$1' is not a version tag vX.Y.Z" >&2
+        usage
+    }
+}
+
+# The version Cargo builds: [workspace.package]'s.
 version() {
-    cargo pkgid -p "$NAME" | sed 's/.*[#@]//'
+    awk '/^\[/ { in_package = ($0 == "[workspace.package]") }
+        in_package && /^version = / { gsub(/"/, "", $3); print $3; exit }' Cargo.toml
 }
 
-# The Rust target that builds for an arch.
-target() {
-    case "$1" in
-    arm64) echo aarch64-apple-darwin ;;
-    *) echo "$1-apple-darwin" ;;
-    esac
-}
-
-archive() {
-    echo "$NAME-$(version)-macos-$1.tar.gz"
-}
-
-sha() {
-    shasum -a 256 "$1" | cut -d' ' -f1
-}
-
-# Fails, naming the step to run first, unless every archive is in dist/.
-packaged() {
-    for arch in $ARCHES; do
-        [ -f "$DIST/$(archive "$arch")" ] || {
-            echo "release: $DIST/$(archive "$arch") is missing: package it first (packaging/release.sh build, then package)" >&2
-            exit 1
-        }
-    done
-}
-
-case "${1:-}" in
-version)
-    version
-    ;;
-check)
-    tag=${2:?usage: release.sh check <tag>}
-    if [ "$tag" != "v$(version)" ]; then
-        echo "release: the tag $tag is not v$(version), the version in Cargo.toml: set the version there, or tag v$(version)" >&2
-        exit 1
-    fi
-    ;;
-build)
-    # The toolchain's own bin goes first on PATH. A `cargo` that is ahead of
-    # rustup's there (Homebrew's) has no Intel target, and `rustup run stable
-    # cargo` is not enough: the cargo it starts still finds the `rustc` that
-    # is first on PATH. RUSTUP_TOOLCHAIN would override stable: the gate's
-    # nightly is not what a release is built with.
+# toolchain: rustup's stable toolchain with both targets, its own bin first on
+# PATH. A `cargo` ahead of rustup's there (Homebrew's) has no Intel target, and
+# rustup's proxy is not enough, as the cargo it starts still finds the `rustc`
+# first on PATH. RUSTUP_TOOLCHAIN would override stable: the gate's nightly is
+# not what a release is built with. A missing toolchain or target is installed
+# (into ~/.rustup): the tap's runner has neither.
+toolchain() {
     unset RUSTUP_TOOLCHAIN
-    targets=$(for arch in $ARCHES; do target "$arch"; done)
-    rustup=$(PATH="$PATH:$HOME/.cargo/bin" command -v rustup) || rustup=
-    stable=$([ -n "$rustup" ] && "$rustup" which --toolchain stable cargo 2>/dev/null) || stable=
-    installed=$([ -n "$stable" ] && "$rustup" target list --installed --toolchain stable) || installed=
-    for target in $targets; do
-        echo "$installed" | grep -qx "$target" && continue
-        # shellcheck disable=SC2086
-        cat >&2 <<EOF
-release: build needs rustup's stable toolchain with the target $target, and ${rustup:+that is not installed}${rustup:-no rustup is installed (https://rustup.rs)}. With rustup, get it with:
-    rustup toolchain install stable --profile minimal --target $(echo $targets | tr " " ,)
-EOF
+    command -v rustup >/dev/null || {
+        echo "release: building both arches needs rustup (https://rustup.rs)" >&2
         exit 1
+    }
+    installed=$(rustup target list --installed --toolchain stable 2>/dev/null) || installed=
+    for target in $TARGETS; do
+        printf '%s\n' "$installed" | grep -qx "$target" && continue
+        # shellcheck disable=SC2086 # the targets are words
+        rustup toolchain install stable --no-self-update --profile minimal \
+            --target "$(echo $TARGETS | tr ' ' ,)" >&2
+        break
     done
-    PATH="$(dirname "$stable"):$PATH"
+    PATH="$(dirname "$(rustup which --toolchain stable cargo)"):$PATH"
     export PATH
-    for target in $targets; do
-        cargo build --release --locked -p "$NAME" --target "$target"
-    done
-    ;;
-package)
-    for arch in $ARCHES; do
-        built=$TARGET_DIR/$(target "$arch")/release/$NAME
-        [ -f "$built" ] || {
-            echo "release: $built is missing: build it first (packaging/release.sh build)" >&2
-            exit 1
-        }
-    done
-    for arch in $ARCHES; do
-        built=$TARGET_DIR/$(target "$arch")/release/$NAME
-        # Each is the arch it is packaged as, and `wxread --version` says the
-        # release. A binary this machine cannot run (Intel, with no Rosetta)
-        # is only checked for its arch.
-        lipo -archs "$built" | grep -qx "$arch" || {
-            echo "release: $built is not an $arch binary: build it again (packaging/release.sh build)" >&2
-            exit 1
-        }
+}
+
+# build <X.Y.Z> <outdir>: the universal binary and the formula in <outdir>.
+build() {
+    [ "$1" = "$(version)" ] || {
+        echo "release: v$1 is not v$(version), the version in Cargo.toml: cut it (release.sh cut v$1), or build v$(version)" >&2
+        exit 1
+    }
+    toolchain
+    # build.rs stamps WXREAD_RELEASE as the version, whatever the checkout.
+    WXREAD_RELEASE=$1
+    export WXREAD_RELEASE
+    slices=
+    for target in $TARGETS; do
+        cargo build --release --locked --quiet -p "$NAME" --target "$target"
+        slice=target/$target/release/$NAME
+        # A slice this machine cannot run (Intel, with no Rosetta) is
+        # checked once it is in the universal binary, as the arch it runs.
+        arch=${target%%-*}
+        [ "$arch" = aarch64 ] && arch=arm64
         if arch "-$arch" /usr/bin/true 2>/dev/null; then
-            said=$(arch "-$arch" "$built" --version)
-            if [ "$said" != "$NAME $(version)" ]; then
-                echo "release: $built --version says '$said', not '$NAME $(version)': build it at the commit tagged v$(version), with no changes" >&2
+            said=$(arch "-$arch" "$slice" --version)
+            [ "$said" = "$NAME $1" ] || {
+                echo "release: $slice --version says '$said', not '$NAME $1'" >&2
                 exit 1
-            fi
+            }
         else
-            echo "release: this machine cannot run $arch: its --version was not checked" >&2
+            echo "release: this machine cannot run $arch: $slice --version was not checked" >&2
         fi
+        slices="$slices $slice"
     done
-    mkdir -p "$DIST"
-    for arch in $ARCHES; do
-        built=$TARGET_DIR/$(target "$arch")/release/$NAME
-        tar -czf "$DIST/$(archive "$arch")" -C "$(dirname "$built")" "$NAME"
-        echo "$DIST/$(archive "$arch")"
-    done
-    (cd "$DIST" && for arch in $ARCHES; do shasum -a 256 "$(archive "$arch")"; done) > "$DIST/SHA256SUMS"
-    "$0" formula > "$DIST/$NAME.rb"
-    ruby -c "$DIST/$NAME.rb" >/dev/null
-    echo "$DIST/SHA256SUMS"
-    echo "$DIST/$NAME.rb"
-    ;;
-formula)
-    packaged
-    base=https://github.com/$REPO/releases/download/v$(version)
-    cat <<FORMULA
+    rm -rf "$2"
+    mkdir -p "$2"
+    # shellcheck disable=SC2086 # the slices are paths without spaces
+    lipo -create -output "$2/$NAME" $slices
+    archs=$(lipo -archs "$2/$NAME")
+    [ "$archs" = "x86_64 arm64" ] || {
+        echo "release: $2/$NAME holds '$archs', not 'x86_64 arm64'" >&2
+        exit 1
+    }
+    said=$("$2/$NAME" --version)
+    [ "$said" = "$NAME $1" ] || {
+        echo "release: $2/$NAME --version says '$said', not '$NAME $1'" >&2
+        exit 1
+    }
+    cat >"$2/$NAME.rb" <<FORMULA
 class Wxread < Formula
   desc "Agent CLI that reads WeChat for Mac 4.x directly"
-  homepage "https://github.com/$REPO"
-  version "$(version)"
+  homepage "$REPO"
+  url "@URL@"
+  sha256 "@SHA256@"
+  version "$1"
   license "Apache-2.0"
 
   depends_on :macos
-
-  on_arm do
-    url "$base/$(archive arm64)"
-    sha256 "$(sha "$DIST/$(archive arm64)")"
-  end
-  on_intel do
-    url "$base/$(archive x86_64)"
-    sha256 "$(sha "$DIST/$(archive x86_64)")"
-  end
 
   def install
     bin.install "wxread"
@@ -179,63 +157,120 @@ class Wxread < Formula
   end
 end
 FORMULA
-    ;;
-release)
-    packaged
-    for file in SHA256SUMS "$NAME.rb"; do
-        [ -f "$DIST/$file" ] || {
-            echo "release: $DIST/$file is missing: package it first (packaging/release.sh package)" >&2
-            exit 1
-        }
-    done
-    files="$DIST/SHA256SUMS $DIST/$NAME.rb"
-    for arch in $ARCHES; do
-        files="$files $DIST/$(archive "$arch")"
-    done
-    # A release that is there already takes the files again.
-    if gh release view "v$(version)" -R "$REPO" >/dev/null 2>&1; then
-        # shellcheck disable=SC2086
-        gh release upload "v$(version)" -R "$REPO" --clobber $files
-    else
-        # shellcheck disable=SC2086
-        gh release create "v$(version)" -R "$REPO" --verify-tag --title "$NAME $(version)" \
-            --generate-notes $files
+    ruby -c "$2/$NAME.rb" >/dev/null
+}
+
+# set_version <X.Y.Z>: Cargo.toml's [workspace.package] version and the
+# workspace's entries in Cargo.lock, committed; nothing when they say it.
+set_version() {
+    [ "$1" = "$(version)" ] && return
+    awk -v v="$1" '/^\[/ { in_package = ($0 == "[workspace.package]") }
+        in_package && /^version = / { $0 = "version = \"" v "\"" } { print }' Cargo.toml >Cargo.toml.new
+    mv Cargo.toml.new Cargo.toml
+    (toolchain && cargo update --workspace --offline --quiet)
+    git add Cargo.toml Cargo.lock
+    git commit --quiet -m "$NAME $1"
+}
+
+# latest_run <tag>: the id of the newest run of the tap's release.yml on
+# wxread <tag>, or nothing.
+latest_run() {
+    gh run list -R "$TAP" --workflow release.yml --event workflow_dispatch --limit 50 \
+        --json databaseId,displayTitle \
+        --jq "[.[] | select(.displayTitle == \"$NAME $1\") | .databaseId] | max // empty"
+}
+
+# end_cut, on the cut's exit: on success the tag stays, for factorium's tag
+# step to find on HEAD. Otherwise a run it dispatched that has not completed
+# is cancelled first, so no run is left building a tag that is gone; then the
+# tag it made is deleted, here and on origin.
+end_cut() {
+    status=$?
+    [ "$status" -ne 0 ] || return 0
+    if [ "$dispatched" = yes ] && [ "$ended" != yes ]; then
+        [ -n "$run" ] || run=$(latest_run "$tag") || run=
+        if [ -n "$run" ] && [ "$run" != "$before" ]; then
+            gh run cancel "$run" -R "$TAP" >/dev/null ||
+                echo "release: could not cancel run $run: gh run cancel $run -R $TAP" >&2
+        else
+            echo "release: no release.yml run of $NAME $tag in $TAP found to cancel" >&2
+        fi
     fi
+    [ "$pushed" != yes ] || git push --quiet origin ":refs/tags/$tag" ||
+        echo "release: could not delete origin's $tag: git push origin :refs/tags/$tag" >&2
+    [ "$tagged" != yes ] || git tag -d "$tag" >/dev/null
+    exit "$status"
+}
+
+case "${1:-}" in
+build)
+    [ $# -eq 3 ] || usage
+    check_tag "$2"
+    build "${2#v}" "$3"
+    echo "release: built $NAME ${2#v}, universal, in $3"
+    exit 0
     ;;
-tap)
-    formula=$DIST/$NAME.rb
-    [ -f "$formula" ] || {
-        echo "release: $formula is missing: package it first (packaging/release.sh build, then package)" >&2
+cut) [ $# -eq 2 ] || usage ;;
+*) usage ;;
+esac
+check_tag "$2"
+tag=$2
+started=$(date +%s)
+limit=${RELEASE_WAIT_LIMIT:-2400}
+tagged='' pushed='' dispatched='' ended='' run='' before=''
+trap end_cut EXIT
+
+# A tag already on origin is another cut's: this one takes no version twice.
+[ -z "$(git ls-remote origin "refs/tags/$tag")" ] || {
+    echo "release: origin has $tag already: cut the next version" >&2
+    exit 1
+}
+set_version "${tag#v}"
+git tag -a "$tag" -m "$tag"
+tagged=yes
+# Built here first: a tag goes out only on a commit that builds at its version.
+build "${tag#v}" "$DIST"
+before=$(latest_run "$tag")
+git push --quiet origin "refs/tags/$tag"
+pushed=yes
+# Set first: a dispatch that fails may still have started a run.
+dispatched=yes
+gh workflow run release.yml -R "$TAP" -f "repo=$NAME" -f "tag=$tag"
+
+while :; do
+    run=$(latest_run "$tag") || {
+        echo "release: gh run list failed; trying again" >&2
+        run=
+    }
+    [ -n "$run" ] && [ "$run" != "$before" ] && break
+    [ $(($(date +%s) - started)) -lt "$limit" ] || {
+        echo "release: no release.yml run of $NAME $tag in $TAP after ${limit}s" >&2
         exit 1
     }
-    tap=$(mktemp -d)
-    trap 'rm -rf "$tap"' EXIT
-    # CI pushes with an SSH deploy key (HOMEBREW_TAP_SSH_KEY, a key file),
-    # because its own repository token cannot write another repository; a
-    # person at a terminal sets none and pushes over HTTPS with gh's auth.
-    if [ -n "${HOMEBREW_TAP_SSH_KEY:-}" ]; then
-        GIT_SSH_COMMAND="ssh -i $HOMEBREW_TAP_SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
-        export GIT_SSH_COMMAND
-        git clone --quiet --depth 1 "git@github.com:$TAP.git" "$tap"
-    else
-        gh repo clone "$TAP" "$tap" -- --quiet --depth 1
-    fi
-    mkdir -p "$tap/Formula"
-    cp "$formula" "$tap/Formula/$NAME.rb"
-    git -C "$tap" add "Formula/$NAME.rb"
-    if git -C "$tap" diff --cached --quiet; then
-        echo "release: the tap's formula is $NAME $(version) already"
-    else
-        git -C "$tap" commit --quiet -m "$NAME $(version)"
-        git -C "$tap" push --quiet origin HEAD
-    fi
-    ;;
-publish)
-    "$0" release
-    "$0" tap
-    ;;
-*)
-    sed -n '2,24p' "$0" >&2
-    exit 2
-    ;;
-esac
+    sleep 5
+done
+echo "release: waiting for https://github.com/$TAP/actions/runs/$run"
+while :; do
+    state=$(gh run view "$run" -R "$TAP" --json status,conclusion --jq '.status + " " + .conclusion') || {
+        echo "release: gh run view $run failed; trying again" >&2
+        state=unknown
+    }
+    case "$state" in
+    "completed success")
+        ended=yes
+        break
+        ;;
+    completed*)
+        ended=yes
+        echo "release: run $run of $NAME $tag ended '$state'" >&2
+        gh run view "$run" -R "$TAP" --log-failed >&2 || true
+        exit 1
+        ;;
+    esac
+    [ $(($(date +%s) - started)) -lt "$limit" ] || {
+        echo "release: run $run of $NAME $tag still '$state' after ${limit}s: gh run view $run -R $TAP" >&2
+        exit 1
+    }
+    sleep 15
+done
+echo "release: $NAME $tag is published ($(($(date +%s) - started))s)"

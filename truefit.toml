@@ -5,13 +5,15 @@
 # runs only under `sudo wxread keys` on a Mac with WeChat, and the leave
 # crate reads WeChat's window from recorded screens, pure. A stand-in added
 # for any of them is declared here, under [contract], with its cases.
+# crates/cli/tests/release/stand-in stands in for what packaging/release.sh
+# runs (gh, rustup, cargo, lipo), not wxread: its first real run is the cut.
 [contract]
 standins = []
 
 [promises]
 sources = ["CLAUDE.md", "docs/adr/*.md"]
 
-# test: crates/cli/tests/release.rs: the_install_line_names_one_toolchain_and_both_targets
+# test: crates/cli/tests/release.rs: a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula
 [[promise]]
 name = "released-for-macos-alone"
 says = "wxread reads WeChat for Mac 4.x's own databases and files, which exist only on a Mac where WeChat is logged in, so it is built and released for macOS alone (arm64 and x86_64, through Homebrew): the one departure from the five platforms (macOS, Linux and Windows) every other agent CLI here is released for."

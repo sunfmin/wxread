@@ -74,36 +74,16 @@ refuses two that share one (`./adr-numbers.sh`).
 
 ## Cutting a release
 
-Set `version` in `Cargo.toml`, merge, then push the tag `v<version>`. The
-[release workflow](.github/workflows/release.yml) builds both macOS binaries
-on stable Rust, makes this repository's release `v<version>` of the two
-archives, `SHA256SUMS` and the formula generated from them, and pushes the
-formula to [`sunfmin/homebrew-tap`](https://github.com/sunfmin/homebrew-tap)
-as `Formula/wxread.rb`. The release needs nothing but the workflow's own
-token; the tap is a second repository, which that token cannot write, so its
-step pushes with the repository secret `HOMEBREW_TAP_DEPLOY_KEY`, an SSH
-deploy key that may write the tap, and fails without it, naming the line
-below that does it by hand.
-
-By hand it is the same steps, on a Mac, with the tag's commit checked out and
-from a shell where `gh` and `git` may write this repository and the tap:
+factorium cuts it: [`[cut]`](factorium.toml) runs `packaging/release.sh cut
+v<X.Y.Z>`, which writes the version to `Cargo.toml`, commits and tags it,
+builds it, pushes the tag and runs the release workflow of
+[`sunfmin/homebrew-tap`](https://github.com/sunfmin/homebrew-tap), the one
+place that holds the signing identity. That workflow runs
 
 ```sh
-packaging/release.sh check "$(git describe --tags --exact-match)"   # the commit checked out is v<version>
-packaging/release.sh build      # both targets, on rustup's stable toolchain
-packaging/release.sh package    # dist/wxread-<version>-macos-<arch>.tar.gz, each checked; SHA256SUMS; wxread.rb
-packaging/release.sh publish    # release, then tap: the files to the release v<version>, the formula to the tap
+packaging/release.sh build v<X.Y.Z> <outdir>   # one universal binary, and wxread.rb with @URL@ and @SHA256@
 ```
 
-`publish` is two steps, each of which runs alone too, and again after a
-failure: `release` alone makes or refills the GitHub release, and
-
-```sh
-packaging/release.sh release    # dist/ to this repository's release v<version>
-packaging/release.sh tap        # dist/wxread.rb to the tap: what CI does with HOMEBREW_TAP_DEPLOY_KEY
-```
-
-`build` uses rustup's stable toolchain whatever `cargo` is first on `PATH`,
-and names the line that installs it when it, or the Intel target, is
-missing. `package` refuses a binary of the wrong arch, or one whose
-`--version` is not the release: build at the tag, with no changes.
+at the tag, signs, notarizes and publishes the binary, and fills the formula
+in as the tap's `Formula/wxread.rb`. A run that fails or does not finish
+fails the cut and takes its tag away; `packaging/release.sh` says the rest.
