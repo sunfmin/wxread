@@ -21,3 +21,4 @@ mod search;
 mod synthetic;
 mod version;
 mod voice;
+mod watch;

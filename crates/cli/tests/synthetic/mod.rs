@@ -660,3 +660,131 @@ fn bytes(db: &Connection) -> Vec<u8> {
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
+
+/// A message database a test goes on writing to while wxread reads it, as
+/// WeChat writes one: each change appended to its WAL as the frames of the
+/// pages it changed; a checkpoint moving them into the database itself,
+/// after which the next change starts the WAL again under new salts.
+pub struct Live {
+    /// Its file under db_storage, and its key and salt.
+    file: PathBuf,
+    key: [u8; 32],
+    salt: [u8; 16],
+    /// It, in memory, and its bytes as the WAL holds them now.
+    conn: Connection,
+    last: Vec<u8>,
+    /// The WAL's generation and the frames it holds, and whether the next
+    /// change starts it again, as one after a checkpoint does.
+    salts: (u32, u32),
+    frames: Vec<(u32, u32, [u8; PAGE])>,
+    restart: bool,
+}
+
+impl Live {
+    /// Message database `db` (`message_0`) of `account`, made with the
+    /// messages `said`, in the database itself, with no WAL.
+    pub fn new(account: &Account, db: &str, said: &[Said]) -> Live {
+        let path = format!("message/{db}.db");
+        let conn = plain(NAME2ID);
+        conn.execute_batch(TIMESTAMP).unwrap();
+        conn.execute("INSERT INTO TimeStamp(timestamp) VALUES (?1)", [stamp(db)]).unwrap();
+        self::said(&conn, said);
+        let mut live = Live {
+            file: account.storage.join(&path),
+            key: account.key(&path),
+            salt: account.salt(&path),
+            last: bytes(&conn),
+            conn,
+            salts: (1, 2),
+            frames: Vec::new(),
+            restart: true,
+        };
+        live.checkpoint();
+        live
+    }
+
+    /// The pages of it as they are now, encrypted, `n` making their IVs.
+    fn sealed(&self, n: u32) -> Vec<u8> {
+        let iv = |p: u32| {
+            let mut iv = [p as u8 ^ n as u8; 16];
+            iv[..4].copy_from_slice(&n.to_be_bytes());
+            iv
+        };
+        wxread_sqlcipher::encrypt(&self.last, &self.key, &self.salt, iv)
+    }
+
+    /// `said` written, the pages it changed appended to the WAL, the last
+    /// ending a commit when `commit` says.
+    pub fn say(&mut self, said: &[Said], commit: bool) {
+        self::said(&self.conn, said);
+        let before = std::mem::replace(&mut self.last, bytes(&self.conn));
+        let pages = (self.last.len() / PAGE) as u32;
+        let changed: Vec<u32> = (1..=pages)
+            .filter(|&n| page(&before, n) != Some(page(&self.last, n).unwrap()))
+            .collect();
+        let sealed = self.sealed(self.frames.len() as u32 + 1);
+        let mut new = Vec::new();
+        for (i, &n) in changed.iter().enumerate() {
+            let size = if commit && i + 1 == changed.len() { pages } else { 0 };
+            new.push((n, size, *page(&sealed, n).unwrap()));
+        }
+        self.append(new);
+    }
+
+    /// The frames written before ended by a commit: page 1 again, the
+    /// database's size beside it.
+    pub fn commit(&mut self) {
+        let pages = (self.last.len() / PAGE) as u32;
+        let sealed = self.sealed(self.frames.len() as u32 + 1);
+        self.append(vec![(1, pages, *page(&sealed, 1).unwrap())]);
+    }
+
+    /// `frames` appended to the WAL, as SQLite appends them; after a
+    /// checkpoint, the WAL begun again with them, under new salts.
+    fn append(&mut self, frames: Vec<(u32, u32, [u8; PAGE])>) {
+        if std::mem::take(&mut self.restart) {
+            self.salts = (self.salts.0 + 1, self.salts.1.wrapping_mul(7).wrapping_add(3));
+            self.frames = frames;
+            std::fs::write(format!("{}-wal", self.file.display()), self.wal_bytes()).unwrap();
+            return;
+        }
+        let had = self.wal_bytes().len();
+        self.frames.extend(frames);
+        let wal = self.wal_bytes();
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(format!("{}-wal", self.file.display()))
+            .unwrap();
+        std::io::Write::write_all(&mut file, &wal[had..]).unwrap();
+    }
+
+    fn wal_bytes(&self) -> Vec<u8> {
+        let frames: Vec<(u32, u32, &[u8; PAGE])> =
+            self.frames.iter().map(|(n, s, p)| (*n, *s, p)).collect();
+        wxread_sqlcipher::wal(&frames, self.salts)
+    }
+
+    /// A checkpoint: what it holds now written into the database itself (to
+    /// a file beside it, moved over it, as no reader sees half of it); the
+    /// next change starts the WAL again.
+    pub fn checkpoint(&mut self) {
+        self.write(&self.sealed(0));
+        self.restart = true;
+    }
+
+    /// WeChat making it again under another key: the keys supplied no
+    /// longer open it.
+    pub fn rekey(&mut self) {
+        self.key = [0x5a; 32];
+        self.write(&self.sealed(0));
+    }
+
+    /// `bytes` put in place of its file, whole.
+    fn write(&self, bytes: &[u8]) {
+        std::fs::create_dir_all(self.file.parent().unwrap()).unwrap();
+        let beside = self.file.with_extension("db.writing");
+        std::fs::write(&beside, bytes).unwrap();
+        std::fs::rename(&beside, &self.file).unwrap();
+    }
+}

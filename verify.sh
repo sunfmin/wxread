@@ -10,7 +10,7 @@ set -e
 cd "$(dirname "$0")"
 # The pure crates: every one is checked, none is taken on trust. A new pure
 # crate is added here, or Flux never checks it.
-PURE="wxread-keys wxread-sqlcipher wxread-crack wxread-resign wxread-schema wxread-answer wxread-contacts wxread-chats wxread-media wxread-xml wxread-messages wxread-articles wxread-favorites wxread-moments wxread-search wxread-voice wxread-doctor wxread-account wxread-leave"
+PURE="wxread-keys wxread-sqlcipher wxread-crack wxread-resign wxread-schema wxread-answer wxread-contacts wxread-chats wxread-media wxread-xml wxread-messages wxread-articles wxread-favorites wxread-moments wxread-search wxread-voice wxread-doctor wxread-account wxread-leave wxread-watch"
 # cargo-flux is Homebrew's sunfmin/tap/flux-toolchain, put first so no
 # cargo-flux an older install left in ~/.cargo/bin is the one run. Its
 # fixpoint and z3 are the ones it ships, in its sysroot, where Flux finds

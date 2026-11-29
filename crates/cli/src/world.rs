@@ -143,7 +143,7 @@ fn listing(dir: &Path) -> Listing {
 
 /// Every `.db` file under `storage`, by its path there with `/` between
 /// its parts, sorted; or why they could not all be listed.
-fn databases(storage: &Path) -> Result<Vec<String>, String> {
+pub(crate) fn databases(storage: &Path) -> Result<Vec<String>, String> {
     let mut found = Vec::new();
     let mut dirs = vec![storage.to_path_buf()];
     while let Some(dir) = dirs.pop() {

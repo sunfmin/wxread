@@ -105,6 +105,7 @@ fn the_manual_and_the_screen_name_exactly_the_commands_there_are() {
         "resign",
         "search",
         "voice",
+        "watch",
     ];
     let existing = existing();
     assert_eq!(existing, names.into_iter().map(String::from).collect());
@@ -302,6 +303,27 @@ fn messages_answers_exactly_the_keys_its_help_names() {
         help.contains("For a channels feed or live, title is its description"),
         "messages --help says what title is for a channels feed"
     );
+}
+
+#[test]
+fn watch_answers_exactly_the_lines_its_help_names() {
+    // Its lines are the pure crate's; tests/watch.rs runs the watch itself.
+    let start = wxread_watch::start(None, &[("message_0".into(), None)]);
+    let said = json!({"id": "1", "at": null, "sender": null, "kind": "text", "text": {}, "type": 1, "subtype": 0, "content": ""});
+    let message = wxread_watch::message(json!({"id": "a", "display_name": ""}), said);
+    let mut lines = keys_of(&start);
+    lines.extend(keys_of(&message));
+    assert_eq!(answered("watch", 0), lines);
+    assert_eq!(answered("watch", 1), keys_of(&start["start"]));
+    // A message's fields are messages --help's, and its chat.
+    let help = help_of("watch");
+    let line = help.lines().find(|l| l.starts_with("- `message`: `{")).unwrap();
+    for field in keys_of(&message["message"]).iter().filter(|f| *f != "text") {
+        assert!(
+            line.contains(&format!("{field},")) || line.contains(&format!("{field}}}")),
+            "{field}"
+        );
+    }
 }
 
 /// Every key of each object in `value`, and of the objects and lists of

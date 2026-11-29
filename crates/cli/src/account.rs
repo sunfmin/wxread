@@ -67,29 +67,73 @@ impl Account {
         self.databases.clone().map_err(|why| anyhow!(wxread_account::unlisted(&self.id, &why)))
     }
 
+    /// Every database under its db_storage now, by its path there: what a
+    /// run that stays (the watch) lists again, to find one made since.
+    pub fn databases_now(&self) -> anyhow::Result<Vec<String>> {
+        crate::world::databases(&self.storage)
+            .map_err(|why| anyhow!(wxread_account::unlisted(&self.id, &why)))
+    }
+
     /// Database `path` (`session/session.db`), as it is on disk now with
     /// its WAL, opened from memory and read-only.
     pub fn database(&self, path: &str) -> anyhow::Result<Connection> {
-        let key = wxread_account::key_of(&self.keys, &self.id, path).map_err(|e| anyhow!(e))?;
-        let file = self.storage.join(path);
-        let unreadable =
-            |e: std::io::Error| anyhow!(wxread_account::unreadable(&self.id, path, &e.to_string()));
-        let db = std::fs::read(&file).map_err(unreadable)?;
-        let wal = match std::fs::read(format!("{}-wal", file.display())) {
-            Ok(wal) => wal,
-            Err(e) if e.kind() == ErrorKind::NotFound => Vec::new(),
-            Err(e) => return Err(unreadable(e)),
-        };
-        let plain = wxread_sqlcipher::decrypt(key, &db, &wal)
-            .map_err(|r| anyhow!(wxread_account::refused(&self.id, path, r)))?;
-        let not_wechats =
-            |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(path, &e.to_string()));
-        let mut conn = Connection::open_in_memory().map_err(not_wechats)?;
-        conn.deserialize(DatabaseName::Main, sqlite_owned(&plain)?, true).map_err(not_wechats)?;
-        // What a query sorts stays in memory too.
-        conn.execute_batch("PRAGMA temp_store = MEMORY;").map_err(not_wechats)?;
-        Ok(conn)
+        opened(path, &self.read(path)?.plain)
     }
+
+    /// Database `path` as it is on disk now with its WAL, decrypted into
+    /// memory, and how far its WAL was read.
+    pub fn read(&self, path: &str) -> anyhow::Result<wxread_sqlcipher::Read> {
+        let key = self.key(path)?;
+        let file = self.storage.join(path);
+        let db = std::fs::read(&file).map_err(|e| self.unreadable(path, &e))?;
+        let wal = self.wal(path)?;
+        wxread_sqlcipher::read(key, &db, &wal)
+            .map_err(|r| anyhow!(wxread_account::refused(&self.id, path, r)))
+    }
+
+    /// The WAL of database `path` as it is on disk now: nothing when it
+    /// has none.
+    pub fn wal(&self, path: &str) -> anyhow::Result<Vec<u8>> {
+        match std::fs::read(self.wal_file(path)) {
+            Ok(wal) => Ok(wal),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(Vec::new()),
+            Err(e) => Err(self.unreadable(path, &e)),
+        }
+    }
+
+    /// The file of database `path`, and of its WAL.
+    pub fn file(&self, path: &str) -> PathBuf {
+        self.storage.join(path)
+    }
+
+    pub fn wal_file(&self, path: &str) -> PathBuf {
+        PathBuf::from(format!("{}-wal", self.file(path).display()))
+    }
+
+    /// Its db_storage, which every database is under.
+    pub fn storage(&self) -> &std::path::Path {
+        &self.storage
+    }
+
+    /// The key of database `path`, or what fixes its lack.
+    pub fn key(&self, path: &str) -> anyhow::Result<&wxread_keys::Key> {
+        wxread_account::key_of(&self.keys, &self.id, path).map_err(|e| anyhow!(e))
+    }
+
+    fn unreadable(&self, path: &str, e: &std::io::Error) -> anyhow::Error {
+        anyhow!(wxread_account::unreadable(&self.id, path, &e.to_string()))
+    }
+}
+
+/// `plain`, database `path` decrypted, opened from memory and read-only.
+pub fn opened(path: &str, plain: &[u8]) -> anyhow::Result<Connection> {
+    let not_wechats =
+        |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(path, &e.to_string()));
+    let mut conn = Connection::open_in_memory().map_err(not_wechats)?;
+    conn.deserialize(DatabaseName::Main, sqlite_owned(plain)?, true).map_err(not_wechats)?;
+    // What a query sorts stays in memory too.
+    conn.execute_batch("PRAGMA temp_store = MEMORY;").map_err(not_wechats)?;
+    Ok(conn)
 }
 
 /// `bytes` copied into memory SQLite allocated, which a database opened

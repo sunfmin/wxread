@@ -19,7 +19,7 @@ mod proto;
 
 pub use kinds::Kind;
 pub use names::{Contact, Names};
-pub use paging::{Cursor, Order, Range, Start};
+pub use paging::{Cursor, Order, Range, Start, oldest_first};
 
 /// The options that pick a chat and a stretch of time.
 pub const CHAT_FLAG: &str = "--chat";
