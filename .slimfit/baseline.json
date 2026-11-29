@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 13803,
-      "test_lines": 10089,
-      "tests": 445,
+      "test_lines": 10056,
+      "tests": 441,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 7509,
@@ -11,11 +11,24 @@
     }
   },
   "loosened": [],
-  "kept": [],
+  "kept": [
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
+      "hash": "51b804c41efd597b",
+      "reason": "Its assertion is the time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix",
+      "hash": "6581acd70f866703",
+      "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
+    }
+  ],
   "measured": {
     "rust": {
       "uncovered_lines": 1438,
-      "test_seconds": 28.231
+      "test_seconds": 27.195
     }
   }
 }

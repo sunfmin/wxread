@@ -38,11 +38,15 @@ fn ids(json: &Value) -> Vec<String> {
 }
 
 #[test]
-fn it_lists_every_chat_newest_first_the_wals_included() {
+fn it_lists_every_chat_newest_first_the_wals_included_each_page_once_writing_nothing() {
     let world = World::new();
     let account = account(&world, "wxid_me_1a2b");
     let keys = world.file("keys.json", &account.keys(&DATABASES));
-    let json = world.run(&["chats", "--keys", keys.to_str().unwrap()], &[]).ok();
+    let tmp = world.root.join("tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let before = snapshot(&account.dir());
+    let env = [("TMPDIR", tmp.to_str().unwrap())];
+    let json = world.run(&["chats", "--keys", keys.to_str().unwrap()], &env).ok();
     assert_eq!(
         json,
         json!({
@@ -56,6 +60,30 @@ fn it_lists_every_chat_newest_first_the_wals_included() {
             "next": null,
         })
     );
+    let whole = ids(&json);
+    let keys = account.keys(&DATABASES);
+    let env = [("WXREAD_KEYS", keys.as_str()), env[0]];
+    for limit in ["1", "2", "3"] {
+        let mut paged = Vec::new();
+        let mut args = vec!["chats", "--limit", limit];
+        let mut cursor;
+        loop {
+            let json = world.run(&args, &env).ok();
+            let page = ids(&json);
+            assert!(page.len() <= limit.parse().unwrap(), "{json}");
+            paged.extend(page);
+            match json["next"].as_str() {
+                Some(next) => {
+                    cursor = next.to_string();
+                    args = vec!["chats", "--limit", limit, "--cursor", &cursor];
+                }
+                None => break,
+            }
+        }
+        assert_eq!(paged, whole, "--limit {limit}");
+    }
+    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
+    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
 
 /// A group of `members`, the account among them, none named in it.
@@ -94,7 +122,7 @@ fn with_groups(world: &World) -> Account {
 }
 
 #[test]
-fn with_two_contacts_it_answers_only_the_groups_holding_both_smallest_first() {
+fn with_one_contact_its_direct_chat_and_groups_with_two_only_the_groups_holding_both() {
     let world = World::new();
     let account = with_groups(&world);
     let keys = account.keys(&DATABASES);
@@ -111,13 +139,6 @@ fn with_two_contacts_it_answers_only_the_groups_holding_both_smallest_first() {
             "next": null,
         })
     );
-}
-
-#[test]
-fn with_one_contact_it_answers_the_direct_chat_and_their_groups() {
-    let world = World::new();
-    let account = with_groups(&world);
-    let keys = account.keys(&DATABASES);
     let json = world.run(&["chats", "--with", "wxid_amy"], &[("WXREAD_KEYS", &keys)]).ok();
     assert_eq!(ids(&json), ["wxid_amy", "3@chatroom", "2@chatroom", "1@chatroom"]);
     assert_eq!(json["chats"][0]["members"], json!(2));
@@ -209,49 +230,6 @@ fn with_hundreds_of_groups_it_answers_well_under_a_second() {
     let took = started.elapsed();
     assert!(!ids(&json).is_empty(), "{json}");
     assert!(took < std::time::Duration::from_millis(1000), "took {took:?}");
-}
-
-#[test]
-fn paging_with_next_returns_each_chat_once() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let keys = account.keys(&DATABASES);
-    let env = [("WXREAD_KEYS", keys.as_str())];
-    let whole = ids(&world.run(&["chats"], &env).ok());
-    for limit in ["1", "2", "3"] {
-        let mut paged = Vec::new();
-        let mut args = vec!["chats", "--limit", limit];
-        let mut cursor;
-        loop {
-            let json = world.run(&args, &env).ok();
-            let page = ids(&json);
-            assert!(page.len() <= limit.parse().unwrap(), "{json}");
-            paged.extend(page);
-            match json["next"].as_str() {
-                Some(next) => {
-                    cursor = next.to_string();
-                    args = vec!["chats", "--limit", limit, "--cursor", &cursor];
-                }
-                None => break,
-            }
-        }
-        assert_eq!(paged, whole, "--limit {limit}");
-    }
-}
-
-#[test]
-fn no_decrypted_byte_is_written() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let keys = account.keys(&DATABASES);
-    let tmp = world.root.join("tmp");
-    std::fs::create_dir(&tmp).unwrap();
-    let before = snapshot(&account.dir());
-    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    world.run(&["chats"], &env).ok();
-    world.run(&["chats", "--limit", "1"], &env).ok();
-    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
-    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
 
 #[test]
@@ -355,38 +333,7 @@ fn a_limit_or_cursor_that_is_not_one_is_refused_with_its_fix() {
 }
 
 #[test]
-fn an_unnamed_group_is_named_by_its_members_as_wechat_shows_it() {
-    let world = World::new();
-    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
-    account.contacts = vec![
-        Contact("wxid_me", "Me", ""),
-        Contact("wxid_qin", "秦俊斌 @qinjunbin", ""),
-        Contact("wxid_sun", "Sun", "孙凤君"),
-        Contact("1@chatroom", "", ""),
-        Contact("2@chatroom", "Hiking", ""),
-        Contact("3@chatroom", "", "Ours"),
-    ];
-    let three = vec![("wxid_sun", ""), ("wxid_me", ""), ("wxid_qin", "")];
-    let group = |id| Group { id, owner: "wxid_me", members: three.clone(), notice: None };
-    account.groups = vec![group("1@chatroom"), group("2@chatroom"), group("3@chatroom")];
-    account.sessions = vec![
-        Session("1@chatroom", 1_760_000_300, 0),
-        Session("2@chatroom", 1_760_000_200, 0),
-        Session("3@chatroom", 1_760_000_100, 0),
-    ];
-    account.write();
-    let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.keys(&DATABASES))]).ok();
-    let names: Vec<&str> = json["chats"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c["display_name"].as_str().unwrap())
-        .collect();
-    assert_eq!(names, ["孙凤君、秦俊斌 @qinjunbin", "Hiking", "Ours"]);
-}
-
-#[test]
-fn query_finds_the_chats_whose_id_or_name_holds_it() {
+fn query_finds_the_chats_whose_id_or_name_holds_it_an_unnamed_group_named_by_its_members() {
     let world = World::new();
     let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
     account.contacts = vec![
@@ -397,6 +344,7 @@ fn query_finds_the_chats_whose_id_or_name_holds_it() {
         Contact("2@chatroom", "", ""),
         Contact("3@chatroom", "Hiking", ""),
         Contact("4@chatroom", "Climbing", "Ours"),
+        Contact("5@chatroom", "", "Ramblers"),
     ];
     let with_qin = vec![("wxid_sun", ""), ("wxid_me", ""), ("wxid_qin", "")];
     let without = vec![("wxid_sun", ""), ("wxid_me", "")];
@@ -411,6 +359,7 @@ fn query_finds_the_chats_whose_id_or_name_holds_it() {
         group("2@chatroom", &with_qin),
         group("3@chatroom", &with_qin),
         group("4@chatroom", &without),
+        group("5@chatroom", &without),
     ];
     account.sessions = vec![
         Session("wxid_qin", 1_760_000_600, 0),
@@ -419,10 +368,24 @@ fn query_finds_the_chats_whose_id_or_name_holds_it() {
         Session("2@chatroom", 1_760_000_300, 0),
         Session("3@chatroom", 1_760_000_200, 0),
         Session("4@chatroom", 1_760_000_100, 0),
+        Session("5@chatroom", 1_760_000_050, 0),
     ];
     account.write();
     let keys = account.keys(&DATABASES);
     let env = [("WXREAD_KEYS", keys.as_str())];
+    let json = world.run(&["chats"], &env).ok();
+    let names: Vec<&str> = json["chats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["display_name"].as_str().unwrap())
+        .collect();
+    let unnamed = "孙凤君、秦俊斌 @qinjunbin";
+    assert_eq!(
+        names,
+        ["秦俊斌 @qinjunbin", unnamed, "孙凤君", unnamed, "Hiking", "Ours", "Ramblers"],
+        "a group with no name is named by its members, as WeChat shows it"
+    );
     let found = |args: &[&str]| {
         let json = world.run(&[&["chats", "--query"][..], args].concat(), &env).ok();
         (ids(&json), json["next"].as_str().map(String::from))
