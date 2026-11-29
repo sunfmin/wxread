@@ -1,0 +1,6 @@
+# How factorium gates this repo (factorium SPEC.md §5).
+[gate]
+fast = "./gate.sh"
+# Not yet measured on this host: the gate was red at its tool check
+# (wxread#1 re-pins the checkers and measures it).
+fast_limit = 1200
