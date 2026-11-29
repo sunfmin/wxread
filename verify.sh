@@ -10,9 +10,17 @@ set -e
 cd "$(dirname "$0")"
 # The pure crates: every one is checked, none is taken on trust.
 PURE="wxread-keys wxread-sqlcipher wxread-crack wxread-resign wxread-schema wxread-answer wxread-contacts wxread-chats wxread-media wxread-xml wxread-messages wxread-articles wxread-favorites wxread-moments wxread-search wxread-voice wxread-doctor wxread-account wxread-leave"
+# cargo-flux is Homebrew's sunfmin/tap/flux-toolchain, put first so no
+# cargo-flux an older install left in ~/.cargo/bin is the one run.
 # cargo-flux re-invokes `cargo +<its nightly>`, which only rustup's cargo
 # understands, and rustup needs some toolchain to start from.
-PATH="$HOME/.cargo/bin:$PATH"
+formula=sunfmin/tap/flux-toolchain
+brew=$(command -v brew 2>/dev/null) || brew=
+[ -n "$brew" ] || for b in "$HOME/homebrew/bin/brew" /opt/homebrew/bin/brew; do
+    [ -x "$b" ] && brew=$b && break
+done
+flux_bin=$([ -n "$brew" ] && "$brew" --prefix "$formula" 2>/dev/null)/bin || flux_bin=
+PATH="${flux_bin:+$flux_bin:}$HOME/.cargo/bin:$PATH"
 : "${RUSTUP_TOOLCHAIN:=$(rustup toolchain list | head -1 | cut -d' ' -f1)}"
 export PATH RUSTUP_TOOLCHAIN
 # The checker is the pinned one, or nothing is checked: another build of it
@@ -37,7 +45,7 @@ esac
 if [ -z "$pinned" ]; then
     cat >&2 <<MSG
 verify: cargo-flux is built from Flux ${flux_is:-(nothing reported)}, and Cargo.toml pins $flux_rev. Install the pinned one:
-    git clone https://github.com/flux-rs/flux && cd flux && git checkout $flux_rev && cargo xtask install
+    Homebrew's $formula, the release built from $flux_rev
 MSG
 fi
 if [ "$fixpoint_is" != "$fixpoint_pin" ]; then

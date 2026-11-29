@@ -486,7 +486,7 @@ fn oldest_first_keeps_to_from_and_to() {
     later.push("2025-10-09T16:53:20+08:00");
     let later = ids(&run(&later));
     assert_eq!(later.len(), 6);
-    assert!(!later.contains(&"99".to_string()), "{later:?}");
+    assert!(!later.iter().any(|i| i == "99"), "{later:?}");
 }
 
 #[test]

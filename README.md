@@ -57,10 +57,10 @@ silk-decoder-rs (MIT), vendored in [crates/silk](crates/silk)
 --check`, `./verify.sh` (Flux over the pure crates, each of which must report `0
 trusted; 0 ignored`, as `./flux-summary.sh` reads it; `./flux-summary-test.sh`
 tests that reading), `cargo clippy -D warnings` and `cargo nextest run`. It
-runs on rustup's `nightly-2026-09-25` and needs the checker Cargo.toml pins:
+runs on rustup's `nightly-2026-11-21` and needs the checker Cargo.toml pins:
 
-- cargo-flux, built from the Flux revision pinned there:
-  `git clone https://github.com/flux-rs/flux && cd flux && git checkout <rev> && cargo xtask install`
+- cargo-flux, from the Flux revision pinned there: Homebrew's
+  `sunfmin/tap/flux-toolchain` (each release names the revision it is built from)
 - fixpoint, built at the commit pinned there:
   https://github.com/ucsd-progsys/liquid-fixpoint#how-to-build-and-install
 - z3 at the version pinned there: https://github.com/Z3Prover/z3/releases
