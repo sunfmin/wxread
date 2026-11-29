@@ -72,19 +72,48 @@ pub struct Store<'a> {
 impl<'a> Store<'a> {
     /// The message databases of `account`, and its contacts.
     pub fn open(account: &'a Account) -> anyhow::Result<Store<'a>> {
-        let contacts_db = account.database(CONTACT_DB)?;
-        let contacts = contacts(&contacts_db)?;
         let mut dbs = Vec::new();
-        let mut senders = Vec::new();
         for db in wxread_messages::message_dbs(&account.databases()?) {
             let path = wxread_messages::db_path(&db);
             let conn = account.database(&path)?;
-            let sql =
-                |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(&path, &e.to_string()));
-            senders.extend(ids(&conn).map_err(sql)?);
             dbs.push((db, path, conn));
         }
-        Ok(Store { account, contacts_db, contacts, dbs, senders })
+        Store::with(account, dbs)
+    }
+
+    /// The store of `account` with the message databases `dbs`, each its
+    /// name, its path under db_storage and it, opened by the caller: what a
+    /// watch, which reads them itself, answers with.
+    pub fn with(
+        account: &'a Account,
+        dbs: Vec<(String, String, Connection)>,
+    ) -> anyhow::Result<Store<'a>> {
+        let contacts_db = account.database(CONTACT_DB)?;
+        let contacts = contacts(&contacts_db)?;
+        let mut store =
+            Store { account, contacts_db, contacts, dbs: Vec::new(), senders: Vec::new() };
+        for (db, path, conn) in dbs {
+            store.put(db, path, conn)?;
+        }
+        Ok(store)
+    }
+
+    /// Message database `db` at `path` put in the store: in place of the
+    /// one of its name, else beside them.
+    pub fn put(&mut self, db: String, path: String, conn: Connection) -> anyhow::Result<()> {
+        self.senders.extend(ids(&conn).map_err(sql_of(&path))?);
+        self.senders.sort();
+        self.senders.dedup();
+        match self.dbs.iter_mut().find(|(name, _, _)| *name == db) {
+            Some(slot) => *slot = (db, path, conn),
+            None => self.dbs.push((db, path, conn)),
+        }
+        Ok(())
+    }
+
+    /// Each message database it holds: its name, its path, and it.
+    pub fn dbs(&self) -> impl Iterator<Item = (&str, &str, &Connection)> {
+        self.dbs.iter().map(|(db, path, conn)| (db.as_str(), path.as_str(), conn))
     }
 
     /// The message databases holding messages of `chat`, by their names.
@@ -92,9 +121,8 @@ impl<'a> Store<'a> {
         let table = wxread_schema::messages_table(chat);
         let mut names = Vec::new();
         for (db, path, conn) in &self.dbs {
-            let sql =
-                |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(path, &e.to_string()));
-            if has_table(conn, &table).map_err(sql)? {
+            let sql = sql_of(path);
+            if has_table(conn, &table).map_err(&sql)? {
                 names.push(db.clone());
             }
         }
@@ -112,29 +140,50 @@ impl<'a> Store<'a> {
         limit: Limit,
     ) -> anyhow::Result<wxread_messages::Page> {
         let account = self.account;
-        let names =
-            Names { contacts: self.contacts.clone(), in_group: in_group(&self.contacts_db, chat)? };
         let table = wxread_schema::messages_table(chat);
         let mut rows = Vec::new();
         let mut found = false;
         for (db, path, conn) in &self.dbs {
-            let sql =
-                |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(path, &e.to_string()));
-            if !has_table(conn, &table).map_err(sql)? {
+            let sql = sql_of(path);
+            if !has_table(conn, &table).map_err(&sql)? {
                 continue;
             }
             found = true;
-            rows.extend(read(conn, db, &table, range, start, limit).map_err(sql)?);
+            rows.extend(read(conn, db, &table, range, start, limit).map_err(&sql)?);
         }
         if !found {
             return Err(NoMessages(wxread_messages::no_such_chat(chat, account.id())).into());
         }
+        self.reading(chat, rows, |chat, names, rows, held| {
+            wxread_messages::page(chat, names, rows, range, start, limit, held)
+        })
+    }
+
+    /// Each of `rows`, messages of `chat`, as `wxread messages` answers it.
+    pub fn answered(&self, chat: &str, rows: Vec<Row>) -> anyhow::Result<Vec<Value>> {
+        self.reading(chat, rows, |chat, names, rows, held| {
+            rows.iter().map(|r| wxread_messages::message(chat, names, r, &held)).collect()
+        })
+    }
+
+    /// What `answer` makes of `rows`, messages of `chat`, given what reads
+    /// them: the chat with the account's own id, the names of its senders,
+    /// and whether WeChat holds a media message's file and thumbnail.
+    fn reading<T>(
+        &self,
+        chat: &str,
+        rows: Vec<Row>,
+        answer: impl FnOnce(&Chat, &Names, Vec<Row>, &dyn Fn(&Media, &Row) -> wxread_media::Held) -> T,
+    ) -> anyhow::Result<T> {
+        let account = self.account;
+        let names =
+            Names { contacts: self.contacts.clone(), in_group: in_group(&self.contacts_db, chat)? };
         let own = wxread_messages::names::account_id(account.id(), |id| {
             names.contacts.contains_key(id) || self.senders.iter().any(|s| s == id)
         });
         let chat = Chat { id: chat.to_string(), account: own };
-        // The media databases are read only when a voice message may be on
-        // the page, to tell whether WeChat holds its sound.
+        // The media databases are read only when a voice message may be
+        // among the rows, to tell whether WeChat holds its sound.
         let voice = |r: &Row| {
             wxread_messages::kinds::split(r.local_type).0 == wxread_messages::kinds::VOICE
         };
@@ -145,7 +194,7 @@ impl<'a> Store<'a> {
         };
         let (dir, chat_dir) = (account.dir(), wxread_media::chat_dir(&chat.id));
         let held = |m: &Media, r: &Row| media::held(&dir, m, &chat_dir, r.server_id, &voices);
-        Ok(wxread_messages::page(&chat, &names, rows, range, start, limit, held))
+        Ok(answer(&chat, &names, rows, &held))
     }
 }
 
@@ -217,8 +266,8 @@ pub fn newest(account: &Account, db: &str, chat: &str) -> anyhow::Result<Option<
     let path = wxread_messages::db_path(db);
     let conn = account.database(&path)?;
     let table = wxread_schema::messages_table(chat);
-    let sql = |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(&path, &e.to_string()));
-    if !has_table(&conn, &table).map_err(sql)? {
+    let sql = sql_of(&path);
+    if !has_table(&conn, &table).map_err(&sql)? {
         return Ok(None);
     }
     conn.query_row(
@@ -227,7 +276,7 @@ pub fn newest(account: &Account, db: &str, chat: &str) -> anyhow::Result<Option<
         |r| row(db, r),
     )
     .optional()
-    .map_err(sql)
+    .map_err(&sql)
 }
 
 /// The row of the chat's table `table` in message database `db` whose
@@ -242,6 +291,12 @@ pub fn by_server_id(
         row(db, r)
     })
     .optional()
+}
+
+/// What a failure to query database `path` says: that, decrypted, it is
+/// not the database WeChat 4.x keeps.
+pub(crate) fn sql_of(path: &str) -> impl Fn(rusqlite::Error) -> anyhow::Error + '_ {
+    move |e| anyhow!(wxread_account::not_wechats(path, &e.to_string()))
 }
 
 /// Whether the message database `conn` has the table `table`: a chat's,
@@ -301,8 +356,8 @@ pub(crate) fn ids(conn: &Connection) -> rusqlite::Result<Vec<String>> {
 
 /// What the account calls each contact, by its id.
 pub(crate) fn contacts(db: &Connection) -> anyhow::Result<BTreeMap<String, Contact>> {
-    let sql = |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(CONTACT_DB, &e.to_string()));
-    let mut query = db.prepare("SELECT username, remark, nick_name FROM contact").map_err(sql)?;
+    let sql = sql_of(CONTACT_DB);
+    let mut query = db.prepare("SELECT username, remark, nick_name FROM contact").map_err(&sql)?;
     let contacts = query
         .query_map([], |r| {
             Ok((
@@ -311,7 +366,7 @@ pub(crate) fn contacts(db: &Connection) -> anyhow::Result<BTreeMap<String, Conta
             ))
         })
         .and_then(Iterator::collect)
-        .map_err(sql)?;
+        .map_err(&sql)?;
     Ok(contacts)
 }
 
@@ -320,11 +375,11 @@ pub(crate) fn in_group(db: &Connection, chat: &str) -> anyhow::Result<BTreeMap<S
     if wxread_chats::Kind::of(chat) != wxread_chats::Kind::Group {
         return Ok(BTreeMap::new());
     }
-    let sql = |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(CONTACT_DB, &e.to_string()));
+    let sql = sql_of(CONTACT_DB);
     let buffer: Option<Vec<u8>> = db
         .query_row("SELECT ext_buffer FROM chat_room WHERE username = ?1", [chat], |r| r.get(0))
         .optional()
-        .map_err(sql)?
+        .map_err(&sql)?
         .flatten();
     Ok(buffer
         .map(|b| wxread_contacts::names_in_group(&b).into_iter().collect())

@@ -17,7 +17,7 @@ const GETTING_KEYS: &str = "Getting the keys, run by the person whose Mac it is,
 const LETTING_KEYS_READ: &str = "Letting keys read WeChat, run by the person whose Mac it is, once";
 const LEAVING: &str = "Leaving a group, which cannot be undone, run by the person whose Mac it is (or an agent they told to), only with --yes";
 
-/// wxread reads WeChat for Mac 4.x directly: each command prints one JSON object; a failure is `{"error": "…"}`, non-zero, naming its fix.
+/// wxread reads WeChat for Mac 4.x directly: each command prints one JSON object (`wxread watch` one a line); a failure is `{"error": "…"}`, non-zero, naming its fix.
 ///
 /// It reads WeChat's own encrypted databases and files on this Mac, with no server in between. It is read by an agent: every failure names its fix.
 ///
@@ -35,13 +35,14 @@ const LEAVING: &str = "Leaving a group, which cannot be undone, run by the perso
 /// - `wxread contacts`: the account's contacts and groups, with their ids; `--query <name>` finds someone's id.
 /// - `wxread messages --chat <id>`: one chat's messages, each as its kind, newest first.
 /// - `wxread search <text>`: the messages of every chat that hold a text.
+/// - `wxread watch`: each new message of every chat, as it comes, one JSON line each.
 /// - `wxread file get <id> --out <path>`: a media message's file, or a note's item's, a favorite's or a Moment's, written as the file it is.
 /// - `wxread favorites`: what the account saved (收藏), each as its kind.
 /// - `wxread voice <id> --chat <id> --out <path>`: a voice message as a file that plays, and its 转文字.
 ///
 /// **What a command answers**
 ///
-/// One JSON object on stdout. A failure is `{"error": "…"}` with a non-zero exit (2 for a command line wxread cannot parse, 1 otherwise), and it names every fault with its fix. Warnings go to stderr. Each command's help below says what every key of its answer means.
+/// One JSON object on stdout; `wxread watch`, which runs until stopped, one a line, as each message comes. A failure is `{"error": "…"}` with a non-zero exit (2 for a command line wxread cannot parse, 1 otherwise), and it names every fault with its fix. Warnings go to stderr. Each command's help below says what every key of its answer means.
 ///
 /// `wxread file get` and `wxread avatar` answer path, size, sha256 and content_type of the file they wrote; or, when WeChat does not hold it, missing (true), thumbnail and fix, exit 0. `wxread group leave` that stops at a group, or a `--dry-run` that does not tell every group's chat, answers its keys too, error added, exit 1: the groups it left or told, and those left to do.
 ///
@@ -55,7 +56,7 @@ const LEAVING: &str = "Leaving a group, which cannot be undone, run by the perso
 /// - A list answers a page, and `next`: pass it as `--cursor` for the page after; null on the last.
 /// - A finding doctor makes is an answer, exit 0: read its `ok` and `findings`, and the exit code only to tell an answer from an error.
 /// - Keys open the databases they were read from: after WeChat creates its databases again (logging out and in, some updates), read them again.
-/// - `--help`, `-h`, `--version` and `wxread help` print text, not JSON: they are the only exceptions to one JSON object on stdout. `--help` prints this whole manual, `-h` one screen, `wxread <command> --help` one command's part of it, `wxread help <topic>` one topic.
+/// - `--help`, `-h`, `--version` and `wxread help` print text, not JSON: they, and `wxread watch` with its one object a line, are the only exceptions to one JSON object on stdout. `--help` prints this whole manual, `-h` one screen, `wxread <command> --help` one command's part of it, `wxread help <topic>` one topic.
 #[derive(Parser)]
 #[command(
     name = "wxread",
@@ -255,6 +256,51 @@ pub(crate) enum Command {
         /// Read the chat forward: oldest first, from its first message (from `--from`, when given), each `next` continuing forward; newest first unless given.
         #[arg(long, verbatim_doc_comment)]
         oldest_first: bool,
+    },
+    /// New messages of every chat as they come, one JSON line each, until stopped.
+    ///
+    /// One run that stays: it reads each message database once, then only what WeChat writes to it.
+    ///
+    /// **When to run it**
+    ///
+    /// To follow the account as it is used: an assistant drafting replies beside a person who answers in WeChat, or anything that acts on a message when it arrives. It needs the keys supplied, and changes nothing. It runs until it fails or is stopped (Ctrl-C, or its process killed); stopping it is never a failure. To read what was said before it started, pass `--from`, or read a chat with `wxread messages`.
+    ///
+    /// **What it reads**
+    ///
+    /// The account's message databases of people and groups under its db_storage ({const:WATCHED}<n>.db, each with the WAL beside it; not the official accounts' biz_message_<n>.db, which `wxread articles` reads) and contact/contact.db, for names (and message/media_<n>.db, for whether WeChat holds a voice message's sound), with their keys: the file `--keys` names, else the contents of `WXREAD_KEYS`. At start each message database is decrypted into memory with its WAL, after its key is checked against its first page. Then macOS's FSEvents says when db_storage changes (it is read again {const:SETTLE_MILLIS} ms after the last change it says of, for a write still going on then), and of a WAL that grew only the frames past those read are decrypted and laid over what is in memory: only frames that end a commit, and those before them, as SQLite reads them. A WAL WeChat starts again after a checkpoint, or a database whose file changed, is read whole again; a {const:WATCHED}<n>.db that appears is read whole. It writes nothing, anywhere: no decrypted byte reaches the disk.
+    ///
+    /// **What it answers**
+    ///
+    /// One JSON object a line on stdout, each a whole line, written as it is read: the one command that answers more than one object, since a watch has no end. Its first line says where it starts; then one line a new message:
+    ///
+    /// - `start`: `{from, databases}`, the first line:
+    ///   - `from`: the `--from` given, RFC 3339 in UTC; null when none was.
+    ///   - `databases`: `[{database, newest}]`: each message database read, by its name (message_0), and when the newest message it held was sent, RFC 3339 in UTC (null when it held none). Every message past these is answered.
+    /// - `message`: `{id, at, sender, kind, <kind>, type, subtype, content, chat}`, one line each: the message as `wxread messages` answers it, each field as its help says (its kinds and their fields too), and `chat`, the chat it was said in, `{id, display_name}`, as `wxread chats` names it.
+    ///
+    /// A failure is one line `{"error": "…"}` naming its fix, then exit 1, and nothing after it.
+    ///
+    /// **Which messages, and in what order**
+    ///
+    /// - Each new message is answered once, and none is skipped: a message is new when its row is above the highest row of its chat's table answered (its mark), whatever its time, and WeChat never gives a row's number again. A message synced late from the phone, or sent from another device, is answered when WeChat writes it, after those written before it, whatever its time.
+    /// - What one read finds is answered oldest first, by when each was sent, then its order in that second, as `wxread messages --oldest-first` reads a chat.
+    /// - With `--from`, every message sent at or after it, in that order, comes first, then the watch.
+    /// - A message WeChat rewrites after it was answered (a recall rewrites the message recalled) is not answered again: it is not a new one. `wxread messages` reads it as it now stands.
+    ///
+    /// **Trips you up**
+    ///
+    /// - Nothing is kept between runs: a watch begun again starts at the newest messages then. What was said while none ran is read with `--from`, the `at` of the last message the last one answered.
+    /// - A chat and a sender are named as contact/contact.db named them when the watch began: a contact added since is shown by its id until a watch begins again.
+    /// - The keys must open contact/contact.db and every message database, those WeChat makes while it runs too. One missing, or one that stops opening its database (WeChat created its databases again: logging out and in, some updates), is the failure line naming the database, whose fix is `sudo wxread keys`, then supplying the keys again: the watch never goes on answering only some of the chats.
+    /// - A line is written whole and flushed: a reader parses each line as it parses any other answer, as soon as it is written.
+    /// - Several accounts logged in is an error naming them: pass `--account`.
+    #[command(next_help_heading = READING, verbatim_doc_comment)]
+    Watch {
+        #[command(flatten)]
+        account: Which,
+        /// Answer first every message sent at or after this time, then watch: RFC 3339 with its offset (2026-10-20T09:30:00+08:00), or a date (2026-10-20), its midnight in UTC.
+        #[arg(long, value_name = "TIME", verbatim_doc_comment)]
+        from: Option<String>,
     },
     /// Find messages across every chat, newest first.
     ///
@@ -1106,6 +1152,8 @@ pub(crate) fn manual() -> Help {
         )
         .constant("SEARCHED_KINDS", searched(true))
         .constant("UNSEARCHED_KINDS", searched(false))
+        .constant("WATCHED", format!("message/{}", crate::watch::WATCHED))
+        .constant("SETTLE_MILLIS", crate::watch::SETTLE.as_millis())
         .constant("BY_INDEX", wxread_search::BY_INDEX)
         .constant("BY_MESSAGE", wxread_search::BY_MESSAGE)
         .constant(
@@ -1182,13 +1230,10 @@ pub(crate) fn screen() -> String {
     let options: Vec<(String, String)> = globals
         .iter()
         .map(|a| (flag(a), a.get_help().map(|h| h.to_string()).unwrap_or_default()))
-        .chain([
-            (
-                "-h, --help".into(),
-                "this screen; --help the whole manual; --version the version".into(),
-            ),
-            ("<command> --help".into(), "what a command reads and answers".into()),
-        ])
+        .chain([(
+            "-h, --help".into(),
+            "this screen; --help the whole manual; <command> --help what a command reads and answers; --version the version".into(),
+        )])
         .collect();
     let width = options.iter().map(|(o, _)| o.len()).max().unwrap_or_default();
     screen.push_str("Options:\n");

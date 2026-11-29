@@ -190,6 +190,12 @@ fn order(a: &Cursor, b: &Cursor) -> std::cmp::Ordering {
     ))
 }
 
+/// Where row `a` stands against row `b`, oldest first, as an
+/// `--oldest-first` read answers them.
+pub fn oldest_first(a: &Row, b: &Row) -> std::cmp::Ordering {
+    order(&Cursor::of(a, Order::OldestFirst), &Cursor::of(b, Order::OldestFirst))
+}
+
 /// Where a page starts: at a chat's newest or first message, or after the
 /// message a cursor names, read on the way it was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,12 +237,9 @@ pub fn rows(
         .into_iter()
         .filter(|r| range.holds(r.create_time) && after.is_none_or(|c| c.before(r)))
         .collect();
-    rows.sort_by(|a, b| {
-        let (a, b) = (Cursor::of(a, way), Cursor::of(b, way));
-        match way {
-            Order::NewestFirst => order(&b, &a),
-            Order::OldestFirst => order(&a, &b),
-        }
+    rows.sort_by(|a, b| match way {
+        Order::NewestFirst => oldest_first(b, a),
+        Order::OldestFirst => oldest_first(a, b),
     });
     let more = rows.len() > limit.get();
     rows.truncate(limit.get());

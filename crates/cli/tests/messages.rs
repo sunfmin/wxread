@@ -557,6 +557,21 @@ fn no_decrypted_byte_is_written() {
 }
 
 #[test]
+fn a_wal_that_cannot_be_read_is_named_with_the_fix() {
+    let world = World::new();
+    let account = account(&world);
+    let wal = account.storage.join("message/message_0.db-wal");
+    let _ = std::fs::remove_file(&wal);
+    std::fs::create_dir(&wal).unwrap();
+    let error =
+        world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &account.all_keys())]).error();
+    assert!(
+        error.contains("message/message_0.db cannot be read") && error.contains("`wxread doctor`"),
+        "{error}"
+    );
+}
+
+#[test]
 fn a_chat_no_database_holds_points_at_chats() {
     let world = World::new();
     let account = account(&world);

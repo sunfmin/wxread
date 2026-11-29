@@ -181,8 +181,14 @@ pub fn display_names(account: &Account) -> anyhow::Result<BTreeMap<String, Strin
 /// The chat `id` as an answer names it: `{id, display_name}`, shown as
 /// [`display_names`] shows it.
 pub fn chat(account: &Account, id: &str) -> anyhow::Result<Value> {
-    let shown = display_names(account)?.remove(id);
-    Ok(wxread_messages::names::person(Some(id), shown.as_deref().filter(|s| !s.is_empty())))
+    Ok(named(&display_names(account)?, id))
+}
+
+/// The chat `id` as an answer names it, shown by `shown`, what
+/// [`display_names`] read.
+pub fn named(shown: &BTreeMap<String, String>, id: &str) -> Value {
+    let shown = shown.get(id).map(String::as_str).filter(|s| !s.is_empty());
+    wxread_messages::names::person(Some(id), shown)
 }
 
 /// The ids of the contacts `head_image` holds an avatar of.

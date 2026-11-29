@@ -1,7 +1,8 @@
 //! The effect layer: reads the world, asks the pure crates what to make of
 //! it, and prints the answer (docs/adr/0002-pure-crates-checked-by-flux.md).
-//! Every command prints one JSON object on stdout; `--help`, `-h`,
-//! `--version` and `wxread help` print text.
+//! Every command prints one JSON object on stdout, but `watch`, which
+//! prints one a line as it goes; `--help`, `-h`, `--version` and
+//! `wxread help` print text.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -34,6 +35,7 @@ pub mod moments;
 pub mod resign;
 pub mod search;
 pub mod voice;
+pub mod watch;
 #[cfg(target_os = "macos")]
 mod window;
 pub mod world;
@@ -199,6 +201,15 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
                 .and_then(|w| moments::run(&w, &moments::Asked { account, contact, limit, cursor }))
         }
         Command::Resign { app, yes } => resign::run(app, yes),
+        Command::Watch { account: Which { account }, from } => {
+            let watched = world::World::from_env(cli.data_dir, cli.keys).and_then(|w| {
+                watch::run(&w, &watch::Asked { account, from }, &mut std::io::stdout())
+            });
+            return match watched {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => answer(Err(e), 1),
+            };
+        }
         Command::Voice { id, account: Which { account }, chat, out, raw } => {
             world::World::from_env(cli.data_dir, cli.keys)
                 .and_then(|w| voice::run(&w, &voice::Asked { id, account, chat, out, raw }))

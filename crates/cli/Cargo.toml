@@ -27,6 +27,7 @@ wxread-schema = { path = "../schema" }
 wxread-search = { path = "../search" }
 wxread-sqlcipher = { path = "../sqlcipher" }
 wxread-voice = { path = "../voice" }
+wxread-watch = { path = "../watch" }
 # WeChat's voice codec, decoded in-process (docs/adr/0007-voice-is-decoded-in-process.md).
 silk = { path = "../silk" }
 anyhow = "1"
@@ -37,6 +38,9 @@ serde_json.workspace = true
 libc = "0.2.191"
 # The SHA-256 a written file is answered with.
 sha2 = "0.10"
+# What tells `wxread watch` the account's databases changed: FSEvents, on
+# macOS (docs/adr/0019).
+notify = "9.0.0"
 # WeChat's databases, decrypted, opened from memory.
 rusqlite = { version = "0.32", features = ["bundled", "serialize"] }
 
