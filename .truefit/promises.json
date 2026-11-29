@@ -5,6 +5,11 @@
     "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:9",
     "why": "a measurement on one account, not a bound wxread holds"
   },
+  "0339ae6c59d7": {
+    "mark": "promise",
+    "sentence": "`wxread watch` is one run that stays: it reads each message database once, then only what WeChat writes to it, and answers each new message of any chat of the account as it reads it.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:3"
+  },
   "049811e5530d": {
     "mark": "promise",
     "sentence": "An id of a group the account was never in is answered as `not_member`, not as an error: the answer, not the exit code, says it.",
@@ -109,10 +114,21 @@
     "sentence": "So `keys` runs under `sudo` (and refuses without root, naming `sudo wxread keys`), and runs Frida through uv (refusing without it, naming its install) — it still never elevates itself, prompts, or installs.",
     "source": "docs/adr/0005-keys-from-the-crypto-call.md:26"
   },
+  "2a3659e269b7": {
+    "mark": "promise",
+    "sentence": "Given `--from <t>`, it first answers every message sent at or after `t`, in the order below, then watches.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:13"
+  },
   "2a5a7954d41f": {
     "mark": "promise",
     "sentence": "So the same command, run again once the cause is fixed, leaves only the groups still to leave: what is left is read from the databases again, not remembered, as every run reads the world again.",
     "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:9"
+  },
+  "2fb1140930ba": {
+    "mark": "not",
+    "sentence": "It wakes when nothing changed and answers late by the interval; FSEvents is macOS's, and wxread is macOS only (0001).",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:43",
+    "why": "the option not taken, and why"
   },
   "2fdd0004f5d8": {
     "mark": "not",
@@ -131,6 +147,12 @@
     "sentence": "Each new one stops a run, and is found only by trying to leave.",
     "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:16",
     "why": "the context of the decision"
+  },
+  "33a938426755": {
+    "mark": "not",
+    "sentence": "What the reader had: each run decrypts every message database again and is per chat.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:40",
+    "why": "what the reader had, the context of the decision"
   },
   "3452b1e1fab0": {
     "mark": "promise",
@@ -157,6 +179,12 @@
     "sentence": "The WAL is read rather than left out because WeChat checkpoints rarely, so what was said last is often only there.",
     "source": "docs/adr/0003-databases-are-read-in-memory.md:3",
     "why": "why the WAL is read; the rule is databases-read-in-memory-wal-included"
+  },
+  "47226e4d7720": {
+    "mark": "not",
+    "sentence": "It would answer one message twice, and needs every answered row's content kept to tell a rewrite; left to a decision of its own if a reader needs recalls as they come.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:42",
+    "why": "the option not taken, and why"
   },
   "4adddcab85d7": {
     "mark": "promise",
@@ -265,6 +293,11 @@
     "sentence": "Every one of them is sealed as an image is (V2 under the account's image key), a note's HTML body as much as an image, so `wxread file get` unseals a favorite's file whatever it is, checked only by its padding, and writes one WeChat did not seal as it is.",
     "source": "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:5"
   },
+  "866bc7836f68": {
+    "mark": "promise",
+    "sentence": "**A failure is every command's**: one line `{\"error\": \"…\"}` naming its fix, then exit 1.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:8"
+  },
   "86b04b65d5a3": {
     "mark": "not",
     "sentence": "Leaving a group is the first thing wxread does that changes the account: `wxread resign` changes WeChat's app (0006), and every other command only reads (0003, 0005). A group left cannot be rejoined by the account alone; someone in it has to invite it back.",
@@ -297,6 +330,16 @@
     "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:11",
     "why": "a measurement against a real account"
   },
+  "8a7f2e75589c": {
+    "mark": "promise",
+    "sentence": "**A new message database** (`message_<n>` appearing) is read whole, every row of it new.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:16"
+  },
+  "8c21d6979199": {
+    "mark": "promise",
+    "sentence": "**A key that stops opening its database**, or a new database the keys do not open, is a failure line naming the database and its fix, `sudo wxread keys`, then supplying the keys again, and the watch exits: never silence, never a watch that goes on answering only some of the chats.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:23"
+  },
   "8d48e4bcad4f": {
     "mark": "promise",
     "sentence": "`wxread messages` answers each message as one of a closed set of kinds (text, link, quote, location, card, forward, note, solitaire, recall, nudge, join, leave, renamed, transfer, red_packet, call, group_notice, image, video, file, sticker, voice, system, unknown), its kind's fields in an object named by the kind, and beside them, always, the content as WeChat keeps it (a group's without its `<sender>:\\n`, decompressed) and WeChat's type and subtype.",
@@ -328,6 +371,11 @@
     "sentence": "**--dry-run** searches for and opens every group's chat, tells each, and clicks nothing more, so a batch is checked in one run before any is left.",
     "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:11"
   },
+  "9462a0622983": {
+    "mark": "promise",
+    "sentence": "When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:14"
+  },
   "9594d66b0370": {
     "mark": "not",
     "sentence": "The page format (AES-256-CBC, an IV and an HMAC-SHA512 in each page's last 80 bytes, the HMAC key PBKDF2-derived from the key and the salt XOR 0x3a) is as wechat-cli and wechat-decrypt found it, and as bizkernel's wechat-intake reads it; it lives in the pure crate `wxread-sqlcipher`, which is checked by Flux like every pure crate (0002).",
@@ -350,6 +398,11 @@
     "sentence": "`read_with` is on every chat, not only on folders, so an agent reads one field to know its next command, whatever the kind.",
     "source": "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:9"
   },
+  "9eb67ba24bab": {
+    "mark": "promise",
+    "sentence": "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:27"
+  },
   "9ebc8c92343a": {
     "mark": "promise",
     "sentence": "That name is matched against each member's remark, name in the group and own name; it is the sender only when exactly one member goes by it, and none otherwise, never a guess.",
@@ -359,6 +412,12 @@
     "mark": "promise",
     "sentence": "Every person, group, official account and chat an answer names is now `{id, display_name}`, the same shape in every command, and `wxread --help` says the rule once.",
     "source": "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
+  },
+  "a4f7c699f5cd": {
+    "mark": "not",
+    "sentence": "It is the one departure from \"each command prints one JSON object\": an answer that waited to be whole would never come, since the watch has no end, and a reader that wants the next message wants it now.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9",
+    "why": "why the watch departs from one JSON object; what it answers is a-watch-failure-is-one-error-line-then-exit-1 and watch-help-says-it-answers-lines"
   },
   "a5ac06a4194e": {
     "mark": "promise",
@@ -381,6 +440,11 @@
     "sentence": "The 32-byte key appears only for the instant WeChat hands it to CommonCrypto to decrypt a page; CommonCrypto keeps the expanded key schedule, not the master key.",
     "source": "docs/adr/0005-keys-from-the-crypto-call.md:7",
     "why": "a finding about WeChat and CommonCrypto, not something wxread does"
+  },
+  "a9210e6305c5": {
+    "mark": "promise",
+    "sentence": "`wxread watch --help` says so in its **What it answers**, and the manual's opening says it of every command but this one (0018).",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
   },
   "ab5019878cd8": {
     "mark": "promise",
@@ -435,6 +499,12 @@
     "sentence": "A group that cannot be left (another of the account's groups is shown as it is, an id that is no group) refuses the whole run, every one named at once, and nothing is touched; so do the blockers --yes needs.",
     "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:7"
   },
+  "bd0fddad4c0f": {
+    "mark": "not",
+    "sentence": "A reader that wants the account's new messages as they come (an assistant drafting replies beside a person who answers in WeChat) had only `wxread messages --chat <id> --from <t>`, per chat, run again and again; each run decrypts the whole message database again (0003), megabytes to a few hundred.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:3",
+    "why": "the reader's want, the context of the decision"
+  },
   "bf72de1c9cff": {
     "mark": "promise",
     "sentence": "`id` is the contact's id, null when WeChat names someone only by a name (a forward's sender, a quote without its sender's id). `display_name` is the contact's as `wxread contacts` answers it: the account's remark, else (in a group's messages) the name the member set in it, else their own name, else the name the message, post or favorite itself gives; a group with no name of its own by its members' names; `\"\"` for none, never null.",
@@ -461,6 +531,12 @@
     "sentence": "0015 had a leave check the chat it opened by its name: the search box had to hold the display name, the title had to read it with the member count, the chat info's Group Name the group's own name, each exactly once made comparable.",
     "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:3",
     "why": "the design this ADR replaced"
+  },
+  "c843f2e293bc": {
+    "mark": "not",
+    "sentence": "Two decisions are pure crates, checked by Flux like every one (0002), the effect crate only feeding them bytes and rows:",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:33",
+    "why": "which crates hold the decisions, not a promise to a reader"
   },
   "cbd7f6cd002b": {
     "mark": "not",
@@ -531,6 +607,11 @@
     "mark": "promise",
     "sentence": "**It acts only with `--yes`.** Without it, the command answers the group it would leave (its id, display name and members, as `wxread group` answers them) and the steps it would take, and touches nothing.",
     "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:7"
+  },
+  "f69e9545b11e": {
+    "mark": "promise",
+    "sentence": "**No message answered twice, none skipped**: what is past the last answered is, of each chat's table in each database, the rows above the highest `local_id` answered of it, which SQLite's AUTOINCREMENT never reuses.",
+    "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:21"
   },
   "f9f552997ef7": {
     "mark": "promise",

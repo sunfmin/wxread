@@ -510,3 +510,79 @@ name = "what-belongs-to-no-command-is-a-topic"
 says = "**What belongs to no command is a topic**, `wxread help <topic>`: how every person an answer names is `{id, display_name}` (`names`)."
 source = "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:11"
 check = ["test"]
+
+# wxread watch (docs/adr/0019) is decided, not built: its promises are
+# kept until its code exists, then each is given its test.
+
+[[promise]]
+name = "watch-reads-only-what-wechat-writes"
+says = "`wxread watch` is one run that stays: it reads each message database once, then only what WeChat writes to it, and answers each new message of any chat of the account as it reads it."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:3"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "a-watch-failure-is-one-error-line-then-exit-1"
+says = "**A failure is every command's**: one line `{\"error\": \"…\"}` naming its fix, then exit 1."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:8"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "watch-help-says-it-answers-lines"
+says = "`wxread watch --help` says so in its **What it answers**, and the manual's opening says it of every command but this one (0018)."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "watch-from-answers-every-message-since-first"
+says = "Given `--from <t>`, it first answers every message sent at or after `t`, in the order below, then watches."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:13"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "watch-lays-over-only-the-new-committed-frames"
+says = "When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:14"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "a-new-message-database-is-read-whole"
+says = "**A new message database** (`message_<n>` appearing) is read whole, every row of it new."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:16"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "watch-answers-no-message-twice-and-skips-none"
+says = "**No message answered twice, none skipped**: what is past the last answered is, of each chat's table in each database, the rows above the highest `local_id` answered of it, which SQLite's AUTOINCREMENT never reuses."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:21"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+concurrent = true
+
+[[promise]]
+name = "a-watch-key-that-stops-opening-ends-the-watch"
+says = "**A key that stops opening its database**, or a new database the keys do not open, is a failure line naming the database and its fix, `sudo wxread keys`, then supplying the keys again, and the watch exits: never silence, never a watch that goes on answering only some of the chats."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:23"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
+
+[[promise]]
+name = "watch-touches-nothing-of-wechats"
+says = "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does."
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:27"
+kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
+kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
+kept_until = "2027-02-28"
