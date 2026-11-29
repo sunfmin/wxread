@@ -149,6 +149,13 @@ mod tests {
     }
 
     #[test]
+    fn a_row_of_each_database_is_answered_though_their_ids_meet() {
+        let read = vec![said("amy", "message_0", 4, 100), said("amy", "message_1", 4, 100)];
+        let new = past(&mut Marks::default(), read);
+        assert_eq!(ids(&new), [("amy", "message_0", 4), ("amy", "message_1", 4)]);
+    }
+
+    #[test]
     fn a_mark_is_never_lowered() {
         let mut marks = Marks::default();
         marks.raise("message_0", "amy", 7);

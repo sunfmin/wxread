@@ -508,6 +508,34 @@ mod tests {
         assert_eq!(decrypt(&key(), &sealed(&before), &first[..40]), Ok(rollback(before)));
     }
 
+    /// `wal` with its header's checksum and every frame's made again, as
+    /// SQLite would have written them over what it holds now.
+    fn resummed(mut wal: Vec<u8>) -> Vec<u8> {
+        let mut sums = checksum(true, &wal[..24], (0, 0));
+        put32(&mut wal, 24, sums.0);
+        put32(&mut wal, 28, sums.1);
+        let mut at = WAL_HEADER;
+        while at + FRAME <= wal.len() {
+            let numbered = checksum(true, &wal[at..at + 8], sums);
+            sums = checksum(true, &wal[at + FRAME_HEADER..at + FRAME], numbered);
+            put32(&mut wal, at + 16, sums.0);
+            put32(&mut wal, at + 20, sums.1);
+            at += FRAME;
+        }
+        wal
+    }
+
+    #[test]
+    fn a_wal_of_another_page_size_has_no_frames_though_its_checksums_hold() {
+        let before = plain(2, 0);
+        let new = sealed(&plain(2, 0x55));
+        let first = wal(&[(2, 2, page(&new, 2))], (1, 1));
+        assert_eq!(resummed(first.clone()), first, "resummed makes the sums wal makes");
+        let mut other = first;
+        put32(&mut other, 8, 1024);
+        assert_eq!(decrypt(&key(), &sealed(&before), &resummed(other)), Ok(rollback(before)));
+    }
+
     /// The database `before` with a WAL of `frames`, read, then the WAL of
     /// `frames` and `later` grown over it: what the growth lays, against
     /// what reading both whole decrypts.

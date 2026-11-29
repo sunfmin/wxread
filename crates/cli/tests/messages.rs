@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use wxread_schema::CONTACT_DB;
 
 use crate::common::{World, snapshot};
-use crate::synthetic::{Account, Contact, Group, Said, field};
+use crate::synthetic::{Account, Contact, Group, MEDIA_DB, Said, Voice, field};
 
 const GROUP: &str = "123@chatroom";
 const T: i64 = 1_760_000_000;
@@ -617,6 +617,22 @@ fn a_message_database_the_keys_lack_is_named_with_the_fix() {
         error.contains("message/message_<n>.db") && error.contains("sudo wxread keys"),
         "{error}"
     );
+}
+
+#[test]
+fn a_page_with_no_voice_message_reads_no_media_database() {
+    let world = World::new();
+    let mut account = account(&world);
+    account.voices = vec![Voice(GROUP, 19, b"#!SILK_V3".to_vec())];
+    account.write();
+    let unkeyed: Vec<String> =
+        account.databases().into_iter().filter(|db| db != MEDIA_DB).collect();
+    let keys = account.keys(&unkeyed.iter().map(String::as_str).collect::<Vec<_>>());
+    let json = world.run(&["messages", "--chat", "wxid_amy"], &[("WXREAD_KEYS", &keys)]).ok();
+    assert!(!ids(&json).is_empty());
+    // Its group's page holds one: its sound is read, and the key lacked.
+    let error = world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &keys)]).error();
+    assert!(error.contains("no key of message/media_0.db"), "{error}");
 }
 
 #[test]
