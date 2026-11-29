@@ -1,22 +1,25 @@
 //! What `wxread messages` answers of the rows it read: each message of a
 //! chat as its kind, its sender named, newest first or oldest first, a
-//! page at a time. The
-//! effect crate reads the rows out of the account's message databases and
-//! the names out of its contacts; nothing here reads or writes.
+//! page at a time (where a page starts and ends is `paging`). The effect
+//! crate reads the rows out of the account's message databases and the
+//! names out of its contacts; nothing here reads or writes.
 
 use std::io::Read as _;
 
 use serde_json::{Map, Value, json};
-use wxread_answer::{CURSOR_FLAG, Limit, rfc3339};
+use wxread_answer::{Limit, rfc3339};
 use wxread_media::{Held, Media};
 
 pub mod kinds;
 pub mod media;
 pub mod names;
 pub mod note;
+mod paging;
 mod proto;
 
+pub use kinds::Kind;
 pub use names::{Contact, Names};
+pub use paging::{Cursor, Order, Range, Start};
 
 /// The options that pick a chat and a stretch of time.
 pub const CHAT_FLAG: &str = "--chat";
@@ -24,122 +27,6 @@ pub const FROM_FLAG: &str = "--from";
 pub const TO_FLAG: &str = "--to";
 /// The option that reads a chat forward, from its first message.
 pub const OLDEST_FIRST_FLAG: &str = "--oldest-first";
-
-/// Which way a chat is read: newest first, unless `--oldest-first` says
-/// from its first message forward.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Order {
-    #[default]
-    NewestFirst,
-    OldestFirst,
-}
-
-impl Order {
-    /// The order `--oldest-first` says, given or not.
-    pub fn of(oldest_first: bool) -> Order {
-        if oldest_first { Order::OldestFirst } else { Order::NewestFirst }
-    }
-
-    /// The other way.
-    pub fn reverse(self) -> Order {
-        match self {
-            Order::NewestFirst => Order::OldestFirst,
-            Order::OldestFirst => Order::NewestFirst,
-        }
-    }
-}
-
-/// What a cursor of an [`Order::OldestFirst`] read starts with, so one
-/// given with the other order is told apart and refused.
-const OLDEST: &str = "oldest";
-
-/// What a message is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    Text,
-    Link,
-    Quote,
-    Location,
-    Card,
-    Forward,
-    Note,
-    Solitaire,
-    Recall,
-    Nudge,
-    Join,
-    Leave,
-    Renamed,
-    Transfer,
-    RedPacket,
-    Call,
-    GroupNotice,
-    Image,
-    Video,
-    File,
-    Sticker,
-    Voice,
-    System,
-    Unknown,
-}
-
-impl Kind {
-    /// Every kind, as the answer names them.
-    pub const ALL: [Kind; 24] = [
-        Kind::Text,
-        Kind::Link,
-        Kind::Quote,
-        Kind::Location,
-        Kind::Card,
-        Kind::Forward,
-        Kind::Note,
-        Kind::Solitaire,
-        Kind::Recall,
-        Kind::Nudge,
-        Kind::Join,
-        Kind::Leave,
-        Kind::Renamed,
-        Kind::Transfer,
-        Kind::RedPacket,
-        Kind::Call,
-        Kind::GroupNotice,
-        Kind::Image,
-        Kind::Video,
-        Kind::File,
-        Kind::Sticker,
-        Kind::Voice,
-        Kind::System,
-        Kind::Unknown,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Kind::Text => "text",
-            Kind::Link => "link",
-            Kind::Quote => "quote",
-            Kind::Location => "location",
-            Kind::Card => "card",
-            Kind::Forward => "forward",
-            Kind::Note => "note",
-            Kind::Solitaire => "solitaire",
-            Kind::Recall => "recall",
-            Kind::Nudge => "nudge",
-            Kind::Join => "join",
-            Kind::Leave => "leave",
-            Kind::Renamed => "renamed",
-            Kind::Transfer => "transfer",
-            Kind::RedPacket => "red_packet",
-            Kind::Call => "call",
-            Kind::GroupNotice => "group_notice",
-            Kind::Image => "image",
-            Kind::Video => "video",
-            Kind::File => "file",
-            Kind::Sticker => "sticker",
-            Kind::Voice => "voice",
-            Kind::System => "system",
-            Kind::Unknown => "unknown",
-        }
-    }
-}
 
 /// One row of a chat's messages table, as one message database holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -161,187 +48,6 @@ pub struct Row {
     pub compressed: Option<i64>,
     /// `packed_info_data`.
     pub packed: Vec<u8>,
-}
-
-/// The stretch of time the messages are read from: at or after `from`,
-/// before `to`, each in seconds since the epoch, None for no bound.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Range {
-    pub from: Option<i64>,
-    pub to: Option<i64>,
-}
-
-impl Range {
-    /// The stretch `--from` and `--to` say, or what fixes them.
-    pub fn parse(from: Option<&str>, to: Option<&str>) -> Result<Range, String> {
-        let at = |flag: &str, text: Option<&str>| {
-            text.map(|text| {
-                wxread_answer::seconds(text).ok_or_else(|| {
-                    format!(
-                        "{flag} {text} is not a time: pass RFC 3339 with its offset (2026-10-20T09:30:00+08:00, 2026-10-20T01:30:00Z), or a date (2026-10-20), its midnight in UTC"
-                    )
-                })
-            })
-            .transpose()
-        };
-        let range = Range { from: at(FROM_FLAG, from)?, to: at(TO_FLAG, to)? };
-        match (range.from, range.to) {
-            (Some(f), Some(t)) if f >= t => Err(format!(
-                "{FROM_FLAG} {} is not before {TO_FLAG} {}: {FROM_FLAG} is the first time read, {TO_FLAG} the time reading stops before; pass a {FROM_FLAG} earlier than {TO_FLAG}",
-                from.unwrap_or_default(),
-                to.unwrap_or_default()
-            )),
-            _ => Ok(range),
-        }
-    }
-
-    /// Whether `at` is within it.
-    pub fn holds(&self, at: i64) -> bool {
-        self.from.is_none_or(|f| at >= f) && self.to.is_none_or(|t| at < t)
-    }
-}
-
-/// Where a page ended: the last message it holds, by when it was sent,
-/// its order in that second, and its row, and which way it was read. Its
-/// text is the `next` an answer gives and `--cursor` takes back: that of
-/// an oldest-first read starts `oldest.`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Cursor {
-    order: Order,
-    create_time: i64,
-    sort_seq: i64,
-    db: String,
-    local_id: i64,
-}
-
-impl Cursor {
-    /// The cursor `text` writes, for a read in `order`, or what fixes it:
-    /// a cursor of the other order is refused, naming the option that
-    /// continues it.
-    pub fn parse(text: &str, order: Order) -> Result<Cursor, String> {
-        let (written, place) = match text.strip_prefix(OLDEST).and_then(|t| t.strip_prefix('.')) {
-            Some(place) => (Order::OldestFirst, place),
-            None => (Order::NewestFirst, text),
-        };
-        let parts: Vec<&str> = place.split('.').collect();
-        let cursor = match parts.as_slice() {
-            [create_time, sort_seq, db, local_id] if !db.is_empty() => {
-                match (create_time.parse(), sort_seq.parse(), local_id.parse()) {
-                    (Ok(create_time), Ok(sort_seq), Ok(local_id)) => Some(Cursor {
-                        order: written,
-                        create_time,
-                        sort_seq,
-                        db: db.to_string(),
-                        local_id,
-                    }),
-                    _ => None,
-                }
-            }
-            _ => None,
-        };
-        let start = match order {
-            Order::NewestFirst => "the newest",
-            Order::OldestFirst => "the first",
-        };
-        match cursor {
-            None => Err(format!(
-                "{CURSOR_FLAG} {text} is not a `next` that wxread messages answered: pass the `next` of the answer before, with the same {CHAT_FLAG}, or leave {CURSOR_FLAG} out to start at {start} message"
-            )),
-            Some(c) if c.order != order => Err(match c.order {
-                Order::OldestFirst => format!(
-                    "{CURSOR_FLAG} {text} is a `next` of an {OLDEST_FIRST_FLAG} read: pass {OLDEST_FIRST_FLAG} with it to read on forward, or leave {CURSOR_FLAG} out to start at {start} message"
-                ),
-                Order::NewestFirst => format!(
-                    "{CURSOR_FLAG} {text} is a `next` of a newest-first read: leave {OLDEST_FIRST_FLAG} out with it to read on back, or leave {CURSOR_FLAG} out to start at {start} message"
-                ),
-            }),
-            Some(c) => Ok(c),
-        }
-    }
-
-    /// Which way the read it ended was going.
-    pub fn order(&self) -> Order {
-        self.order
-    }
-
-    /// What `next` says of it.
-    pub fn text(&self) -> String {
-        let place = format!("{}.{}.{}.{}", self.create_time, self.sort_seq, self.db, self.local_id);
-        match self.order {
-            Order::NewestFirst => place,
-            Order::OldestFirst => format!("{OLDEST}.{place}"),
-        }
-    }
-
-    fn of(row: &Row, order: Order) -> Cursor {
-        Cursor {
-            order,
-            create_time: row.create_time,
-            sort_seq: row.sort_seq,
-            db: row.db.clone(),
-            local_id: row.local_id,
-        }
-    }
-
-    /// The bound of a row of database `db` that comes after this cursor:
-    /// its `(create_time, sort_seq, local_id)` is below the one answered,
-    /// newest first, and above it, oldest first.
-    pub fn bound_in(&self, db: &str) -> (i64, i64, i64) {
-        let local_id = match db.cmp(self.db.as_str()) {
-            std::cmp::Ordering::Less => i64::MAX,
-            std::cmp::Ordering::Equal => self.local_id,
-            std::cmp::Ordering::Greater => i64::MIN,
-        };
-        (self.create_time, self.sort_seq, local_id)
-    }
-
-    /// Whether `row` comes after the message this cursor names, in the
-    /// order it was read.
-    fn before(&self, row: &Row) -> bool {
-        let wanted = match self.order {
-            Order::NewestFirst => std::cmp::Ordering::Less,
-            Order::OldestFirst => std::cmp::Ordering::Greater,
-        };
-        order(&Cursor::of(row, self.order), self) == wanted
-    }
-}
-
-/// Where messages stand, oldest first: by when each was sent, then by its
-/// order in that second, then by its database and row, so each has one
-/// place.
-fn order(a: &Cursor, b: &Cursor) -> std::cmp::Ordering {
-    (a.create_time, a.sort_seq, a.db.as_str(), a.local_id).cmp(&(
-        b.create_time,
-        b.sort_seq,
-        b.db.as_str(),
-        b.local_id,
-    ))
-}
-
-/// Where a page starts: at a chat's newest or first message, or after the
-/// message a cursor names, read on the way it was.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Start<'a> {
-    First(Order),
-    After(&'a Cursor),
-}
-
-impl Start<'_> {
-    /// Which way the page is read.
-    pub fn order(&self) -> Order {
-        match self {
-            Start::First(order) => *order,
-            Start::After(cursor) => cursor.order,
-        }
-    }
-
-    /// The cursor it starts after, if any.
-    pub fn after(&self) -> Option<&Cursor> {
-        match self {
-            Start::First(_) => None,
-            Start::After(cursor) => Some(cursor),
-        }
-    }
 }
 
 /// One page of a chat's messages.
@@ -379,22 +85,7 @@ pub fn page(
     limit: Limit,
     held: impl Fn(&Media, &Row) -> Held,
 ) -> Page {
-    let way = start.order();
-    let after = start.after();
-    let mut rows: Vec<Row> = rows
-        .into_iter()
-        .filter(|r| range.holds(r.create_time) && after.is_none_or(|c| c.before(r)))
-        .collect();
-    rows.sort_by(|a, b| {
-        let (a, b) = (Cursor::of(a, way), Cursor::of(b, way));
-        match way {
-            Order::NewestFirst => order(&b, &a),
-            Order::OldestFirst => order(&a, &b),
-        }
-    });
-    let more = rows.len() > limit.get();
-    rows.truncate(limit.get());
-    let next = if more { rows.last().map(|r| Cursor::of(r, way)) } else { None };
+    let (rows, next) = paging::rows(rows, range, start, limit);
     Page { messages: rows.iter().map(|r| message(chat, names, r, &held)).collect(), next }
 }
 
@@ -451,18 +142,7 @@ fn posted(fields: &mut Map<String, Value>, sender: Option<&str>, sent: i64) {
 /// Every person the `fields` of a message of `kind` name, shown as
 /// `names` shows them, else by the name the message gives them.
 fn shown(kind: Kind, fields: &mut Map<String, Value>, names: &Names) {
-    // Where each person is: those alone, and a list of them with where in
-    // each item.
-    let (alone, listed): (&[&str], Option<(&str, &str)>) = match kind {
-        Kind::Card => (&["/contact"], None),
-        Kind::Nudge => (&["/from", "/to"], None),
-        Kind::Quote => (&["/quoted/sender"], None),
-        Kind::Renamed | Kind::GroupNotice => (&["/by"], None),
-        Kind::Join | Kind::Leave => (&["/by"], Some(("/contacts", ""))),
-        Kind::Forward => (&[], Some(("/messages", "/sender"))),
-        Kind::Solitaire => (&["/starter"], Some(("/entries", "/member"))),
-        _ => (&[], None),
-    };
+    let (alone, listed) = kind.persons();
     if kind == Kind::Note
         && let Some(items) = fields.get_mut("items").and_then(Value::as_array_mut)
     {
