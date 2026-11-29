@@ -154,26 +154,27 @@ impl<'a> Store<'a> {
         if !found {
             return Err(NoMessages(wxread_messages::no_such_chat(chat, account.id())).into());
         }
-        self.reading(chat, rows, |chat, names, rows, held| {
+        self.reading(chat, rows.iter().any(voice), |chat, names, held| {
             wxread_messages::page(chat, names, rows, range, start, limit, held)
         })
     }
 
-    /// Each of `rows`, messages of `chat`, as `wxread messages` answers it.
-    pub fn answered(&self, chat: &str, rows: Vec<Row>) -> anyhow::Result<Vec<Value>> {
-        self.reading(chat, rows, |chat, names, rows, held| {
-            rows.iter().map(|r| wxread_messages::message(chat, names, r, &held)).collect()
+    /// `row`, a message of `chat`, as `wxread messages` answers it.
+    pub fn answered(&self, chat: &str, row: &Row) -> anyhow::Result<Value> {
+        self.reading(chat, voice(row), |chat, names, held| {
+            wxread_messages::message(chat, names, row, &held)
         })
     }
 
-    /// What `answer` makes of `rows`, messages of `chat`, given what reads
-    /// them: the chat with the account's own id, the names of its senders,
-    /// and whether WeChat holds a media message's file and thumbnail.
+    /// What `answer` makes of messages of `chat`, given what reads them:
+    /// the chat with the account's own id, the names of its senders, and
+    /// whether WeChat holds a media message's file and thumbnail (a voice
+    /// message's sound read only when `voiced` says one is among them).
     fn reading<T>(
         &self,
         chat: &str,
-        rows: Vec<Row>,
-        answer: impl FnOnce(&Chat, &Names, Vec<Row>, &dyn Fn(&Media, &Row) -> wxread_media::Held) -> T,
+        voiced: bool,
+        answer: impl FnOnce(&Chat, &Names, &dyn Fn(&Media, &Row) -> wxread_media::Held) -> T,
     ) -> anyhow::Result<T> {
         let account = self.account;
         let names =
@@ -182,20 +183,20 @@ impl<'a> Store<'a> {
             names.contacts.contains_key(id) || self.senders.iter().any(|s| s == id)
         });
         let chat = Chat { id: chat.to_string(), account: own };
-        // The media databases are read only when a voice message may be
-        // among the rows, to tell whether WeChat holds its sound.
-        let voice = |r: &Row| {
-            wxread_messages::kinds::split(r.local_type).0 == wxread_messages::kinds::VOICE
-        };
-        let voices = if rows.iter().any(voice) {
+        let voices = if voiced {
             media::voices(account, Some(&chat.id), None)?.into_iter().map(|(id, _)| id).collect()
         } else {
             BTreeSet::new()
         };
         let (dir, chat_dir) = (account.dir(), wxread_media::chat_dir(&chat.id));
         let held = |m: &Media, r: &Row| media::held(&dir, m, &chat_dir, r.server_id, &voices);
-        Ok(answer(&chat, &names, rows, &held))
+        Ok(answer(&chat, &names, &held))
     }
+}
+
+/// Whether `row` is a voice message, whose sound is in the media databases.
+fn voice(row: &Row) -> bool {
+    wxread_messages::kinds::split(row.local_type).0 == wxread_messages::kinds::VOICE
 }
 
 /// The failure of a chat WeChat on this Mac holds no message of, as the

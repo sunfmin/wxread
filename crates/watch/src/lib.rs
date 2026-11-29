@@ -11,9 +11,6 @@ use serde_json::{Value, json};
 use wxread_answer::rfc3339;
 use wxread_messages::Row;
 
-/// The option that answers the messages sent since a time first.
-pub const FROM_FLAG: &str = wxread_messages::FROM_FLAG;
-
 /// A row read, and the chat whose table it is in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Said {
@@ -50,34 +47,23 @@ impl Marks {
 }
 
 /// Of `read`, the rows above their tables' marks in `marks`, each once, in
-/// the order they are answered: oldest first, by when each was sent, then
-/// its order in that second, then its database and row, as
-/// `wxread messages --oldest-first` answers them; and `marks` raised past
-/// them.
-pub fn past(marks: &Marks, read: Vec<Said>) -> (Vec<Said>, Marks) {
+/// the order they are answered ([`in_order`]); `marks` raised past them.
+pub fn past(marks: &mut Marks, read: Vec<Said>) -> Vec<Said> {
     let mut new: Vec<Said> = read.into_iter().filter(|s| marks.past(s)).collect();
     in_order(&mut new);
     new.dedup_by(|a, b| {
         a.chat == b.chat && a.row.db == b.row.db && a.row.local_id == b.row.local_id
     });
-    let mut after = marks.clone();
     for said in &new {
-        after.raise(&said.row.db, &said.chat, said.row.local_id);
+        marks.raise(&said.row.db, &said.chat, said.row.local_id);
     }
-    (new, after)
+    new
 }
 
-/// Of `read`, those sent at or after `from` (seconds since the epoch), in
-/// the order [`past`] answers them: what a watch given `--from` answers
-/// before it watches.
-pub fn since(from: i64, read: Vec<Said>) -> Vec<Said> {
-    let mut since: Vec<Said> = read.into_iter().filter(|s| s.row.create_time >= from).collect();
-    in_order(&mut since);
-    since
-}
-
-/// `said` in the order the watch answers it.
-fn in_order(said: &mut [Said]) {
+/// `said` in the order the watch answers it: oldest first, by when each was
+/// sent, then its order in that second, then its database and row, as
+/// `wxread messages --oldest-first` answers them, then its chat.
+pub fn in_order(said: &mut [Said]) {
     said.sort_by(|a, b| wxread_messages::oldest_first(&a.row, &b.row).then(a.chat.cmp(&b.chat)));
 }
 
@@ -141,7 +127,8 @@ mod tests {
             // A table never read: all of it is new.
             said("cat", "message_1", 1, 250),
         ];
-        let (new, after) = past(&marks, read.clone());
+        let mut after = marks.clone();
+        let new = past(&mut after, read.clone());
         assert_eq!(
             ids(&new),
             [("bob", "message_0", 6), ("cat", "message_1", 1), ("amy", "message_0", 3)]
@@ -150,14 +137,14 @@ mod tests {
         assert_eq!(after.of("message_0", "amy"), Some(3));
         assert_eq!(after.of("message_1", "cat"), Some(1));
         // Read again, nothing is new: none answered twice.
-        assert_eq!(past(&after, read).0, vec![]);
+        assert_eq!(past(&mut after, read), vec![]);
     }
 
     #[test]
     fn a_message_written_late_is_new_whatever_its_time() {
         let mut marks = Marks::default();
         marks.raise("message_0", "amy", 7);
-        let (new, _) = past(&marks, vec![said("amy", "message_0", 8, 1)]);
+        let new = past(&mut marks, vec![said("amy", "message_0", 8, 1)]);
         assert_eq!(ids(&new), [("amy", "message_0", 8)]);
     }
 
@@ -170,13 +157,17 @@ mod tests {
     }
 
     #[test]
-    fn since_answers_from_a_time_oldest_first() {
-        let read = vec![
-            said("amy", "message_0", 1, 100),
-            said("amy", "message_0", 3, 300),
-            said("bob", "message_0", 2, 200),
+    fn in_order_is_oldest_first_then_by_chat() {
+        let mut read = vec![
+            said("bob", "message_0", 1, 300),
+            said("cat", "message_0", 2, 100),
+            said("amy", "message_0", 2, 100),
         ];
-        assert_eq!(ids(&since(200, read)), [("bob", "message_0", 2), ("amy", "message_0", 3)]);
+        in_order(&mut read);
+        assert_eq!(
+            ids(&read),
+            [("amy", "message_0", 2), ("cat", "message_0", 2), ("bob", "message_0", 1)]
+        );
     }
 
     #[test]
@@ -220,8 +211,9 @@ mod tests {
             rows.dedup_by(|a, b| a.chat == b.chat && a.row.local_id == b.row.local_id);
             // What a table holds at the first read is a prefix of it by row.
             let first: Vec<Said> = rows.iter().filter(|s| (s.row.local_id as usize) < cut).cloned().collect();
-            let (a, marks) = past(&Marks::default(), first);
-            let (b, _) = past(&marks, rows.clone());
+            let mut marks = Marks::default();
+            let a = past(&mut marks, first);
+            let b = past(&mut marks, rows.clone());
             let mut answered = ids(&a);
             answered.extend(ids(&b));
             answered.sort();

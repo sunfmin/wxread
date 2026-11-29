@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 
 use anyhow::anyhow;
 use notify::Watcher as _;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension as _, params};
 use serde_json::Value;
 use wxread_messages::Range;
 use wxread_schema::CONTACT_DB;
@@ -71,11 +71,11 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
     let mut store = Store::with(&account, Vec::new())?;
     let mut reads = Vec::new();
     added(&account, &mut store, &mut reads)?;
-    let (marks, newest, since) = begun(&store, from)?;
-    let mut marks = marks;
+    let (mut marks, newest, mut since) = begun(&store, from)?;
     line(out, &wxread_watch::start(from, &newest))?;
-    if let Some(from) = from {
-        answer(out, &store, &shown, wxread_watch::since(from, since))?;
+    if from.is_some() {
+        wxread_watch::in_order(&mut since);
+        answer(out, &store, &shown, since)?;
     }
     let mut settling = false;
     loop {
@@ -107,8 +107,7 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
                 said.extend(rows(conn, db, &chat, &table, mark, None).map_err(&sql)?);
             }
         }
-        let (new, after) = wxread_watch::past(&marks, said);
-        marks = after;
+        let new = wxread_watch::past(&mut marks, said);
         answer(out, &store, &shown, new)?;
     }
 }
@@ -183,14 +182,17 @@ fn begun(store: &Store<'_>, from: Option<i64>) -> anyhow::Result<Begun> {
         let sql = sql_of(path);
         let mut latest = None;
         for (chat, table) in tables(conn).map_err(&sql)? {
-            let mut query = conn
-                .prepare(&format!(
-                    "SELECT MAX(local_id), MAX(IFNULL(create_time, 0)) FROM {table} HAVING COUNT(*) > 0"
-                ))
+            let held = conn
+                .query_row(
+                    &format!(
+                        "SELECT MAX(local_id), MAX(IFNULL(create_time, 0)) FROM {table} HAVING COUNT(*) > 0"
+                    ),
+                    [],
+                    |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+                )
+                .optional()
                 .map_err(&sql)?;
-            let held = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(&sql)?;
-            for newest in held {
-                let (local_id, at): (i64, i64) = newest.map_err(&sql)?;
+            if let Some((local_id, at)) = held {
                 marks.raise(db, &chat, local_id);
                 latest = latest.max(Some(at));
             }
@@ -214,17 +216,13 @@ fn watched(account: &Account) -> anyhow::Result<Vec<String>> {
 /// checkpoint: it is read once it holds a page.
 fn whole(account: &Account, name: &str) -> anyhow::Result<Option<Read>> {
     let path = wxread_messages::db_path(name);
-    let short = stat(&account.file(&path)).is_none_or(|(len, _)| len < PAGE as u64);
-    if short { Ok(None) } else { again(account, name).map(Some) }
-}
-
-/// Message database `name` read whole, as it is on disk now.
-fn again(account: &Account, name: &str) -> anyhow::Result<Read> {
-    let path = wxread_messages::db_path(name);
     let file = stat(&account.file(&path));
+    if file.is_none_or(|(len, _)| len < PAGE as u64) {
+        return Ok(None);
+    }
     let wal = stat(&account.wal_file(&path));
     let read = account.read(&path)?;
-    Ok(Read { name: name.to_string(), path, plain: read.plain, mark: read.mark, file, wal })
+    Ok(Some(Read { name: name.to_string(), path, plain: read.plain, mark: read.mark, file, wal }))
 }
 
 /// Whether `read` changed since it was read, read again if so: the frames
@@ -245,7 +243,9 @@ fn refreshed(account: &Account, read: &mut Read) -> anyhow::Result<bool> {
         None
     };
     let Some(mark) = grown else {
-        *read = again(account, &read.name)?;
+        if let Some(again) = whole(account, &read.name)? {
+            *read = again;
+        }
         return Ok(true);
     };
     let grew = mark != read.mark;
@@ -300,9 +300,8 @@ fn answer(
     said: Vec<Said>,
 ) -> anyhow::Result<()> {
     for Said { chat, row } in said {
-        for message in store.answered(&chat, vec![row])? {
-            line(out, &wxread_watch::message(crate::contacts::named(shown, &chat), message))?;
-        }
+        let message = store.answered(&chat, &row)?;
+        line(out, &wxread_watch::message(crate::contacts::named(shown, &chat), message))?;
     }
     Ok(())
 }

@@ -1,0 +1,10 @@
+{
+  "tree": "56b100c533d8893cddb2b15a90b37eb2d1e61e5d+3d73f611d9bb3c38",
+  "lines": 413,
+  "serves": "wxread#13",
+  "considered": "wxread messages' Store (reused: the watch opens its databases into it, and Store::answered renders a row through the same reading as a page), Account::database and wxread_sqlcipher::decrypt (reused: read and grow extend the one WAL scan decrypt already had), and paging's order (shared as oldest_first rather than copied)",
+  "reviewer": "codex:01a226fa-db7c-75e1-a17b-422e75e75796:default",
+  "author": "claude-code:631dad88-9f02-5661-83e5-89589eb854cb:opus",
+  "cut": "In crates/cli/src/watch.rs, replace the startup aggregate’s prepare, query_map and loop with query_row().optional(), and fold whole and again into one loader with the short-file check enabled for discovery. In crates/cli/src/messages.rs and crates/cli/src/watch.rs, render a single watch row directly through the shared message renderer and remove the singleton Vec and inner loop. In crates/watch/src/lib.rs and crates/cli/src/watch.rs, let SQL select rows by timestamp or local ID, share the existing sort across both paths, and advance Marks in place instead of filtering the rows again and cloning the map. Delete the unused FROM_FLAG alias from crates/watch/src/lib.rs.",
+  "answer": "Made every cut: the startup aggregate is one query_row().optional(); whole and again are one loader, its short-file check kept for a refresh too; Store::answered renders one row, no Vec; the SQL selects by --from or by local_id, wxread_watch::since is gone and in_order is the one sort both paths use; past advances Marks in place; FROM_FLAG is deleted. What remains is the feature: the WAL growth in sqlcipher, the watch crate, the effect loop with its FSEvents, stop and settle, and its help."
+}
