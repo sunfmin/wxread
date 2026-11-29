@@ -6,6 +6,7 @@
 //! test writes a decrypted byte either.
 #![allow(dead_code)]
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, DatabaseName, params};
@@ -311,14 +312,24 @@ impl Account {
         contacts
             .execute_batch(&format!("{CHATROOM_MEMBER}; {CHAT_ROOM}; {CHAT_ROOM_INFO_DETAIL};"))
             .unwrap();
+        // Each username's `contact.id`s, looked up here rather than by a
+        // join on `contact`, which has no index on `username`: hundreds of
+        // groups of dozens of members would scan it tens of thousands of
+        // times.
+        let mut ids: HashMap<&str, Vec<i64>> = HashMap::new();
+        for (i, Contact(id, _, _)) in self.contacts.iter().enumerate() {
+            ids.entry(id).or_default().push(i as i64 + 1);
+        }
+        let mut member_row = contacts
+            .prepare("INSERT INTO chatroom_member(room_id, member_id) VALUES (?1, ?2)")
+            .unwrap();
         for group in &self.groups {
             for (member, _) in &group.members {
-                contacts
-                    .execute(
-                        "INSERT INTO chatroom_member(room_id, member_id) SELECT g.id, m.id FROM contact g, contact m WHERE g.username = ?1 AND m.username = ?2",
-                        params![group.id, member],
-                    )
-                    .unwrap();
+                for room in ids.get(group.id).into_iter().flatten() {
+                    for m in ids.get(member).into_iter().flatten() {
+                        member_row.execute([room, m]).unwrap();
+                    }
+                }
             }
             contacts
                 .execute(
@@ -335,6 +346,7 @@ impl Account {
                     .unwrap();
             }
         }
+        drop(member_row);
         self.seal(CONTACT_DB, &bytes(&contacts), &[]);
         let avatars = plain(HEAD_IMAGE);
         for id in &self.avatars {
