@@ -10,6 +10,15 @@ fast_limit = 300
 # gate left it.
 regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
 
+# A release is the tap's (README, "Cutting a release"): release.sh commits the
+# version, builds both arches here (29s warm), pushes the tag and waits for
+# sunfmin/homebrew-tap's release.yml, which signs and notarizes it (release.sh
+# waits at most 2400s from its start).
+[cut]
+steps = ["packaging/release.sh cut $FACTORIUM_VERSION"]
+formula = "sunfmin/tap/wxread"
+limit = 2700
+
 # slimfit's, truefit's and docfit's tasks and an unbiased sample of landed
 # changes' mutants (`slimfit help sample`), filed as issues while the host is
 # idle. The version lines come first: factorium reads the answers as one run

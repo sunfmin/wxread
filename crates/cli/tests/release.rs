@@ -1,175 +1,214 @@
-//! What a release is made of: `packaging/release.sh`, which the release
-//! workflow runs step by step and the README gives for a release cut by
-//! hand, the formula it generates, and the SKILL.md it ships.
+//! `packaging/release.sh`, run from a copy of the repo's packaging/ in a git
+//! repo of its own with a bare origin, against tests/release/stand-in for gh
+//! and the build's programs: a cut commits its version and tags it, and one
+//! whose run fails or does not finish takes its tag away again, here and on
+//! origin; and the SKILL.md the repo ships.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-const SCRIPT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packaging/release.sh");
-
-const WORKFLOW: &str =
-    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.github/workflows/release.yml"));
 const README: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../README.md"));
 const SKILL: &str =
     include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../skills/wxread/SKILL.md"));
 
-/// The rustup line `build` gives when the toolchain or a target is missing,
-/// and the one the workflow installs its toolchain with.
-const INSTALL_STABLE: &str = "rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin";
-
-fn release(dist: &Path, args: &[&str]) -> Output {
-    Command::new(SCRIPT).args(args).env("DIST", dist).output().unwrap()
+/// What one run of the script did.
+struct Ran {
+    code: i32,
+    /// stdout, then stderr
+    said: String,
+    /// the argv each stand-in was run with, a line each
+    argv: String,
+    repo: PathBuf,
+    origin: PathBuf,
+    _root: tempfile::TempDir,
 }
 
-fn stdout(out: &Output) -> String {
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    String::from_utf8_lossy(&out.stdout).into_owned()
+fn git(dir: &Path, args: &[&str]) -> String {
+    let out = Command::new("git").arg("-C").arg(dir).args(args).output().unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).unwrap().trim().to_string()
 }
 
-fn stderr(out: &Output) -> String {
-    assert!(!out.status.success(), "expected a refusal: {}", String::from_utf8_lossy(&out.stdout));
-    String::from_utf8_lossy(&out.stderr).into_owned()
-}
-
-fn sha256(file: &Path) -> String {
-    let out = Command::new("shasum").args(["-a", "256"]).arg(file).output().unwrap();
-    stdout(&out).split_whitespace().next().unwrap().to_string()
-}
-
-fn archive(dist: &Path, arch: &str) -> PathBuf {
-    dist.join(format!("wxread-{VERSION}-macos-{arch}.tar.gz"))
-}
-
-#[test]
-fn a_release_is_tagged_with_the_version_cargo_builds() {
-    let dist = tempfile::tempdir().unwrap();
-    assert_eq!(stdout(&release(dist.path(), &["version"])).trim(), VERSION);
-    assert!(release(dist.path(), &["check", &format!("v{VERSION}")]).status.success());
-    for wrong in [VERSION, "v0.0.0-not-this", "release"] {
-        let said = stderr(&release(dist.path(), &["check", wrong]));
-        assert!(said.contains(&format!("{wrong} is not v{VERSION}")), "{said}");
+/// `release.sh <args>` in a repo at version 1.2.2, whose `gh run view`
+/// answers `views` in turn, with `env`.
+fn release(args: &[&str], views: &[&str], env: &[(&str, &str)]) -> Ran {
+    let root = tempfile::tempdir().unwrap();
+    let (repo, origin, bin, state) = (
+        root.path().join("repo"),
+        root.path().join("origin.git"),
+        root.path().join("bin"),
+        root.path().join("state"),
+    );
+    for d in [repo.join("packaging"), bin.clone(), state.clone()] {
+        std::fs::create_dir_all(d).unwrap();
     }
-}
-
-#[test]
-fn the_formula_installs_what_was_packaged_from_the_release() {
-    let dist = tempfile::tempdir().unwrap();
-    std::fs::write(archive(dist.path(), "arm64"), "the arm64 build").unwrap();
-
-    let said = stderr(&release(dist.path(), &["formula"]));
-    assert!(said.contains("macos-x86_64.tar.gz is missing: package it first"), "{said}");
-
-    std::fs::write(archive(dist.path(), "x86_64"), "the x86_64 build").unwrap();
-    let formula = stdout(&release(dist.path(), &["formula"]));
-    let base = format!("https://github.com/sunfmin/wxread/releases/download/v{VERSION}");
-    for arch in ["arm64", "x86_64"] {
-        let block = format!(
-            "    url \"{base}/wxread-{VERSION}-macos-{arch}.tar.gz\"\n    sha256 \"{}\"\n",
-            sha256(&archive(dist.path(), arch))
-        );
-        assert!(formula.contains(&block), "{arch}: {formula}");
+    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    std::fs::copy(here.join("../../packaging/release.sh"), repo.join("packaging/release.sh"))
+        .unwrap();
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        "[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"1.2.2\"\nedition = \"2024\"\n\n[workspace.dependencies]\nfoo = { version = \"1\" }\n",
+    )
+    .unwrap();
+    std::fs::write(repo.join("Cargo.lock"), "").unwrap();
+    std::fs::write(repo.join(".gitignore"), "target/\ndist/\n").unwrap();
+    for tool in ["gh", "rustup", "cargo", "lipo", "ruby", "arch", "sleep"] {
+        std::os::unix::fs::symlink(here.join("tests/release/stand-in"), bin.join(tool)).unwrap();
     }
-    assert!(formula.contains(&format!("  version \"{VERSION}\"\n")), "{formula}");
-    assert!(formula.contains("  depends_on :macos\n"), "{formula}");
-    assert!(formula.contains("bin.install \"wxread\""), "{formula}");
-    // what the installer cannot do: the keys, read once with sudo
-    assert!(formula.contains("sudo wxread keys"), "{formula}");
-    assert!(formula.contains("wxread keys --help"), "{formula}");
-    assert!(formula.contains("assert_equal \"wxread #{version}\""), "{formula}");
-
-    // it is Ruby, where there is a ruby to ask
-    let file = dist.path().join("wxread.rb");
-    std::fs::write(&file, &formula).unwrap();
-    if let Ok(checked) = Command::new("ruby").arg("-c").arg(&file).output() {
-        assert!(checked.status.success(), "{}", String::from_utf8_lossy(&checked.stderr));
-    }
-}
-
-#[test]
-fn package_refuses_what_was_not_built() {
-    let dist = tempfile::tempdir().unwrap();
-    let target = tempfile::tempdir().unwrap();
-    let out = Command::new(SCRIPT)
-        .arg("package")
-        .env("DIST", dist.path())
-        .env("CARGO_TARGET_DIR", target.path())
+    let lines: String = views.iter().map(|v| format!("{v}\n")).collect();
+    std::fs::write(state.join("views"), lines).unwrap();
+    git(root.path(), &["init", "--quiet", "--bare", origin.to_str().unwrap()]);
+    git(&repo, &["init", "--quiet"]);
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "--quiet", "-m", "start"]);
+    git(&repo, &["remote", "add", "origin", origin.to_str().unwrap()]);
+    let log = root.path().join("argv.log");
+    let out = Command::new(repo.join("packaging/release.sh"))
+        .args(args)
+        .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+        .env("HOME", root.path())
+        .env("FAKE_STATE", &state)
+        .env("FAKE_ARGV_LOG", &log)
+        .env("GIT_AUTHOR_NAME", "cut")
+        .env("GIT_AUTHOR_EMAIL", "cut@example.com")
+        .env("GIT_COMMITTER_NAME", "cut")
+        .env("GIT_COMMITTER_EMAIL", "cut@example.com")
+        .envs(env.iter().copied())
         .output()
         .unwrap();
-    let said = stderr(&out);
-    assert!(
-        said.contains("aarch64-apple-darwin/release/wxread is missing: build it first"),
-        "{said}"
-    );
-    assert_eq!(std::fs::read_dir(dist.path()).unwrap().count(), 0, "nothing is packaged");
+    Ran {
+        code: out.status.code().unwrap_or(-1),
+        said: String::from_utf8([out.stdout, out.stderr].concat()).unwrap(),
+        argv: std::fs::read_to_string(&log).unwrap_or_default(),
+        repo,
+        origin,
+        _root: root,
+    }
+}
+
+fn tags(dir: &Path) -> String {
+    git(dir, &["tag", "--list"])
 }
 
 #[test]
-fn a_build_with_no_stable_toolchain_says_how_to_get_it() {
-    let home = tempfile::tempdir().unwrap();
-    let out = Command::new(SCRIPT)
-        .arg("build")
-        .env_clear()
-        .env("HOME", home.path())
+fn a_cut_commits_its_version_tags_it_and_waits_for_the_taps_run() {
+    let ran = release(&["cut", "v1.2.3"], &["in_progress ", "completed success"], &[]);
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    assert!(ran.said.contains("release: wxread v1.2.3 is published"), "{}", ran.said);
+    let toml = std::fs::read_to_string(ran.repo.join("Cargo.toml")).unwrap();
+    assert!(toml.contains("[workspace.package]\nversion = \"1.2.3\"\n"), "{toml}");
+    assert!(toml.contains("foo = { version = \"1\" }"), "only the package's version: {toml}");
+    assert_eq!(git(&ran.repo, &["log", "-1", "--format=%s"]), "wxread 1.2.3");
+    assert_eq!(git(&ran.repo, &["status", "--porcelain"]), "", "all of it committed");
+    // the tag stays on HEAD, here and on origin, for factorium's tag step
+    let head = git(&ran.repo, &["rev-parse", "HEAD"]);
+    assert_eq!(git(&ran.origin, &["rev-parse", "v1.2.3^{commit}"]), head);
+    assert_eq!(git(&ran.repo, &["rev-parse", "v1.2.3^{commit}"]), head);
+    assert!(
+        ran.argv.contains(
+            "gh workflow run release.yml -R sunfmin/homebrew-tap -f repo=wxread -f tag=v1.2.3"
+        ),
+        "{}",
+        ran.argv
+    );
+    assert!(!ran.argv.contains("gh run cancel"), "{}", ran.argv);
+}
+
+/// Built for both arches, each its tag's version, into one universal
+/// binary beside the formula the tap fills in: macOS alone (ADR 0001).
+#[test]
+fn a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula() {
+    let ran = release(&["cut", "v1.2.3"], &["completed success"], &[]);
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    for target in ["aarch64-apple-darwin", "x86_64-apple-darwin"] {
+        assert!(
+            ran.argv.contains(&format!(
+                "cargo build --release --locked --quiet -p wxread --target {target}\n"
+            )),
+            "{}",
+            ran.argv
+        );
+    }
+    assert_eq!(ran.argv.matches("cargo build").count(), 2, "{}", ran.argv);
+    assert!(ran.argv.contains("lipo -create -output dist/wxread"), "{}", ran.argv);
+    let built = Command::new(ran.repo.join("dist/wxread")).arg("--version").output().unwrap();
+    assert_eq!(String::from_utf8(built.stdout).unwrap(), "wxread 1.2.3\n");
+    let formula = std::fs::read_to_string(ran.repo.join("dist/wxread.rb")).unwrap();
+    for line in [
+        "  url \"@URL@\"\n",
+        "  sha256 \"@SHA256@\"\n",
+        "  version \"1.2.3\"\n",
+        "  depends_on :macos\n",
+        "bin.install \"wxread\"",
+        // what the installer cannot do: the keys, read once with sudo
+        "sudo wxread keys",
+        "wxread keys --help",
+        "assert_equal \"wxread #{version}\"",
+    ] {
+        assert!(formula.contains(line), "{line}: {formula}");
+    }
+}
+
+#[test]
+fn a_run_that_fails_fails_the_cut_and_takes_its_tag_away() {
+    let ran = release(&["cut", "v1.2.3"], &["completed failure"], &[]);
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert!(ran.said.contains("ended 'completed failure'"), "{}", ran.said);
+    assert_eq!(tags(&ran.repo), "", "{}", ran.said);
+    assert_eq!(tags(&ran.origin), "", "{}", ran.said);
+    assert!(!ran.argv.contains("gh run cancel"), "a run that ended is not cancelled: {}", ran.argv);
+}
+
+#[test]
+fn a_run_unfinished_at_the_limit_is_cancelled_before_the_tag_is_taken_away() {
+    let ran = release(&["cut", "v1.2.3"], &["queued "], &[("RELEASE_WAIT_LIMIT", "0")]);
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert!(ran.said.contains("still 'queued '"), "{}", ran.said);
+    assert!(ran.argv.contains("gh run cancel 42 -R sunfmin/homebrew-tap"), "{}", ran.argv);
+    assert_eq!(tags(&ran.repo), "");
+    assert_eq!(tags(&ran.origin), "");
+}
+
+#[test]
+fn a_version_origin_has_already_is_not_cut_again() {
+    let ran = release(&["cut", "v1.2.3"], &["completed success"], &[]);
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    let again = Command::new(ran.repo.join("packaging/release.sh"))
+        .args(["cut", "v1.2.3"])
         .env("PATH", "/usr/bin:/bin")
         .output()
         .unwrap();
-    let said = stderr(&out);
-    assert!(said.contains("no rustup is installed (https://rustup.rs)"), "{said}");
-    assert!(said.contains(INSTALL_STABLE), "{said}");
-    assert!(WORKFLOW.contains(INSTALL_STABLE), "the workflow installs the same: {WORKFLOW}");
+    assert_eq!(again.status.code(), Some(1));
+    let said = String::from_utf8_lossy(&again.stderr);
+    assert!(said.contains("origin has v1.2.3 already: cut the next version"), "{said}");
+    assert_eq!(
+        git(&ran.origin, &["rev-parse", "v1.2.3^{commit}"]),
+        git(&ran.repo, &["rev-parse", "HEAD"])
+    );
 }
 
-/// rustup's `--target` takes one value, or a comma-separated list: a second
-/// target after a space is read as a toolchain name, and the install fails.
 #[test]
-fn the_install_line_names_one_toolchain_and_both_targets() {
-    let args =
-        INSTALL_STABLE.strip_prefix("rustup toolchain install ").expect("it installs a toolchain");
-    let (mut toolchains, mut targets) = (Vec::new(), Vec::new());
-    let mut words = args.split_whitespace();
-    while let Some(word) = words.next() {
-        match word {
-            "--profile" => {
-                words.next().expect("--profile takes a value");
-            }
-            "--target" | "-t" => {
-                targets.extend(words.next().expect("--target takes a value").split(','))
-            }
-            flag if flag.starts_with('-') => panic!("{flag}: not a flag this line is read with"),
-            toolchain => toolchains.push(toolchain),
-        }
+fn a_build_refuses_what_is_not_cargos_version_tag() {
+    for (args, refusal) in [
+        (&["build", "1.2.2", "out"][..], "'1.2.2' is not a version tag vX.Y.Z"),
+        (&["build", "v1.2", "out"][..], "'v1.2' is not a version tag vX.Y.Z"),
+        (&["cut", "release"][..], "'release' is not a version tag vX.Y.Z"),
+        (&["build", "v1.2.3", "out"][..], "v1.2.3 is not v1.2.2, the version in Cargo.toml"),
+        (&["publish"][..], "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z>"),
+    ] {
+        let ran = release(args, &[], &[]);
+        assert_ne!(ran.code, 0, "{args:?}: {}", ran.said);
+        assert!(ran.said.contains(refusal), "{args:?}: {}", ran.said);
+        assert!(!ran.argv.contains("cargo build"), "{args:?}: nothing is built: {}", ran.argv);
     }
-    assert_eq!(toolchains, ["stable"], "{INSTALL_STABLE}");
-    assert_eq!(targets, ["aarch64-apple-darwin", "x86_64-apple-darwin"], "{INSTALL_STABLE}");
 }
 
 #[test]
-fn the_tap_is_not_pushed_without_a_formula() {
-    let dist = tempfile::tempdir().unwrap();
-    let said = stderr(&release(dist.path(), &["tap"]));
-    assert!(said.contains("is missing: package it first"), "{said}");
-}
-
-#[test]
-fn the_workflow_runs_the_steps_the_readme_gives_in_order() {
-    let mut last = 0;
-    for step in ["check", "build", "package", "release", "tap"] {
-        let line = format!("packaging/release.sh {step}");
-        let at = WORKFLOW[last..]
-            .find(&line)
-            .unwrap_or_else(|| panic!("the workflow runs no {step} after the step before it"));
-        last += at + line.len();
-        assert!(README.contains(&format!("\n{line} ")), "{step}: the README");
-    }
-    // `publish` is `release`, then `tap`: the README's one line for both
-    assert!(README.contains("\npackaging/release.sh publish "), "{README}");
-    // the release is the repository's own token's to make; the tap needs a
-    // deploy key that may write sunfmin/homebrew-tap, and says the fix when it
-    // is not set
-    let tap = WORKFLOW.find("packaging/release.sh tap").unwrap();
-    assert!(WORKFLOW[..tap].contains("HOMEBREW_TAP_DEPLOY_KEY"), "{WORKFLOW}");
-    assert!(WORKFLOW.contains("No HOMEBREW_TAP_DEPLOY_KEY"), "{WORKFLOW}");
+fn the_readme_gives_the_one_way_a_release_is_made() {
+    assert!(README.contains("packaging/release.sh build v<X.Y.Z> <outdir>"), "{README}");
+    assert!(README.contains("[`[cut]`](factorium.toml)"), "{README}");
+    let workflows = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows");
+    assert!(!workflows.join("release.yml").exists(), "no release workflow of this repo's own");
 }
 
 #[test]

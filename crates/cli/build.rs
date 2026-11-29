@@ -3,7 +3,8 @@
 //! release, the commits past the newest tag (or since the first commit, with
 //! no tag) and the commit — `0.2.0+11.g9f58035`, with `.dirty` for a tree that
 //! had changes. A build with no git around it (a tarball) says the release
-//! alone.
+//! alone. `WXREAD_RELEASE`, set by `packaging/release.sh build`, is the
+//! release alone whatever the checkout: the build of a release's tag.
 
 use std::path::Path;
 use std::process::Command;
@@ -13,7 +14,12 @@ const PACKAGE: &str = "crates/cli/";
 
 fn main() {
     let release = env!("CARGO_PKG_VERSION");
-    let version = if checkout() { stamped(release) } else { release.to_string() };
+    println!("cargo:rerun-if-env-changed=WXREAD_RELEASE");
+    let version = match std::env::var("WXREAD_RELEASE") {
+        Ok(tagged) => tagged,
+        Err(_) if checkout() => stamped(release),
+        Err(_) => release.to_string(),
+    };
     println!("cargo:rustc-env=WXREAD_VERSION={version}");
     // Asked again whenever the checkout moved or a tracked file changed. With
     // no git there is nothing to watch but this script.
