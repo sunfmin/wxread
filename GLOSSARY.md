@@ -77,6 +77,22 @@ _Avoid_: placeholder, holder, group folder
 The `-wal` file beside a database: what WeChat wrote last, not yet moved into the database itself, read with it.
 _Avoid_: journal, log
 
+**Frame**:
+One page as the WAL holds it, with the header that names its page and, when it ends a commit, the database's size after it; only frames of the WAL's current generation (the salts in its header) whose checksums hold, through the last that ends a commit, are read.
+_Avoid_: WAL entry, record, block
+
+**Checkpoint**:
+WeChat moving the WAL's frames into the database itself, after which the WAL starts again under new salts; the watch then reads that database whole again (docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md).
+_Avoid_: flush, sync, compaction
+
+**Watch**:
+One run of `wxread watch`: it reads each message database once, then only the frames WeChat adds, and answers each new message of any chat as one JSON line, until it fails or is stopped; nothing of it is kept for the next.
+_Avoid_: stream, subscription, tail, listener
+
+**Mark**:
+Of each chat's table in each message database, the highest row (`local_id`) the watch has answered; a message is new when its row is above it, whatever its time.
+_Avoid_: watermark, checkpoint, offset, cursor
+
 **Cursor**:
 The `next` a list answers, passed back as `--cursor` to get the page after; it names where the page ended, so nothing is kept between runs.
 _Avoid_: token, offset, page number
