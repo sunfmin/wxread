@@ -848,3 +848,71 @@ unsafe fn pasteboard_items(board: &AnyObject) -> Vec<Retained<AnyObject>> {
     }
     copies
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::File;
+
+    #[test]
+    fn the_accounts_open_are_those_whose_db_storage_a_file_is_open_in() {
+        let data = tempfile::tempdir().unwrap();
+        let open = |rel: &str| {
+            let path = data.path().join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            File::create(&path).unwrap()
+        };
+        // Two files of wxid_b, one of wxid_a: each named once, in order.
+        let _b1 = open("wxid_b/db_storage/message/message_0.db");
+        let _b2 = open("wxid_b/db_storage/contact/contact.db");
+        let _a = open("wxid_a/db_storage/session.db");
+        // Not under a db_storage, or at the data directory's top: no account.
+        let _c = open("wxid_c/cache/x.db");
+        let _top = open("top.db");
+        let pid = std::process::id() as i32;
+        assert_eq!(accounts_open(pid, data.path()), ["wxid_a", "wxid_b"]);
+        // A data directory this process has nothing open under.
+        let other = tempfile::tempdir().unwrap();
+        assert!(accounts_open(pid, other.path()).is_empty());
+    }
+
+    #[test]
+    fn points_are_whole_and_never_below_zero() {
+        assert_eq!(points(12.4), 12);
+        assert_eq!(points(12.5), 13);
+        assert_eq!(points(-3.0), 0);
+        assert_eq!(points(f64::MAX), u32::MAX);
+    }
+
+    /// A PNG's signature and IHDR, `w` by `h` pixels.
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        bytes.extend(w.to_be_bytes());
+        bytes.extend(h.to_be_bytes());
+        bytes
+    }
+
+    #[test]
+    fn a_shot_is_of_the_window_when_its_pixels_scale_its_points_alike() {
+        let size = CGSize { width: 800.0, height: 600.0 };
+        assert!(shot_of(&png(1600, 1200), size));
+        // Within 5% across against down.
+        assert!(shot_of(&png(1600, 1250), size));
+        // All of WeChat squeezed into a confirmation's frame.
+        assert!(!shot_of(&png(1600, 600), size));
+        // Not a PNG's header, or a window of no size.
+        assert!(!shot_of(&png(1600, 1200)[..20], size));
+        assert!(!shot_of(&png(1600, 1200), CGSize { width: 0.0, height: 600.0 }));
+    }
+
+    #[test]
+    fn a_private_dir_is_new_and_only_this_user_reads_it() {
+        use std::os::unix::fs::PermissionsExt;
+        let (one, two) = (private_dir().unwrap(), private_dir().unwrap());
+        let mode = std::fs::metadata(&one).unwrap().permissions().mode();
+        std::fs::remove_dir(&one).unwrap();
+        std::fs::remove_dir(&two).unwrap();
+        assert_eq!(mode & 0o777, 0o700);
+        assert_ne!(one, two);
+    }
+}
