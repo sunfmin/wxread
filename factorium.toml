@@ -1,8 +1,9 @@
 # How factorium gates this repo (factorium SPEC.md §5).
 [gate]
 fast = "./gate.sh"
-# Measured on this host with flux-toolchain 2026.11.24: 68s from an empty
-# target directory, 11s warm; the limit is about four times the cold run.
+# Measured on this host: 68s from an empty target directory, 11s warm, with
+# flux-toolchain 2026.11.24; 14s warm with 2026.11.29, its Flux 3.3s cold.
+# The limit is about four times the cold run.
 fast_limit = 300
 # Records only their own tools write (`slimfit ratchet`, docfit): a landing
 # whose only conflict is one of them takes proving's copy and lands as its

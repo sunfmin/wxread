@@ -12,7 +12,7 @@ repository = "https://github.com/sunfmin/wxread"
 # Refinement attributes for the pure crates; they expand to nothing under a
 # plain `cargo build`. ./verify.sh reads this revision: it is the Flux that
 # `cargo-flux` must be built from.
-flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "587a7bef58812817086e8b0a5cdbe2576ed45cda" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "d1df86961db05fbba7f7c57e2f55e4399adfbc56" }
 serde_json = "1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 
@@ -20,8 +20,8 @@ proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 # other: each value is what the tool reports about itself, to
 # `fixpoint --version` and to `z3 --version`.
 [workspace.metadata.checker]
-fixpoint = "0.9.6.3.8 (0b924442ce26a8f270bffac18ba6295bc7411646)"
-z3 = "5.3.3"
+fixpoint = "0.9.6.3.8 (7707fa2b2a2c7445d651c59275c65ba580e5d9e9)"
+z3 = "4.15.3"
 
 # No debug info for dependencies: a backtrace still names this workspace's
 # lines, and what is built and linked shrinks.

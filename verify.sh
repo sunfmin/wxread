@@ -11,7 +11,9 @@ cd "$(dirname "$0")"
 # The pure crates: every one is checked, none is taken on trust.
 PURE="wxread-keys wxread-sqlcipher wxread-crack wxread-resign wxread-schema wxread-answer wxread-contacts wxread-chats wxread-media wxread-xml wxread-messages wxread-articles wxread-favorites wxread-moments wxread-search wxread-voice wxread-doctor wxread-account wxread-leave"
 # cargo-flux is Homebrew's sunfmin/tap/flux-toolchain, put first so no
-# cargo-flux an older install left in ~/.cargo/bin is the one run.
+# cargo-flux an older install left in ~/.cargo/bin is the one run. Its
+# fixpoint and z3 are the ones it ships, in its sysroot, where Flux finds
+# them: those are asked their versions, never a fixpoint or z3 on the PATH.
 # cargo-flux re-invokes `cargo +<its nightly>`, which only rustup's cargo
 # understands, and rustup needs some toolchain to start from.
 formula=sunfmin/tap/flux-toolchain
@@ -19,7 +21,9 @@ brew=$(command -v brew 2>/dev/null) || brew=
 [ -n "$brew" ] || for b in "$HOME/homebrew/bin/brew" /opt/homebrew/bin/brew; do
     [ -x "$b" ] && brew=$b && break
 done
-flux_bin=$([ -n "$brew" ] && "$brew" --prefix "$formula" 2>/dev/null)/bin || flux_bin=
+flux_prefix=$([ -n "$brew" ] && "$brew" --prefix "$formula" 2>/dev/null) || flux_prefix=
+flux_bin=${flux_prefix:+$flux_prefix/bin}
+checkers=${flux_prefix:+$flux_prefix/libexec/sysroot/bin/}
 PATH="${flux_bin:+$flux_bin:}$HOME/.cargo/bin:$PATH"
 : "${RUSTUP_TOOLCHAIN:=$(rustup toolchain list | head -1 | cut -d' ' -f1)}"
 export PATH RUSTUP_TOOLCHAIN
@@ -35,8 +39,8 @@ if [ -z "$flux_rev" ] || [ -z "$fixpoint_pin" ] || [ -z "$z3_pin" ]; then
     exit 1
 fi
 flux_is=$(cargo flux --version 2>/dev/null | cut -d' ' -f2) || true
-fixpoint_is=$(fixpoint --version 2>/dev/null | sed -n 's/^fixpoint //p') || true
-z3_is=$(z3 --version 2>/dev/null | sed -n 's/^Z3 version \([^ ]*\).*/\1/p') || true
+fixpoint_is=$("${checkers}fixpoint" --version 2>/dev/null | sed -n 's/^fixpoint //p') || true
+z3_is=$("${checkers}z3" --version 2>/dev/null | sed -n 's/^Z3 version \([^ ]*\).*/\1/p') || true
 pinned=yes
 case "$flux_is" in
 "") pinned= ;;
@@ -51,15 +55,15 @@ fi
 if [ "$fixpoint_is" != "$fixpoint_pin" ]; then
     pinned=
     cat >&2 <<MSG
-verify: fixpoint is ${fixpoint_is:-(nothing reported)}, and Cargo.toml pins $fixpoint_pin. Install the pinned one, built at the commit in the brackets:
-    https://github.com/ucsd-progsys/liquid-fixpoint#how-to-build-and-install
+verify: fixpoint is ${fixpoint_is:-(nothing reported)}, and Cargo.toml pins $fixpoint_pin. Install the pinned one:
+    Homebrew's $formula, the release that ships it
 MSG
 fi
 if [ "$z3_is" != "$z3_pin" ]; then
     pinned=
     cat >&2 <<MSG
 verify: z3 is ${z3_is:-(nothing reported)}, and Cargo.toml pins $z3_pin. Install the pinned one:
-    https://github.com/Z3Prover/z3/releases/tag/z3-$z3_pin
+    Homebrew's $formula, the release that ships it
 MSG
 fi
 [ -n "$pinned" ] || exit 1

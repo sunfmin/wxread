@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 # of rustup's breaks when Homebrew moves a library under it. The release
 # builds on stable, where Flux's attributes expand to nothing.
 PATH="$HOME/.cargo/bin:$PATH"
-RUSTUP_TOOLCHAIN=nightly-2026-11-21
+RUSTUP_TOOLCHAIN=nightly-2026-11-23
 export PATH RUSTUP_TOOLCHAIN
 
 cargo fmt --all --check
