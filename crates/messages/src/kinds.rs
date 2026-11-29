@@ -14,7 +14,6 @@ use wxread_xml::{attr, child, inner, named, text, untrimmed, xml};
 
 use wxread_media::Media;
 
-use crate::Kind;
 use crate::names::person;
 
 /// WeChat's types: text, an image, a voice message, a contact's card, a
@@ -94,6 +93,111 @@ const FORWARDED: [(i64, Kind); 8] = [
     (8, Kind::File),
     (17, Kind::Forward),
 ];
+
+/// What a message is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Text,
+    Link,
+    Quote,
+    Location,
+    Card,
+    Forward,
+    Note,
+    Solitaire,
+    Recall,
+    Nudge,
+    Join,
+    Leave,
+    Renamed,
+    Transfer,
+    RedPacket,
+    Call,
+    GroupNotice,
+    Image,
+    Video,
+    File,
+    Sticker,
+    Voice,
+    System,
+    Unknown,
+}
+
+impl Kind {
+    /// Every kind, as the answer names them.
+    pub const ALL: [Kind; 24] = [
+        Kind::Text,
+        Kind::Link,
+        Kind::Quote,
+        Kind::Location,
+        Kind::Card,
+        Kind::Forward,
+        Kind::Note,
+        Kind::Solitaire,
+        Kind::Recall,
+        Kind::Nudge,
+        Kind::Join,
+        Kind::Leave,
+        Kind::Renamed,
+        Kind::Transfer,
+        Kind::RedPacket,
+        Kind::Call,
+        Kind::GroupNotice,
+        Kind::Image,
+        Kind::Video,
+        Kind::File,
+        Kind::Sticker,
+        Kind::Voice,
+        Kind::System,
+        Kind::Unknown,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::Text => "text",
+            Kind::Link => "link",
+            Kind::Quote => "quote",
+            Kind::Location => "location",
+            Kind::Card => "card",
+            Kind::Forward => "forward",
+            Kind::Note => "note",
+            Kind::Solitaire => "solitaire",
+            Kind::Recall => "recall",
+            Kind::Nudge => "nudge",
+            Kind::Join => "join",
+            Kind::Leave => "leave",
+            Kind::Renamed => "renamed",
+            Kind::Transfer => "transfer",
+            Kind::RedPacket => "red_packet",
+            Kind::Call => "call",
+            Kind::GroupNotice => "group_notice",
+            Kind::Image => "image",
+            Kind::Video => "video",
+            Kind::File => "file",
+            Kind::Sticker => "sticker",
+            Kind::Voice => "voice",
+            Kind::System => "system",
+            Kind::Unknown => "unknown",
+        }
+    }
+
+    /// Where in its fields a message of this kind names a person: each
+    /// pointer to one alone, and a list of them with the pointer to the
+    /// person in each item (`""` for the item itself). A note's people are
+    /// its items' senders, as a favorite's are.
+    pub fn persons(self) -> (&'static [&'static str], Option<(&'static str, &'static str)>) {
+        match self {
+            Kind::Card => (&["/contact"], None),
+            Kind::Nudge => (&["/from", "/to"], None),
+            Kind::Quote => (&["/quoted/sender"], None),
+            Kind::Renamed | Kind::GroupNotice => (&["/by"], None),
+            Kind::Join | Kind::Leave => (&["/by"], Some(("/contacts", ""))),
+            Kind::Forward => (&[], Some(("/messages", "/sender"))),
+            Kind::Solitaire => (&["/starter"], Some(("/entries", "/member"))),
+            _ => (&[], None),
+        }
+    }
+}
 
 /// What a message is.
 #[derive(Clone, Debug, PartialEq)]

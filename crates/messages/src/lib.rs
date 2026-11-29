@@ -16,6 +16,7 @@ pub mod names;
 pub mod note;
 mod proto;
 
+pub use kinds::Kind;
 pub use names::{Contact, Names};
 
 /// The options that pick a chat and a stretch of time.
@@ -52,94 +53,6 @@ impl Order {
 /// What a cursor of an [`Order::OldestFirst`] read starts with, so one
 /// given with the other order is told apart and refused.
 const OLDEST: &str = "oldest";
-
-/// What a message is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    Text,
-    Link,
-    Quote,
-    Location,
-    Card,
-    Forward,
-    Note,
-    Solitaire,
-    Recall,
-    Nudge,
-    Join,
-    Leave,
-    Renamed,
-    Transfer,
-    RedPacket,
-    Call,
-    GroupNotice,
-    Image,
-    Video,
-    File,
-    Sticker,
-    Voice,
-    System,
-    Unknown,
-}
-
-impl Kind {
-    /// Every kind, as the answer names them.
-    pub const ALL: [Kind; 24] = [
-        Kind::Text,
-        Kind::Link,
-        Kind::Quote,
-        Kind::Location,
-        Kind::Card,
-        Kind::Forward,
-        Kind::Note,
-        Kind::Solitaire,
-        Kind::Recall,
-        Kind::Nudge,
-        Kind::Join,
-        Kind::Leave,
-        Kind::Renamed,
-        Kind::Transfer,
-        Kind::RedPacket,
-        Kind::Call,
-        Kind::GroupNotice,
-        Kind::Image,
-        Kind::Video,
-        Kind::File,
-        Kind::Sticker,
-        Kind::Voice,
-        Kind::System,
-        Kind::Unknown,
-    ];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Kind::Text => "text",
-            Kind::Link => "link",
-            Kind::Quote => "quote",
-            Kind::Location => "location",
-            Kind::Card => "card",
-            Kind::Forward => "forward",
-            Kind::Note => "note",
-            Kind::Solitaire => "solitaire",
-            Kind::Recall => "recall",
-            Kind::Nudge => "nudge",
-            Kind::Join => "join",
-            Kind::Leave => "leave",
-            Kind::Renamed => "renamed",
-            Kind::Transfer => "transfer",
-            Kind::RedPacket => "red_packet",
-            Kind::Call => "call",
-            Kind::GroupNotice => "group_notice",
-            Kind::Image => "image",
-            Kind::Video => "video",
-            Kind::File => "file",
-            Kind::Sticker => "sticker",
-            Kind::Voice => "voice",
-            Kind::System => "system",
-            Kind::Unknown => "unknown",
-        }
-    }
-}
 
 /// One row of a chat's messages table, as one message database holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -451,18 +364,7 @@ fn posted(fields: &mut Map<String, Value>, sender: Option<&str>, sent: i64) {
 /// Every person the `fields` of a message of `kind` name, shown as
 /// `names` shows them, else by the name the message gives them.
 fn shown(kind: Kind, fields: &mut Map<String, Value>, names: &Names) {
-    // Where each person is: those alone, and a list of them with where in
-    // each item.
-    let (alone, listed): (&[&str], Option<(&str, &str)>) = match kind {
-        Kind::Card => (&["/contact"], None),
-        Kind::Nudge => (&["/from", "/to"], None),
-        Kind::Quote => (&["/quoted/sender"], None),
-        Kind::Renamed | Kind::GroupNotice => (&["/by"], None),
-        Kind::Join | Kind::Leave => (&["/by"], Some(("/contacts", ""))),
-        Kind::Forward => (&[], Some(("/messages", "/sender"))),
-        Kind::Solitaire => (&["/starter"], Some(("/entries", "/member"))),
-        _ => (&[], None),
-    };
+    let (alone, listed) = kind.persons();
     if kind == Kind::Note
         && let Some(items) = fields.get_mut("items").and_then(Value::as_array_mut)
     {
