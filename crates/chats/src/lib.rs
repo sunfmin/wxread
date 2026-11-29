@@ -530,6 +530,14 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_holds_exactly_the_last_chats_has_no_next() {
+        let rows = vec![row("a", 9), row("b", 5)];
+        let page = page(rows, &Rooms::new(), None, None, Limit::new(2).unwrap());
+        assert_eq!(ids(&page), ["a", "b"]);
+        assert_eq!(page.next, None);
+    }
+
+    #[test]
     fn a_chat_is_named_by_its_remark_else_its_name() {
         let named = |remark: Option<&str>, nick: Option<&str>| {
             let mut r = row("wxid_b", 1);

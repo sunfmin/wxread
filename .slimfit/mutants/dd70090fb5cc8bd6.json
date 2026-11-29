@@ -1,0 +1,51 @@
+{
+  "tree": "94eab400a0278ac268a073bcdfbd02ea9ea923d3+b9fc0c64b709b65f",
+  "picker": "codex:01a22642-0e19-7582-92d5-199a4207e873:default",
+  "author": "claude-code:19278042-8e05-5db5-a64e-539687a64b12:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/messages/src/paging.rs:100:54: replace match guard !db.is_empty() with true in Cursor::parse",
+        "why": "Successful paging and malformed-cursor tests can both pass while a four-part cursor with an empty database name is accepted.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/paging.rs:241:27: replace > with >= in rows",
+        "why": "A final message page that exactly fills the limit can return a spurious next cursor while preserving every message in order.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/kinds.rs:193:13: delete match arm Kind::Renamed | Kind::GroupNotice in Kind::persons",
+        "why": "A rename or notice can still show a plausible author from the message itself unless a fixture gives that author a different contact display name.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/chats/src/lib.rs:313:29: replace > with >= in paged",
+        "why": "The merged chat paging loop checks the accumulated IDs and page sizes, so it can accept an extra empty page after an exactly full final page.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/contacts/src/lib.rs:357:42: delete ! in listed",
+        "why": "The merged unnamed-group fixture uses blank group nicknames throughout, so its display-name assertions can miss a regression in handling a nonempty nickname.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/chats.rs:41: it_lists_every_chat_newest_first_the_wals_included",
+      "crates/cli/tests/chats.rs:97: with_two_contacts_it_answers_only_the_groups_holding_both_smallest_first",
+      "crates/cli/tests/chats.rs:117: with_one_contact_it_answers_the_direct_chat_and_their_groups",
+      "crates/cli/tests/chats.rs:215: paging_with_next_returns_each_chat_once",
+      "crates/cli/tests/chats.rs:243: no_decrypted_byte_is_written",
+      "crates/cli/tests/chats.rs:358: an_unnamed_group_is_named_by_its_members_as_wechat_shows_it",
+      "crates/cli/tests/chats.rs:389: query_finds_the_chats_whose_id_or_name_holds_it"
+    ]
+  },
+  "added_lines": 287
+}
