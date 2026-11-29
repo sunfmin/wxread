@@ -6,7 +6,7 @@ its own encrypted databases and files, read where they lie.
 ## Language
 
 **Data directory**:
-The directory WeChat for Mac keeps every account it has logged in on this Mac in (`xwechat_files`).
+The directory WeChat for Mac keeps every account it has logged in on this Mac in.
 _Avoid_: container, WeChat folder
 
 **Account**:
@@ -14,7 +14,7 @@ One WeChat identity logged in on this Mac, and the directory of its own under th
 _Avoid_: user, profile, login
 
 **Database**:
-One of an account's encrypted SQLite files, named by its path under the account's `db_storage`.
+One of an account's encrypted SQLite files.
 _Avoid_: db file, store
 
 **Key**:
@@ -38,11 +38,11 @@ The account ceasing to be a member of a group (退出群聊), by its own choice;
 _Avoid_: quit, exit, unsubscribe
 
 **Top sender**:
-Of a group, who sent the most of its newest messages WeChat on this Mac holds; `wxread chats` answers them with how many of those they sent, beside whether the account ever spoke in it: what tells a group only one sender posts into (ads) from one people talk in.
+Of a group, who sent the most of its newest messages WeChat on this Mac holds: what tells a group one sender posts ads into from one people talk in.
 _Avoid_: spammer, owner
 
 **Notice**:
-What a group pins for its members (群公告): its text, who posted it and when. Posted into the group's chat, it is a message of the kind `group_notice`.
+What a group pins for its members (群公告): its text, who posted it and when.
 _Avoid_: announcement, bulletin
 
 **Remark**:
@@ -50,11 +50,11 @@ What the account calls a contact, set by the account and seen only by it (备注
 _Avoid_: alias, nickname, note
 
 **Display name**:
-A contact's name as WeChat shows it: the account's remark, else their name in the group it is shown in, else their own name, else the name the message or post gives them. A group with no remark or name of its own is shown by its members' display names, the account's left out, in the order WeChat lists them, joined by `、`. Every answer names a person, group, official account or chat as `{id, display_name}` (docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md).
+A contact's name as WeChat shows it: the account's remark, else their name in the group it is shown in, else their own name, else the name the message or post gives them. A group with no name of its own is shown by its members' display names. Every answer names a person, group, official account or chat as `{id, display_name}` (docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md).
 _Avoid_: name, label, shown name
 
 **Official account**:
-A contact that publishes (公众号), its id `gh_…`: what it sends the account is kept apart from the chats, in the account's `message/biz_message_<n>.db`.
+A contact that publishes (公众号), its id `gh_…`, whose messages are kept apart from the chats.
 _Avoid_: public account, subscription, biz account
 
 **Article**:
@@ -62,7 +62,7 @@ One piece an official account published, with its title, digest, url and cover; 
 _Avoid_: post, news, biz message
 
 **Moment**:
-One post to Moments (朋友圈): its author, when, its text, location, link and media, and the likes and comments on it, as WeChat on this Mac last loaded it into `sns/sns.db`; WeChat caches its media under `cache/<YYYY-MM>/Sns`, each by its Moment's and its own id.
+One post to Moments (朋友圈): its author, when, its text, location, link and media, and the likes and comments on it, as WeChat on this Mac last loaded it (docs/moment-cache.md).
 _Avoid_: post, feed, timeline item, SNS
 
 **Chat**:
@@ -70,15 +70,15 @@ A conversation the account has: direct, with one contact, or in one group.
 _Avoid_: session, conversation, thread
 
 **Folder**:
-An entry of WeChat's chat list that holds others and has no messages of its own: the groups folded away (折叠的群聊, `@placeholder_foldgroup`), what subscription accounts sent (订阅号消息, `brandsessionholder`), the service accounts (服务号, `brandservicesessionholder`); `wxread chats` lists each as kind `folder`, by WeChat's name, with the command that reads what it holds.
+An entry of WeChat's chat list that holds others and has no messages of its own: the folded groups (折叠的群聊), subscription accounts (订阅号消息), service accounts (服务号) (docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md).
 _Avoid_: placeholder, holder, group folder
 
 **WAL**:
-The `-wal` file beside a database: what WeChat wrote last, not yet moved into the database itself, read with it.
+The file beside a database: what WeChat wrote last, not yet moved into the database itself, read with it.
 _Avoid_: journal, log
 
 **Frame**:
-One page as the WAL holds it, with the header that names its page and, when it ends a commit, the database's size after it; only frames of the WAL's current generation (the salts in its header) whose checksums hold, through the last that ends a commit, are read.
+One page as the WAL holds it, with the header that names its page.
 _Avoid_: WAL entry, record, block
 
 **Checkpoint**:
@@ -86,15 +86,15 @@ WeChat moving the WAL's frames into the database itself, after which the WAL sta
 _Avoid_: flush, sync, compaction
 
 **Watch**:
-One run of `wxread watch`: it reads each message database once, then only the frames WeChat adds, and answers each new message of any chat as one JSON line, until it fails or is stopped; nothing of it is kept for the next.
+One run of `wxread watch`: it reads each message database once, then only the frames WeChat adds, and answers each new message of any chat as one JSON line, until it fails or is stopped.
 _Avoid_: stream, subscription, tail, listener
 
 **Mark**:
-Of each chat's table in each message database, the highest row (`local_id`) the watch has answered; a message is new when its row is above it, whatever its time.
+Of each chat's table in each message database, the highest row the watch has answered; a message is new when its row is above it, whatever its time.
 _Avoid_: watermark, checkpoint, offset, cursor
 
 **Cursor**:
-The `next` a list answers, passed back as `--cursor` to get the page after; it names where the page ended, so nothing is kept between runs.
+What a list answers to get the page after: where the page ended, so nothing is kept between runs.
 _Avoid_: token, offset, page number
 
 **Message**:
@@ -106,7 +106,7 @@ What a message is (text, image, voice, file, link, and so on), whatever number W
 _Avoid_: type, msg type
 
 **Solitaire**:
-A 接龙: a list a group's members add themselves to under its title, each message of it the whole list as it then stood, the kind `solitaire`; WeChat's solitaire id names one, across its messages.
+A 接龙: a list a group's members add themselves to under its title, each message of it the whole list as it then stood.
 _Avoid_: chain, sign-up, poll, relay
 
 **Entry**:
@@ -126,7 +126,7 @@ A message WeChat itself writes into a chat: a recall, a join or leave, a rename,
 _Avoid_: system message, event
 
 **Full-text index**:
-WeChat's own index of the chats' messages (`message/message_fts.db`): for each message it has indexed, the text WeChat searches it by; the newest messages are not in it yet.
+WeChat's own index of the chats' messages, the text it searches each by; the newest are not in it yet.
 _Avoid_: FTS, search index, fts db
 
 **Media**:
@@ -134,14 +134,15 @@ A file a message or a Moment carries rather than holds: an image, a video, a voi
 _Avoid_: attachment, resource
 
 **Re-signing**:
-Signing the WeChat app again, ad-hoc, with its entitlements and `get-task-allow` added, so root may read the running WeChat's memory; what `wxread resign --yes` does, undone by reinstalling WeChat.
+Signing the WeChat app again, ad-hoc, so root may read the running WeChat's memory; undone by reinstalling WeChat.
+
 _Avoid_: patching, cracking, unsigning
 **Transcription**:
 The text WeChat heard in a voice message, made only when the account chose to convert it to text in WeChat (转文字); wxread never transcribes.
 _Avoid_: transcript, speech-to-text, caption
 
 **Thumbnail**:
-The small copy WeChat keeps of an image or a video beside its file, often when it holds no file: an image's `_t.dat`, a video's `_thumb.jpg`.
+The small copy WeChat keeps of an image or a video beside its file, often when it holds no file.
 _Avoid_: preview, thumb
 
 **Missing**:
@@ -157,7 +158,7 @@ A page of paragraphs, places, images and files written in WeChat (笔记), saved
 _Avoid_: memo, document, record
 
 **Item**:
-One part of a favorite or of a note sent into a chat, as WeChat keeps it in its data list: a chat history's messages, a note's paragraphs and images, or the one image or file a favorite is; an item that carries a file is fetched by its file id, `fav:<favorite>:<item>`, or a note's in a chat `note:<message>:<item>`.
+One part of a favorite or of a note sent into a chat, as WeChat keeps it in its data list: a chat history's messages, a note's paragraphs and images, or the one image or file a favorite is (docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md).
 _Avoid_: data item, element, entry
 
 **Image key**:
