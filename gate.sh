@@ -13,6 +13,11 @@ export PATH RUSTUP_TOOLCHAIN
 
 cargo fmt --all --check
 
+# Every document in its one home, within its budget; every stand-in's
+# contract, of which there is none yet (truefit.toml says why).
+docfit check
+truefit contract
+
 # Every ADR has a number of its own: two branches built in parallel can each
 # take the next free one, and the second to land is caught here. The check is
 # itself tested.
@@ -40,5 +45,7 @@ awk '!/^\{/' "$flux_log" >&2
 
 cargo clippy --workspace --all-targets --quiet -- -D warnings
 
-# nextest holds each test to the limit .config/nextest.toml gives.
-cargo nextest run --workspace --cargo-quiet --status-level fail --final-status-level fail --show-progress none
+# The tests, through slimfit: it runs them as nextest does (which holds each
+# test to the limit .config/nextest.toml gives), measured, and fails on a
+# change that grows the code past its baseline or leaves lines untested.
+slimfit check
