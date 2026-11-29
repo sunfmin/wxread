@@ -1,0 +1,40 @@
+{
+  "tree": "70841847a0c8888f98af2da1a519b957b840f29d+5678218840d4a555",
+  "picker": "codex:01a226fe-5191-77b1-b1e6-931ebe12cfa1:default",
+  "author": "claude-code:3101c596-0e3c-5245-bc31-e6b91a8f44fe:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/watch.rs:220:39: replace < with <= in whole",
+        "why": "Discovery tests cover an empty file and a populated database, leaving a file of exactly one page untested.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:97:46: replace && with || in run",
+        "why": "The watch would query already known shards even when they did not change, and the tests assert emitted lines without checking which shards were queried.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/messages.rs:199:5: replace voice -> bool with true",
+        "why": "A text-only watch would open voice media databases, which can leave the JSON unchanged when those databases are absent or readable.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:164:32: replace || with && in scan",
+        "why": "A checksum-valid WAL header with the wrong page size could pass, while the added corrupt-header cases also break the checksum.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/watch/src/lib.rs:55:38: replace == with != in past",
+        "why": "Two rows with the same chat and local ID in different shards could collapse into one, a collision the watch fixtures do not exercise.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 494
+}

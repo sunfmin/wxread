@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 use wxread_schema::{CONTACT_DB, HEAD_IMAGE_DB, SESSION_DB};
+use wxread_sqlcipher::PAGE;
 
 use crate::common::{World, snapshot};
 use crate::synthetic::{Account, Contact, Live, Said};
@@ -236,6 +237,29 @@ fn a_message_database_that_appears_is_read() {
     later.say(&[said("wxid_bob", 3, "wxid_bob")], true);
     live.say(&[said("wxid_amy", 4, "wxid_amy")], true);
     assert_eq!(texts(&watch.messages(2)), ["message 3", "message 4"]);
+}
+
+#[test]
+fn a_message_database_of_one_page_is_read_with_its_wal() {
+    let world = World::new();
+    let (account, _live, keys) = account(&world, &[]);
+    let watch = Watch::start(&world, &keys, &[]);
+    watch.next();
+    // Made elsewhere under the same keys, then laid down as WeChat has one
+    // before its first checkpoint: one page in the file, all in the WAL.
+    let elsewhere = World::new();
+    let made = Account::new(&elsewhere.data_dir(), account.id);
+    Live::new(&made, "message_1", &[said("wxid_bob", 2, "wxid_bob")]);
+    let whole = std::fs::read(made.storage.join("message/message_1.db")).unwrap();
+    let pages: Vec<&[u8; PAGE]> = whole.chunks(PAGE).map(|p| p.try_into().unwrap()).collect();
+    let size = pages.len() as u32;
+    let frames: Vec<_> =
+        (1..=size).zip(&pages).map(|(n, p)| (n, if n == size { size } else { 0 }, *p)).collect();
+    let file = account.storage.join("message/message_1.db");
+    std::fs::write(format!("{}-wal", file.display()), wxread_sqlcipher::wal(&frames, (5, 6)))
+        .unwrap();
+    std::fs::write(&file, pages[0]).unwrap();
+    assert_eq!(texts(&watch.messages(1)), ["message 2"]);
 }
 
 #[test]
