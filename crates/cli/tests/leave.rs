@@ -255,6 +255,30 @@ fn an_id_that_is_no_group_is_refused_with_its_fix() {
     assert!(answer.error().contains("not provided: <ID>"));
 }
 
+/// Where a group's notice of the account leaving is looked for once
+/// `--yes` has clicked: the message databases holding its chat. No WeChat
+/// is logged in here, so no run gets that far; the store that answers it
+/// is asked directly.
+#[test]
+fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
+    let world = World::new();
+    let mut account = account(&world);
+    account
+        .messages
+        .push(Said { db: "message_1", ..Said::text(GROUP, 3, AT + 120, "wxid_amy", "flats") });
+    account
+        .messages
+        .push(Said { db: "message_1", ..Said::text("9@chatroom", 4, AT, "wxid_bob", "hike") });
+    account.write();
+    let keys = world.file("keys.json", &keys(&account));
+    let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys)).unwrap();
+    let opened = wxread::account::Account::open(&wx, None, &[]).unwrap();
+    let store = wxread::messages::Store::open(&opened).unwrap();
+    assert_eq!(store.holding(GROUP).unwrap(), ["message_0", "message_1"]);
+    assert_eq!(store.holding("9@chatroom").unwrap(), ["message_1"]);
+    assert_eq!(store.holding("7@chatroom").unwrap(), Vec::<String>::new(), "no message in it");
+}
+
 #[test]
 fn group_still_answers_a_group() {
     let world = World::new();
