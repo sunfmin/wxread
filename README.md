@@ -38,12 +38,9 @@ silk-decoder-rs (MIT), vendored in [crates/silk](crates/silk)
 
 ## Developing
 
-[`./gate.sh`](gate.sh) decides whether a change may land, run where the change
-is made; its comments say what each step checks and the toolchain it runs on.
-Besides rustup it needs cargo-flux ([`./verify.sh`](verify.sh) names the one
-to install), cargo-nextest (`cargo install cargo-nextest --locked`) and
-slimfit, truefit and docfit (Homebrew's `sunfmin/tap/<name>`). Terms are in
-[GLOSSARY.md](GLOSSARY.md), decisions in [docs/adr](docs/adr).
+[`./gate.sh`](gate.sh) decides whether a change may land; its comments say
+what it checks and what it needs. Terms are in [GLOSSARY.md](GLOSSARY.md),
+decisions in [docs/adr](docs/adr).
 
 ## Cutting a release
 
