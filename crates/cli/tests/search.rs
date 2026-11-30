@@ -144,7 +144,16 @@ const CRAG: [&str; 7] = ["9008", "9007", "9006", "9005", "9003", "9002", "9001"]
 fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index() {
     let world = World::new();
     let account = account(&world, true);
-    let json = search(&world, &account, &["crag"]);
+    // No decrypted byte is written: not in the account's directory, not in
+    // the temp directory.
+    let keys = account.all_keys();
+    let tmp = world.root.join("tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let before = snapshot(&account.dir());
+    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
+    let json = world.run(&["search", "crag"], &env).ok();
+    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
+    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
     assert_eq!(
         (&json["account"], &json["query"], &json["searched"], &json["next"]),
         (&json!("wxid_me_1a2b"), &json!("crag"), &json!("wechat_index"), &Value::Null)
@@ -187,6 +196,13 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
     assert_eq!(ids(&search(&world, &account, &["topo"])), ["9002"]);
     assert_eq!(ids(&search(&world, &account, &["MAP.pdf"])), ["9003"]);
     assert_eq!(ids(&search(&world, &account, &["rules"])), ["9007"]);
+    nothing_matches(&world, &account);
+}
+
+/// A query matching nothing answers an empty list and no next page.
+fn nothing_matches(world: &World, account: &Account) {
+    let json = search(world, account, &["no such words"]);
+    assert_eq!((&json["messages"], &json["next"]), (&json!([]), &Value::Null), "{json}");
 }
 
 #[test]
@@ -199,6 +215,7 @@ fn without_wechats_index_every_message_is_read_and_the_same_are_found() {
     let topo = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == "9002").unwrap();
     assert_eq!(topo["matched"], "Crag topo\nfor Saturday");
     assert_eq!(ids(&search(&world, &account, &["map.pdf"])), ["9003"]);
+    nothing_matches(&world, &account);
 }
 
 #[test]
@@ -328,30 +345,6 @@ fn next_pages_without_repeats() {
             assert_eq!(paged, whole, "--limit {limit}, --chat {chat:?}");
         }
     }
-}
-
-#[test]
-fn a_query_matching_nothing_answers_an_empty_list() {
-    for indexed in [true, false] {
-        let world = World::new();
-        let account = account(&world, indexed);
-        let json = search(&world, &account, &["no such words"]);
-        assert_eq!((&json["messages"], &json["next"]), (&json!([]), &Value::Null), "{json}");
-    }
-}
-
-#[test]
-fn no_decrypted_byte_is_written() {
-    let world = World::new();
-    let account = account(&world, true);
-    let keys = account.all_keys();
-    let tmp = world.root.join("tmp");
-    std::fs::create_dir(&tmp).unwrap();
-    let before = snapshot(&account.dir());
-    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    world.run(&["search", "crag"], &env).ok();
-    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
-    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
 
 #[test]
