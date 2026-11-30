@@ -1,0 +1,40 @@
+{
+  "tree": "53526a8edaad539d3d29baf0f9f20b29b954432a+47950d95e196539f",
+  "picker": "codex:01a22b68-77e7-71e0-b85b-cbd6bc92c995:default",
+  "author": "claude-code:670e7248-73ad-5514-a7c2-3560cebac17c:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/search/src/lib.rs:384:28: replace > with >= in page",
+        "why": "The merged empty-result check leaves open whether exactly one full page incorrectly gets a next cursor.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/search/src/lib.rs:317:47: replace && with || in Index::dbs_of",
+        "why": "An indexed hit may be routed to a shard that satisfies only one time bound, and the merged fixtures show no assertion for that case.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/account.rs:99:23: replace match guard e.kind() == ErrorKind::NotFound with true in Account::wal",
+        "why": "An unreadable WAL would be treated as absent, which successful searches and the new store lookup could both miss.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:164:32: replace || with && in scan",
+        "why": "The indexed search and watch fixtures may miss a WAL header that fails exactly one validation check.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/search.rs:334: a_query_matching_nothing_answers_an_empty_list",
+      "crates/cli/tests/search.rs:344: no_decrypted_byte_is_written"
+    ]
+  },
+  "added_lines": 0
+}

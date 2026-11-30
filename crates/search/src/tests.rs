@@ -217,6 +217,11 @@ fn a_page_is_newest_first_across_chats_each_once() {
         ]
     );
     assert_eq!(whole.next, None);
+    let full = page(all(), Range::default(), None, Limit::new(5).unwrap());
+    assert_eq!(full.next, None, "a page holding exactly what was found has no next");
+    let short = page(all(), Range::default(), None, Limit::new(4).unwrap());
+    assert_eq!(short.next, short.found.last().map(Cursor::of));
+    assert!(short.next.is_some());
     let range = Range { from: Some(15), to: Some(30) };
     assert_eq!(page(all(), range, None, Limit::default_limit()).found.len(), 1);
 }
