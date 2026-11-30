@@ -1,10 +1,4 @@
 {
-  "README.md": {
-    "bytes": 4546
-  },
-  "docs/adr/0002-pure-crates-checked-by-flux.md": {
-    "paragraph": 739
-  },
   "docs/adr/0003-databases-are-read-in-memory.md": {
     "paragraph": 832
   },
