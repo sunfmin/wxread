@@ -25,6 +25,16 @@
       "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
     }
   ],
+  "kept_files": [
+    {
+      "suite": "rust",
+      "file": "crates/messages/src/kinds.rs",
+      "prod_lines": 617,
+      "commits_90d": 14,
+      "commits_total": 14,
+      "reason": "Already deep: its interface is parse (type, content, packed in; Kind and its fields out), Kind (ALL, name, persons), Parsed and split, and every kind's XML reading hides behind parse; its churn is kinds being added, each landing in this one home for 'what a message is', with media and note already their own modules where they are read beyond the XML. Splitting the system notices or app subtypes into more files would spread one concept over small modules without narrowing any interface."
+    }
+  ],
   "kept_spans": [
     {
       "suite": "rust",
