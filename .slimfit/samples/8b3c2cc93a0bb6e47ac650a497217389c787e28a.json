@@ -1,0 +1,29 @@
+{
+  "tip": "8b3c2cc93a0bb6e47ac650a497217389c787e28a",
+  "from": "b67c3d6bf14b553a60dae3e82e5e047c9bdb3ad4",
+  "pool": 223,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/watch.rs:220:39: replace < with > in whole",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/messages.rs:121:9: replace Store<'a>::holding -> anyhow::Result<Vec<String>> with Ok(vec![String::new()])",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:164:14: replace & with | in scan",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:151:5: replace added -> anyhow::Result<Vec<String>> with Ok(vec![\"xyzzy\".into()])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:68:5: replace decrypt -> Result<Vec<u8>, Refusal> with Ok(vec![])",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
