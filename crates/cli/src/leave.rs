@@ -469,3 +469,29 @@ fn wait_for_idle() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_step_counts_the_time_of_every_look_it_takes_and_one_not_run_counts_none() {
+        let mut spent = Spent::default();
+        spent.add(Look::Search, Duration::from_millis(1200));
+        spent.add(Look::Search, Duration::from_millis(300));
+        spent.add(Look::Info, Duration::from_micros(400_400));
+        spent.add(Look::Confirmation, Duration::from_millis(100));
+        spent.confirm = Duration::from_millis(2500);
+        spent.total = Duration::from_millis(4600);
+        assert_eq!(
+            spent.json(),
+            json!({
+                "search": 1.5,
+                "identify": 0.0,
+                "leave": 0.5,
+                "confirm": 2.5,
+                "total": 4.6,
+            })
+        );
+    }
+}
