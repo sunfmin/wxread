@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # The definition of "may land": the same for a person and for afkconvoy.
+# Besides rustup it needs cargo-flux (./verify.sh names the one to install),
+# cargo-nextest (`cargo install cargo-nextest --locked`) and slimfit, truefit
+# and docfit (Homebrew's `sunfmin/tap/<name>`).
 set -euo pipefail
 cd "$(dirname "$0")"
 
