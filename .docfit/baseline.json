@@ -1,7 +1,4 @@
 {
-  "docs/adr/0003-databases-are-read-in-memory.md": {
-    "paragraph": 832
-  },
   "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md": {
     "bytes": 3208,
     "paragraph": 852
