@@ -304,8 +304,10 @@ fn a_db_storage_that_cannot_be_listed_ends_the_watch_naming_the_fix() {
     let line = watch.next();
     std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
     let error = line["error"].as_str().unwrap_or_else(|| panic!("{line}"));
+    assert_eq!(line.as_object().unwrap().len(), 1, "{line}");
     assert!(error.contains("cannot be listed") && error.contains("wxread doctor"), "{error}");
     assert_eq!(watch.exit(), 1);
+    assert!(watch.lines.recv_timeout(QUIET).is_err(), "nothing after the failure");
 }
 
 #[test]
