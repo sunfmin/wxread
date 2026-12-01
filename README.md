@@ -1,10 +1,9 @@
 # wxread
 
-An agent CLI that reads WeChat for Mac 4.x directly: chats, contacts, every
-message kind, favorites, files and voice, and the Moments WeChat has
-loaded; and, only when told to, leaves groups through WeChat's own window.
-Each command prints one JSON object, and every failure names its fix.
-`wxread --help` is the manual, and the one list of its commands.
+An agent CLI that reads WeChat for Mac 4.x directly, and changes it only
+when told to. Each command prints one JSON object, and every failure names
+its fix. `wxread --help` is the manual, and the one list of what it reads
+and does.
 
 ```sh
 wxread doctor                               # what it found, and the fix of everything missing
