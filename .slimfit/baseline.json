@@ -57,6 +57,14 @@
       "commits_90d": 14,
       "commits_total": 14,
       "reason": "Already deep: its interface is parse (type, content, packed in; Kind and its fields out), Kind (ALL, name, persons), Parsed and split, and every kind's XML reading hides behind parse; its churn is kinds being added, each landing in this one home for 'what a message is', with media and note already their own modules where they are read beyond the XML. Splitting the system notices or app subtypes into more files would spread one concept over small modules without narrowing any interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/leave/src/lib.rs",
+      "prod_lines": 698,
+      "commits_90d": 9,
+      "commits_total": 9,
+      "reason": "Already deep: its interface is Path (new, first, seen, waited, identity), which hides the whole walk through WeChat's window (search, open, tell the chat, chat info, confirmation, each refusal) behind Move/Act/Look, and run/rest/next/plan/line, target, blockers, left/left_by_notice, which hide the run's policy; the effect crate only takes screenshots and does each Act. Its churn is features landing in their one home (several groups, --dry-run, the leave notice, Flux-checkable loops, named constants), and the one part that grew its own concept, telling which group a chat is, is already its module (identify). Splitting the window path or the screen geometry into more files would spread one concept over small modules without narrowing any interface."
     }
   ],
   "kept_spans": [
