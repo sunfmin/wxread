@@ -523,13 +523,12 @@ says = "`wxread watch` is one run that stays: it reads each message database onc
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:3"
 check = ["test"]
 
+# test: crates/cli/tests/watch.rs: a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix, a_db_storage_that_cannot_be_listed_ends_the_watch_naming_the_fix
 [[promise]]
 name = "a-watch-failure-is-one-error-line-then-exit-1"
 says = "**A failure is every command's**: one line `{\"error\": \"…\"}` naming its fix, then exit 1."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:8"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test"]
 
 [[promise]]
 name = "watch-help-says-it-answers-lines"
