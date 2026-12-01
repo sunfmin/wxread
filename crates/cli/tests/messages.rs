@@ -355,19 +355,11 @@ fn each_kind_is_read_as_its_kind_with_its_fields() {
     // A recall is its recaller's, by the name its notice shows them by.
     assert_eq!(by_id("9008")["sender"], json!({ "id": "wxid_bob", "display_name": "Bobby" }));
     assert_eq!(by_id("9012")["sender"], Value::Null);
-}
-
-#[test]
-fn a_message_whose_xml_does_not_read_is_unknown_with_its_content_and_type() {
-    let world = World::new();
-    let account = account(&world);
-    let json =
-        world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &account.all_keys())]).ok();
-    let m =
-        json["messages"].as_array().unwrap().iter().find(|m| m["id"] == "9021").unwrap().clone();
+    // A message whose XML does not read is unknown, with its content and
+    // type, and nothing else.
     assert_eq!(
-        m,
-        json!({
+        by_id("9021"),
+        &json!({
             "id": "9021", "at": "2025-10-09T08:53:41Z", "sender": { "id": "wxid_bob", "display_name": "Bobby" },
             "kind": "unknown", "unknown": {}, "type": 49, "subtype": 5, "content": "<msg><appmsg><title>broken",
         })
@@ -388,105 +380,39 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
         (&json!({ "id": "wxid_me", "display_name": "Me" }), &json!("earlier"))
     );
     assert_eq!(whole["messages"][0]["sender"]["display_name"], "Amy W");
-    for limit in ["1", "2", "3"] {
-        let mut paged = Vec::new();
-        let mut args = vec!["messages", "--chat", "wxid_amy", "--limit", limit];
-        let mut cursor;
-        loop {
-            let json = world.run(&args, &env).ok();
-            let page = ids(&json);
-            assert!(page.len() <= limit.parse().unwrap(), "{json}");
-            paged.extend(page);
-            match json["next"].as_str() {
-                Some(next) => {
-                    cursor = next.to_string();
-                    args = vec![
-                        "messages", "--chat", "wxid_amy", "--limit", limit, "--cursor", &cursor,
-                    ];
-                }
-                None => break,
-            }
-        }
-        assert_eq!(paged, ids(&whole), "--limit {limit}");
-    }
-}
-
-#[test]
-fn oldest_first_reads_a_chat_forward_and_its_next_continues_forward() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let env = [("WXREAD_KEYS", keys.as_str())];
-    let newest = ids(&world.run(&["messages", "--chat", "wxid_amy"], &env).ok());
-    let whole = world.run(&["messages", "--chat", "wxid_amy", "--oldest-first"], &env).ok();
-    let mut forward = newest.clone();
+    // --oldest-first reads the chat forward, and its next continues forward.
+    let oldest = world.run(&["messages", "--chat", "wxid_amy", "--oldest-first"], &env).ok();
+    let mut forward = ids(&whole);
     forward.reverse();
-    assert_eq!(ids(&whole), forward);
-    assert_eq!(whole["messages"][0]["content"], "earlier");
-    for limit in ["1", "2", "3"] {
-        let mut paged = Vec::new();
-        let mut args = vec!["messages", "--chat", "wxid_amy", "--oldest-first", "--limit", limit];
-        let mut cursor;
-        loop {
-            let json = world.run(&args, &env).ok();
-            let page = ids(&json);
-            assert!(page.len() <= limit.parse().unwrap(), "{json}");
-            paged.extend(page);
-            match json["next"].as_str() {
-                Some(next) => {
-                    assert!(next.starts_with("oldest."), "{next}");
-                    cursor = next.to_string();
-                    args = vec![
-                        "messages",
-                        "--chat",
-                        "wxid_amy",
-                        "--oldest-first",
-                        "--limit",
-                        limit,
-                        "--cursor",
-                        &cursor,
-                    ];
+    assert_eq!(ids(&oldest), forward, "--oldest-first");
+    assert_eq!(oldest["messages"][0]["content"], "earlier", "--oldest-first");
+    for (order, expected, prefix) in
+        [(None, ids(&whole), ""), (Some("--oldest-first"), forward, "oldest.")]
+    {
+        for limit in ["1", "2", "3"] {
+            let first: Vec<&str> =
+                ["messages", "--chat", "wxid_amy"].into_iter().chain(order).collect();
+            let mut paged = Vec::new();
+            let mut args = [first.as_slice(), &["--limit", limit]].concat();
+            let mut cursor;
+            loop {
+                let json = world.run(&args, &env).ok();
+                let page = ids(&json);
+                assert!(page.len() <= limit.parse().unwrap(), "{order:?} {json}");
+                paged.extend(page);
+                match json["next"].as_str() {
+                    Some(next) => {
+                        assert!(next.starts_with(prefix), "{order:?} {next}");
+                        cursor = next.to_string();
+                        args =
+                            [first.as_slice(), &["--limit", limit, "--cursor", &cursor]].concat();
+                    }
+                    None => break,
                 }
-                None => break,
             }
+            assert_eq!(paged, expected, "{order:?} --limit {limit}");
         }
-        assert_eq!(paged, forward, "--limit {limit}");
     }
-}
-
-#[test]
-fn oldest_first_keeps_to_from_and_to() {
-    let world = World::new();
-    let account = account(&world);
-    let env = [("WXREAD_KEYS", account.all_keys())];
-    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    let run = |args: &[&str]| world.run(args, &env).ok();
-    let between = [
-        "messages",
-        "--chat",
-        GROUP,
-        "--oldest-first",
-        "--from",
-        "2025-10-09T08:53:21Z",
-        "--to",
-        "2025-10-09T08:53:23Z",
-    ];
-    assert_eq!(ids(&run(&between)), ["9001", "9002"]);
-    let mut first = between.to_vec();
-    first.extend(["--limit", "1"]);
-    let one = run(&first);
-    assert_eq!(ids(&one), ["9001"]);
-    let next = one["next"].as_str().unwrap().to_string();
-    first.extend(["--cursor", next.as_str()]);
-    let rest = run(&first);
-    assert_eq!(ids(&rest), ["9002"]);
-    assert_eq!(rest["next"], Value::Null);
-    let from = ["messages", "--chat", "wxid_amy", "--oldest-first", "--from"];
-    let mut later = from.to_vec();
-    later.push("2025-10-09T16:53:20+08:00");
-    let later = ids(&run(&later));
-    assert_eq!(later.len(), 6);
-    assert!(!later.iter().any(|i| i == "99"), "{later:?}");
 }
 
 #[test]
@@ -520,25 +446,45 @@ fn from_and_to_bound_the_times_read() {
     let account = account(&world);
     let env = [("WXREAD_KEYS", account.all_keys())];
     let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    let run = |args: &[&str]| ids(&world.run(args, &env).ok());
+    let json = |args: &[&str]| world.run(args, &env).ok();
+    let run = |args: &[&str]| ids(&json(args));
     assert_eq!(run(&["messages", "--chat", "wxid_amy", "--to", "2025-10-09T08:53:20Z"]), ["99"]);
     assert_eq!(
         run(&["messages", "--chat", "wxid_amy", "--from", "2025-10-09T16:53:20+08:00"]).len(),
         6
     );
-    assert_eq!(
-        run(&[
-            "messages",
-            "--chat",
-            GROUP,
-            "--from",
-            "2025-10-09T08:53:21Z",
-            "--to",
-            "2025-10-09T08:53:23Z"
-        ]),
-        ["9002", "9001"]
-    );
+    let between = [
+        "messages",
+        "--chat",
+        GROUP,
+        "--from",
+        "2025-10-09T08:53:21Z",
+        "--to",
+        "2025-10-09T08:53:23Z",
+    ];
+    assert_eq!(run(&between), ["9002", "9001"]);
     assert!(run(&["messages", "--chat", GROUP, "--from", "2025-10-10"]).is_empty());
+    // --oldest-first keeps to them too, across its pages.
+    let oldest = [between.as_slice(), &["--oldest-first"]].concat();
+    assert_eq!(run(&oldest), ["9001", "9002"]);
+    let mut first = [oldest.as_slice(), &["--limit", "1"]].concat();
+    let one = json(&first);
+    assert_eq!(ids(&one), ["9001"]);
+    let next = one["next"].as_str().unwrap().to_string();
+    first.extend(["--cursor", next.as_str()]);
+    let rest = json(&first);
+    assert_eq!(ids(&rest), ["9002"]);
+    assert_eq!(rest["next"], Value::Null);
+    let later = run(&[
+        "messages",
+        "--chat",
+        "wxid_amy",
+        "--oldest-first",
+        "--from",
+        "2025-10-09T16:53:20+08:00",
+    ]);
+    assert_eq!(later.len(), 6);
+    assert!(!later.iter().any(|i| i == "99"), "{later:?}");
 }
 
 #[test]
@@ -571,34 +517,37 @@ fn a_wal_that_cannot_be_read_is_named_with_the_fix() {
     );
 }
 
+/// A chat no database holds, no chat, and each of WeChat's folders, each
+/// refused naming the command that reads what was asked for.
 #[test]
-fn a_chat_no_database_holds_points_at_chats() {
-    let world = World::new();
-    let account = account(&world);
-    let error = world
-        .run(&["messages", "--chat", "wxid_nobody"], &[("WXREAD_KEYS", &account.all_keys())])
-        .error();
-    assert!(
-        error.contains("no messages of chat wxid_nobody") && error.contains("`wxread chats`"),
-        "{error}"
-    );
-    let error = world.run(&["messages"], &[("WXREAD_KEYS", &account.all_keys())]).error();
-    assert!(error.contains("pass --chat <id>") && error.contains("`wxread chats`"), "{error}");
-}
-
-#[test]
-fn a_folder_is_refused_naming_the_command_that_reads_it() {
+fn a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it() {
     let world = World::new();
     let account = account(&world);
     let keys = account.all_keys();
-    for (folder, command) in [
-        ("brandsessionholder", "`wxread articles`"),
-        ("brandservicesessionholder", "`wxread articles`"),
-        ("@placeholder_foldgroup", "`wxread chats`"),
+    for (chat, says, lacks) in [
+        (Some("wxid_nobody"), ["no messages of chat wxid_nobody", "`wxread chats`"], None),
+        (None, ["pass --chat <id>", "`wxread chats`"], None),
+        (
+            Some("brandsessionholder"),
+            ["is WeChat's folder", "`wxread articles`"],
+            Some("an id `wxread chats` lists"),
+        ),
+        (
+            Some("brandservicesessionholder"),
+            ["is WeChat's folder", "`wxread articles`"],
+            Some("an id `wxread chats` lists"),
+        ),
+        (
+            Some("@placeholder_foldgroup"),
+            ["is WeChat's folder", "`wxread chats`"],
+            Some("an id `wxread chats` lists"),
+        ),
     ] {
-        let error = world.run(&["messages", "--chat", folder], &[("WXREAD_KEYS", &keys)]).error();
-        assert!(error.contains("is WeChat's folder") && error.contains(command), "{error}");
-        assert!(!error.contains("an id `wxread chats` lists"), "{error}");
+        let args: Vec<&str> =
+            ["messages"].into_iter().chain(chat.into_iter().flat_map(|c| ["--chat", c])).collect();
+        let error = world.run(&args, &[("WXREAD_KEYS", &keys)]).error();
+        assert!(says.iter().all(|s| error.contains(s)), "{chat:?}: {error}");
+        assert!(!lacks.is_some_and(|l| error.contains(l)), "{chat:?}: {error}");
     }
 }
 

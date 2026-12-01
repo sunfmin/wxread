@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14232,
-      "test_lines": 10819,
-      "tests": 470,
+      "test_lines": 10766,
+      "tests": 466,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 7925,
@@ -47,6 +47,12 @@
       "test": "wxread::cli::search::a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it",
       "hash": "bc56497f9756c85a",
       "reason": "No assertion maps onto no_decrypted_byte_is_written: it checks a channels feed is found by its finderFeed desc with and without the index, on its own account with the feed message added; the other test checks only that nothing is written."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::messages::a_page_with_no_voice_message_reads_no_media_database",
+      "hash": "087ecd22c9c05418",
+      "reason": "vs people::a_message_names_its_chat_and_sender_as_wechat_contacts_does: another file's account (Auntie's contact), and this test withholds the media key and adds a voice; folding either changes what the other checks"
     }
   ],
   "kept_files": [
@@ -99,7 +105,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 1354,
-      "test_seconds": 28.233
+      "test_seconds": 26.267
     }
   }
 }
