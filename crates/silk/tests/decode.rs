@@ -30,3 +30,38 @@ fn what_is_not_silk_decodes_to_nothing() {
     }
     assert_eq!(silk::decode(TONE, 96_000), Err(silk::SilkError::InvalidSampleRate));
 }
+
+/// `tone.silk` with its `k`th packet replaced by one past the range
+/// coder's 1024 bytes, which the decoder takes as lost.
+fn with_packet_lost(k: usize) -> Vec<u8> {
+    const HEADER: usize = b"\x02#!SILK_V3".len();
+    let mut out = TONE[..HEADER].to_vec();
+    let (mut i, mut j) = (HEADER, 0);
+    while let Some(&[lo, hi]) = TONE.get(i..i + 2) {
+        let n = i16::from_le_bytes([lo, hi]) as usize;
+        let lost = vec![0u8; 1025];
+        let packet = if j == k { &lost[..] } else { &TONE[i + 2..i + 2 + n] };
+        out.extend((packet.len() as i16).to_le_bytes());
+        out.extend(packet);
+        (i, j) = (i + 2 + n, j + 1);
+    }
+    out
+}
+
+#[test]
+fn the_voice_carries_on_through_a_lost_packet() {
+    const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
+    let clean = silk::decode(TONE, 24_000).unwrap();
+    let rms =
+        |s: &[i16]| (s.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
+    for k in [20, 40] {
+        let pcm = silk::decode(&with_packet_lost(k), 24_000).unwrap();
+        assert_eq!(pcm.len(), clean.len() - FRAME, "packet {k}'s frame is dropped");
+        // The packet after the loss is joined to the frame concealed in its
+        // place: its first 2 ms keep the tone's level rather than fading in
+        // from silence (about 1/3 of it concealed, 1/65 were nothing concealed).
+        let after = rms(&pcm[k * FRAME..k * FRAME + 48]);
+        let unlost = rms(&clean[(k + 1) * FRAME..(k + 1) * FRAME + 48]);
+        assert!(after > unlost / 5.0, "packet {k}: {after:.0} against {unlost:.0}");
+    }
+}
