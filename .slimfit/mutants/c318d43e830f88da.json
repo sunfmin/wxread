@@ -1,0 +1,43 @@
+{
+  "tree": "8cb53c43fef86bb797bb86874a906df82fe81f45+d1fba762150c532c",
+  "picker": "codex:01a2308b-e186-7392-b163-ca21c9a36978:default",
+  "author": "claude-code:bbecf47d-a1c0-50c5-85de-eb3f01b8efc8:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/messages/src/paging.rs:61:35: replace match guard f >= t with false in Range::parse",
+        "why": "The merged bounds test uses valid intervals, so it can miss acceptance of equal or reversed endpoints.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/paging.rs:100:54: replace match guard !db.is_empty() with true in Cursor::parse",
+        "why": "The paging loop reuses issued cursors, leaving an empty database component untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/paging.rs:177:51: replace == with != in Cursor::before",
+        "why": "Paging one chat with same-second messages can miss a cursor comparison error when tied rows come from different databases.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/chats/src/lib.rs:80:9: replace Folder::name -> &'static str with \"\"",
+        "why": "The merged refusal test checks the generic folder wording and the suggested command, leaving each folder's display name unchecked.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/messages.rs:361: a_message_whose_xml_does_not_read_is_unknown_with_its_content_and_type",
+      "crates/cli/tests/messages.rs:415: oldest_first_reads_a_chat_forward_and_its_next_continues_forward",
+      "crates/cli/tests/messages.rs:458: oldest_first_keeps_to_from_and_to",
+      "crates/cli/tests/messages.rs:575: a_chat_no_database_holds_points_at_chats",
+      "crates/cli/tests/messages.rs:590: a_folder_is_refused_naming_the_command_that_reads_it"
+    ]
+  },
+  "added_lines": 0
+}
