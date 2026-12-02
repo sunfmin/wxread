@@ -128,50 +128,41 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             return answer(Err(anyhow::anyhow!("{message}: run `wxread --help`")), 2);
         }
     };
-    let result = match cli.command {
+    let Cli { data_dir, keys, command } = cli;
+    // The one place a command that reads WeChat's data gets the world from.
+    let world = || world::World::from_env(data_dir.clone(), keys.clone());
+    let result = match command {
         Command::Help { topic: None } => return text_or(manual.manual()),
         Command::Help { topic: Some(topic) } => return text_or(manual.topic_help(&topic)),
         Command::Articles { account: Which { account }, official_account, limit, cursor } => {
-            world::World::from_env(cli.data_dir, cli.keys).and_then(|w| {
+            world().and_then(|w| {
                 articles::run(&w, &articles::Asked { account, official_account, limit, cursor })
             })
         }
-        Command::Avatar { id, out, account: Which { account } } => out_of(out).and_then(|out| {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| file::avatar(&w, account.as_deref(), &id, &out))
-        }),
+        Command::Avatar { id, out, account: Which { account } } => out_of(out)
+            .and_then(|out| world().and_then(|w| file::avatar(&w, account.as_deref(), &id, &out))),
         Command::File {
             action: FileAction::Get { id, thumbnail, out, account: Which { account } },
         } => out_of(out).and_then(|out| {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| file::get(&w, &file::Asked { id, thumbnail, out, account }))
+            world().and_then(|w| file::get(&w, &file::Asked { id, thumbnail, out, account }))
         }),
-        Command::Chats { account: Which { account }, with, query, limit, cursor } => {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| chats::run(&w, &chats::Asked { account, with, query, limit, cursor }))
-        }
+        Command::Chats { account: Which { account }, with, query, limit, cursor } => world()
+            .and_then(|w| chats::run(&w, &chats::Asked { account, with, query, limit, cursor })),
         Command::Contact { id, account: Which { account } } => {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| contacts::one(&w, account.as_deref(), &id))
+            world().and_then(|w| contacts::one(&w, account.as_deref(), &id))
         }
-        Command::Contacts { account: Which { account }, query, limit, cursor } => {
-            world::World::from_env(cli.data_dir, cli.keys).and_then(|w| {
-                contacts::list(&w, &contacts::Asked { account, query, limit, cursor })
-            })
-        }
-        Command::Doctor => world::World::from_env(cli.data_dir, cli.keys).map(|w| doctor::run(&w)),
+        Command::Contacts { account: Which { account }, query, limit, cursor } => world()
+            .and_then(|w| contacts::list(&w, &contacts::Asked { account, query, limit, cursor })),
+        Command::Doctor => world().map(|w| doctor::run(&w)),
         Command::Favorites { account: Which { account }, limit, cursor } => {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| favorites::run(&w, &favorites::Asked { account, limit, cursor }))
+            world().and_then(|w| favorites::run(&w, &favorites::Asked { account, limit, cursor }))
         }
         Command::Group {
             action: Some(GroupAction::Leave { ids, account: Which { account }, yes, dry_run }),
             ..
-        } => world::World::from_env(cli.data_dir, cli.keys)
-            .and_then(|w| leave(&w, ids, account, yes, dry_run)),
+        } => world().and_then(|w| leave(&w, ids, account, yes, dry_run)),
         Command::Group { action: None, id, account: Which { account } } => {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| contacts::group(&w, account.as_deref(), &id.unwrap_or_default()))
+            world().and_then(|w| contacts::group(&w, account.as_deref(), &id.unwrap_or_default()))
         }
         Command::Messages {
             account: Which { account },
@@ -180,7 +171,7 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             limit,
             cursor,
             oldest_first,
-        } => world::World::from_env(cli.data_dir, cli.keys).and_then(|w| {
+        } => world().and_then(|w| {
             let asked = messages::Asked { account, chat, from, to, limit, cursor, oldest_first };
             messages::run(&w, &asked)
         }),
@@ -191,18 +182,16 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             span: Span { from, to },
             limit,
             cursor,
-        } => world::World::from_env(cli.data_dir, cli.keys).and_then(|w| {
+        } => world().and_then(|w| {
             let asked = search::Asked { text, account, chat, from, to, limit, cursor };
             search::run(&w, &asked)
         }),
-        Command::Keys { seconds } => keys::run(cli.data_dir, seconds),
-        Command::Moments { account: Which { account }, contact, limit, cursor } => {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| moments::run(&w, &moments::Asked { account, contact, limit, cursor }))
-        }
+        Command::Keys { seconds } => keys::run(data_dir.clone(), seconds),
+        Command::Moments { account: Which { account }, contact, limit, cursor } => world()
+            .and_then(|w| moments::run(&w, &moments::Asked { account, contact, limit, cursor })),
         Command::Resign { app, yes } => resign::run(app, yes),
         Command::Watch { account: Which { account }, from } => {
-            let watched = world::World::from_env(cli.data_dir, cli.keys).and_then(|w| {
+            let watched = world().and_then(|w| {
                 watch::run(&w, &watch::Asked { account, from }, &mut std::io::stdout())
             });
             return match watched {
@@ -211,8 +200,7 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             };
         }
         Command::Voice { id, account: Which { account }, chat, out, raw } => {
-            world::World::from_env(cli.data_dir, cli.keys)
-                .and_then(|w| voice::run(&w, &voice::Asked { id, account, chat, out, raw }))
+            world().and_then(|w| voice::run(&w, &voice::Asked { id, account, chat, out, raw }))
         }
     };
     answer(result, 1)
