@@ -530,13 +530,12 @@ says = "**A failure is every command's**: one line `{\"error\": \"…\"}` naming
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:8"
 check = ["test"]
 
+# test: crates/cli/tests/help.rs: watch_help_says_it_answers_lines_and_the_opening_says_it_is_the_one_exception
 [[promise]]
 name = "watch-help-says-it-answers-lines"
 says = "`wxread watch --help` says so in its **What it answers**, and the manual's opening says it of every command but this one (0018)."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test"]
 
 [[promise]]
 name = "watch-from-answers-every-message-since-first"
