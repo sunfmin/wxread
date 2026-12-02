@@ -6,8 +6,8 @@
       "tests": 467,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8126,
-      "uncovered_lines": 1153
+      "covered_lines": 8129,
+      "uncovered_lines": 1150
     }
   },
   "loosened": [],
@@ -100,12 +100,21 @@
       "function": "Session::start",
       "hash": "7a02a0cdfb472a53",
       "reason": "Session::start/go/drop, watch, confirm and wait_for_idle drive the running WeChat's window (window::Window, front app), read the HID idle time, and poll the account's databases every POLL_MILLIS after OK is really clicked, up to LEFT_WAIT_SECONDS: a fast test has no WeChat window and no real leave, so it could only run these lines, not assert what they decide; what is decided from them (Path's moves, left, left_by_notice, not_confirmed) is wxread_leave's, tested there, and Spent's counting is tested in leave::tests"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 80,
+      "end": 228,
+      "function": "run",
+      "hash": "4bb1e46d9ca6e437",
+      "reason": "run writes the Frida hook and driver to a temp dir, spawns uv (which fetches a pinned Frida) against the running WeChat's pid as root, and streams keys off the child's stdout with a real 10s idle stop and a kill after a 3s grace: a fast test has no WeChat, no root and may not spawn a process, so it could only run these lines, not assert what they decide; what is decided from the driver's output (key_of, attach_error, failure_cause) is tested in capture::tests, and each key's proof is wxread_crack::verify's, tested there"
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 1153,
-      "test_seconds": 27.988
+      "uncovered_lines": 1150,
+      "test_seconds": 28.366
     }
   }
 }
