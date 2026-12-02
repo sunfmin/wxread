@@ -326,6 +326,26 @@ fn watch_answers_exactly_the_lines_its_help_names() {
     }
 }
 
+#[test]
+fn watch_help_says_it_answers_lines_and_the_opening_says_it_is_the_one_exception() {
+    let help = help_of("watch");
+    let answers = part(&help, "What it answers");
+    let first = answers.iter().find(|l| !l.trim().is_empty()).unwrap();
+    assert!(first.starts_with("One JSON object a line on stdout"), "watch --help: {first}");
+    // The manual's opening: one object for every command, watch one a line.
+    let long = asked(&["--help"]);
+    let opening = long.lines().find(|l| !l.trim().is_empty() && !l.starts_with('#')).unwrap();
+    assert!(
+        opening.contains("each command prints one JSON object (`wxread watch` one a line)"),
+        "the manual's opening: {opening}"
+    );
+    let commands = part(&long, "What a command answers");
+    assert!(
+        commands.iter().any(|l| l.starts_with("One JSON object on stdout; `wxread watch`")),
+        "What a command answers names watch as the exception"
+    );
+}
+
 /// Every key of each object in `value`, and of the objects and lists of
 /// objects inside it, after the first level.
 fn fields(value: &Value) -> BTreeSet<String> {
