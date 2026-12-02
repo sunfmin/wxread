@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14232,
-      "test_lines": 10796,
-      "tests": 467,
+      "test_lines": 10786,
+      "tests": 465,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8126,
-      "uncovered_lines": 1153
+      "covered_lines": 8129,
+      "uncovered_lines": 1150
     }
   },
   "loosened": [],
@@ -53,6 +53,12 @@
       "test": "wxread::cli::messages::a_page_with_no_voice_message_reads_no_media_database",
       "hash": "087ecd22c9c05418",
       "reason": "vs people::a_message_names_its_chat_and_sender_as_wechat_contacts_does: another file's account (Auntie's contact), and this test withholds the media key and adds a voice; folding either changes what the other checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::messages::from_and_to_bound_the_times_read",
+      "hash": "55634e4221091aab",
+      "reason": "Its other_test (a_page_with_no_voice_message_reads_no_media_database) checks a different behaviour on a different setup: an account rewritten with a voice and keys that withhold the media database, where from_and_to needs every key over the plain account; folding one into the other changes the account or keys the other reads, and a merged test would hide whether time bounds or lazy media reading failed."
     }
   ],
   "kept_files": [
@@ -104,8 +110,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 1153,
-      "test_seconds": 27.988
+      "uncovered_lines": 1150,
+      "test_seconds": 26.234
     }
   }
 }

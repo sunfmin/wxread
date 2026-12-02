@@ -35,7 +35,8 @@ says = "A command reads one of an account's databases by reading the file and th
 source = "docs/adr/0003-databases-are-read-in-memory.md:3"
 check = ["test"]
 
-# test: crates/cli/tests/chats.rs, messages.rs, search.rs…: no_decrypted_byte_is_written
+# test: crates/cli/tests/chats.rs, search.rs…: no_decrypted_byte_is_written
+# test: crates/cli/tests/messages.rs: each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written
 # test: crates/cli/tests/doctor.rs: it_writes_nothing
 [[promise]]
 name = "nothing-kept-between-runs"
@@ -50,7 +51,7 @@ says = "A key that no longer opens its database is refused before anything is re
 source = "docs/adr/0003-databases-are-read-in-memory.md:10"
 check = ["test"]
 
-# test: crates/cli/tests/messages.rs: each_kind_is_read_as_its_kind_with_its_fields
+# test: crates/cli/tests/messages.rs: each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written
 # test: crates/messages/src/tests.rs: a_message_carries_its_id_time_sender_kind_content_and_type
 [[promise]]
 name = "a-message-is-its-kind-with-its-content"

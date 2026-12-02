@@ -313,12 +313,21 @@ fn ids(json: &Value) -> Vec<String> {
         .collect()
 }
 
+/// Each kind is read as its kind with its fields, and no decrypted byte is
+/// written: not in the account's directory, not in the temp directory.
 #[test]
-fn each_kind_is_read_as_its_kind_with_its_fields() {
+fn each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written() {
     let world = World::new();
     let account = account(&world);
-    let json =
-        world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    let keys = account.all_keys();
+    let tmp = world.root.join("tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let before = snapshot(&account.dir());
+    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
+    let json = world.run(&["messages", "--chat", GROUP], &env).ok();
+    world.run(&["messages", "--chat", "wxid_amy", "--limit", "1"], &env).ok();
+    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
+    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
     assert_eq!(
         (&json["account"], &json["chat"], &json["next"]),
         (&json!("wxid_me_1a2b"), &json!({ "id": GROUP, "display_name": "Hiking" }), &Value::Null)
@@ -386,8 +395,12 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
     forward.reverse();
     assert_eq!(ids(&oldest), forward, "--oldest-first");
     assert_eq!(oldest["messages"][0]["content"], "earlier", "--oldest-first");
-    for (order, expected, prefix) in
+    // Each order's first cursor of --limit 1, to give with the other order.
+    let mut first_cursor = [None, None];
+    for (o, (order, expected, prefix)) in
         [(None, ids(&whole), ""), (Some("--oldest-first"), forward, "oldest.")]
+            .into_iter()
+            .enumerate()
     {
         for limit in ["1", "2", "3"] {
             let first: Vec<&str> =
@@ -403,6 +416,9 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
                 match json["next"].as_str() {
                     Some(next) => {
                         assert!(next.starts_with(prefix), "{order:?} {next}");
+                        if limit == "1" && first_cursor[o].is_none() {
+                            first_cursor[o] = Some(next.to_string());
+                        }
                         cursor = next.to_string();
                         args =
                             [first.as_slice(), &["--limit", limit, "--cursor", &cursor]].concat();
@@ -413,27 +429,18 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
             assert_eq!(paged, expected, "{order:?} --limit {limit}");
         }
     }
-}
-
-#[test]
-fn a_cursor_of_one_order_given_with_the_other_is_refused_with_its_fix() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let env = [("WXREAD_KEYS", keys.as_str())];
-    let page = |extra: &[&str]| {
-        let mut args = vec!["messages", "--chat", "wxid_amy", "--limit", "1"];
-        args.extend_from_slice(extra);
-        world.run(&args, &env)
+    // A cursor of one order given with the other is refused with its fix.
+    let [Some(back), Some(forward)] = first_cursor else { panic!("{first_cursor:?}") };
+    let refused = |extra: &[&str]| {
+        let args = [&["messages", "--chat", "wxid_amy", "--limit", "1"], extra].concat();
+        world.run(&args, &env).error()
     };
-    let back = page(&[]).ok()["next"].as_str().unwrap().to_string();
-    let forward = page(&["--oldest-first"]).ok()["next"].as_str().unwrap().to_string();
-    let error = page(&["--oldest-first", "--cursor", &back]).error();
+    let error = refused(&["--oldest-first", "--cursor", &back]);
     assert!(
         error.contains("a newest-first read") && error.contains("leave --oldest-first out"),
         "{error}"
     );
-    let error = page(&["--cursor", &forward]).error();
+    let error = refused(&["--cursor", &forward]);
     assert!(
         error.contains("an --oldest-first read") && error.contains("pass --oldest-first"),
         "{error}"
@@ -485,21 +492,6 @@ fn from_and_to_bound_the_times_read() {
     ]);
     assert_eq!(later.len(), 6);
     assert!(!later.iter().any(|i| i == "99"), "{later:?}");
-}
-
-#[test]
-fn no_decrypted_byte_is_written() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let tmp = world.root.join("tmp");
-    std::fs::create_dir(&tmp).unwrap();
-    let before = snapshot(&account.dir());
-    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    world.run(&["messages", "--chat", GROUP], &env).ok();
-    world.run(&["messages", "--chat", "wxid_amy", "--limit", "1"], &env).ok();
-    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
-    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
 
 #[test]
