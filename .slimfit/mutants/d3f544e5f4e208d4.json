@@ -1,0 +1,41 @@
+{
+  "tree": "3e89217c0fb72fa60e5374e669c2431d96738b22+771cdf075c156c2d",
+  "picker": "codex:01a235b6-577a-70b3-a351-56dbb96f4ab9:default",
+  "author": "claude-code:dc60f2b7-c46f-5d05-b847-6bec091ddf23:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/messages/src/paging.rs:100:54: replace match guard !db.is_empty() with true in Cursor::parse",
+        "why": "The merged test swaps valid cursors between sort orders, so it could miss acceptance of a cursor with an empty database component.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/world.rs:122:21: replace match guard !meta.is_dir() with false in listing",
+        "why": "The refactored command dispatch uses a shared world constructor, and the merged tests use valid account trees, leaving the error for a data path that points to a regular file unexercised there.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:224:18: replace < with == in lay",
+        "why": "The merged filesystem assertions could pass without exercising a committed WAL frame that extends the in-memory database.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/kinds.rs:531:21: replace && with || in group_notice",
+        "why": "A well-formed notice can satisfy both conditions and leave the parser's behavior when only one condition holds unchecked.",
+        "outcome": "unviable",
+        "first_outcome": "unviable"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/messages.rs:317: each_kind_is_read_as_its_kind_with_its_fields",
+      "crates/cli/tests/messages.rs:419: a_cursor_of_one_order_given_with_the_other_is_refused_with_its_fix",
+      "crates/cli/tests/messages.rs:491: no_decrypted_byte_is_written"
+    ]
+  },
+  "added_lines": 23
+}

@@ -217,6 +217,18 @@ fn the_data_directory_is_the_flag_else_the_variable_else_under_home() {
 }
 
 #[test]
+fn a_data_directory_that_is_a_file_is_named_as_not_a_directory() {
+    let world = World::new();
+    let file = world.file("a-file", "");
+    let path = file.to_str().unwrap();
+    let json = world.run(&["doctor", "--data-dir", path], &[]).ok();
+    assert!(
+        problems(&json).contains(&format!("WeChat's data directory {path} is not a directory")),
+        "{json}"
+    );
+}
+
+#[test]
 fn a_directory_it_may_not_read_is_a_finding_with_the_permission_to_grant() {
     let world = World::new();
     let storage = world.account(&world.data_dir(), "wxid_a_1", &DATABASES);
