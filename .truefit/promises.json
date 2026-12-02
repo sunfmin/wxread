@@ -196,6 +196,11 @@
     "sentence": "wxread reads WeChat for Mac 4.x's own databases and files, which exist only on a Mac where WeChat is logged in, so it is built and released for macOS alone (arm64 and x86_64, through Homebrew): the one departure from the five platforms (macOS, Linux and Windows) every other agent CLI here is released for.",
     "source": "docs/adr/0001-macos-only-and-apache-2.md:3"
   },
+  "4f554c5c5644": {
+    "mark": "promise",
+    "sentence": "A command reads one of an account's databases by decrypting it and the `-wal` beside it into memory and opening the result read-only from memory with `sqlite3_deserialize`, its sorting kept in memory too, rather than decrypting to a file.",
+    "source": "docs/adr/0003-databases-are-read-in-memory.md:3"
+  },
   "564af1872649": {
     "mark": "promise",
     "sentence": "A Moment whose XML does not read is listed with its id, author and content, never dropped, as a message is (0004).",
@@ -516,6 +521,12 @@
     "source": "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:3",
     "why": "what WeChat caches, not something wxread does"
   },
+  "c2fca297c4ac": {
+    "mark": "not",
+    "sentence": "The page format is as wechat-cli and wechat-decrypt found it, and as bizkernel's wechat-intake reads it; it lives in the pure crate `wxread-sqlcipher`, which is checked by Flux like every pure crate (0002).",
+    "source": "docs/adr/0003-databases-are-read-in-memory.md:5",
+    "why": "where the page format comes from and which crate holds it; reading it is databases-read-in-memory-wal-included, Flux is pure-crates-checked-by-flux"
+  },
   "c3a1882bfeed": {
     "mark": "promise",
     "sentence": "A favorite's source is read from its `<source>`: in a group `fromusr` is the group and `realchatname` the member who said it; in a direct chat `fromusr` said it, to `tousr`. The row's own columns of the same are read only when the content does not.",
@@ -548,6 +559,12 @@
     "mark": "promise",
     "sentence": "A key that no longer opens its database is refused before anything is read, naming the database and the fix (`sudo wxread keys`, then supply them again), never read as garbage.",
     "source": "docs/adr/0003-databases-are-read-in-memory.md:10"
+  },
+  "ced530ea3fdb": {
+    "mark": "not",
+    "sentence": "The WAL's committed frames are laid over the pages rather than left out because WeChat checkpoints rarely, so what was said last is often only there.",
+    "source": "docs/adr/0003-databases-are-read-in-memory.md:3",
+    "why": "why the WAL's frames are laid over; the rule is databases-read-in-memory-wal-included"
   },
   "cf12d38e6b69": {
     "mark": "promise",

@@ -31,7 +31,7 @@ check = ["test"]
 # test: crates/cli/tests/chats.rs: it_lists_every_chat_newest_first_the_wals_included
 [[promise]]
 name = "databases-read-in-memory-wal-included"
-says = "A command reads one of an account's databases by reading the file and the `-wal` beside it, checking the key against the first page's HMAC (and the salt the keys say, when they say one) before any byte is decrypted, decrypting every page into memory, laying over them the frames SQLite itself would read from the WAL (those of its current generation whose checksums hold, through the last frame that ends a commit), and opening the result read-only from memory with `sqlite3_deserialize`, its sorting kept in memory too."
+says = "A command reads one of an account's databases by decrypting it and the `-wal` beside it into memory and opening the result read-only from memory with `sqlite3_deserialize`, its sorting kept in memory too, rather than decrypting to a file."
 source = "docs/adr/0003-databases-are-read-in-memory.md:3"
 check = ["test"]
 
