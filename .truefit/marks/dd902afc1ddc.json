@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`keys` requires root and uv, and refuses without either; `doctor` and every reader run unprivileged with the stored keys, and `doctor` reports whether uv is present.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:32"
+}

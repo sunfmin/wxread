@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`wxread file get <id> --out <path>` and `wxread avatar <id> --out <path>` are the only commands that write, and they write one file: the one `--out` names.",
+  "source": "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md:3"
+}

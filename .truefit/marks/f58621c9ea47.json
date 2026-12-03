@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**It acts only with `--yes`.** Without it, the command answers the group it would leave (its id, display name and members, as `wxread group` answers them) and the steps it would take, and touches nothing.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:7"
+}

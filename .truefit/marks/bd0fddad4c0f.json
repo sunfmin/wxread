@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A reader that wants the account's new messages as they come (an assistant drafting replies beside a person who answers in WeChat) had only `wxread messages --chat <id> --from <t>`, per chat, run again and again; each run decrypts the whole message database again (0003), megabytes to a few hundred.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:3",
+  "why": "the reader's want, the context of the decision"
+}

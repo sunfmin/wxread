@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The message recalled is named by its id only when the notice holds it (`<newmsgid>`), since WeChat rewrote its row into the recall.",
+  "source": "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:12"
+}

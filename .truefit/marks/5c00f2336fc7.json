@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The keys must open `message/message_fts.db` when the account has one, as every database a command reads.",
+  "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:10",
+  "why": "what the keys a person supplies must hold; refusing a stale or missing key is a-stale-key-is-refused-naming-its-fix"
+}

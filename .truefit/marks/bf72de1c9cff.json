@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`id` is the contact's id, null when WeChat names someone only by a name (a forward's sender, a quote without its sender's id). `display_name` is the contact's as `wxread contacts` answers it: the account's remark, else (in a group's messages) the name the member set in it, else their own name, else the name the message, post or favorite itself gives; a group with no name of its own by its members' names; `\"\"` for none, never null.",
+  "source": "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
+}

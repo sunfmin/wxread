@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The account's owner wants to leave every group that is only ads, which can be dozens.",
+  "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:3",
+  "why": "the owner's want, the context of the decision"
+}

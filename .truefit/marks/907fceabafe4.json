@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every chat answers `read_with`, the command that reads what it holds: `wxread messages --chat <id>` for a direct chat or a group; for a folder, `wxread chats` (each folded group is a chat of its own in the list) or `wxread articles` (official accounts' posts). Asking `wxread messages`, `voice` or `search` for a folder's messages is refused naming that command.",
+  "source": "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:5"
+}

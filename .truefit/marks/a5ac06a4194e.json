@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**What belongs to no command is a topic**, `wxread help <topic>`: how every person an answer names is `{id, display_name}` (`names`).",
+  "source": "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:11"
+}

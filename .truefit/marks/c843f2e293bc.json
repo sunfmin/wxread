@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Two decisions are pure crates, checked by Flux like every one (0002), the effect crate only feeding them bytes and rows:",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:33",
+  "why": "which crates hold the decisions, not a promise to a reader"
+}

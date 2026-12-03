@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**A failure is every command's**: one line `{\"error\": \"…\"}` naming its fix, then exit 1.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:8"
+}

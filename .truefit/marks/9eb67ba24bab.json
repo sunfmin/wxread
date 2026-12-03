@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:27"
+}

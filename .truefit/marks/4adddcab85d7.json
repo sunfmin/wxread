@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "WeChat downloads a favorite's file only when it is opened in its Favorites, so most are missing; the fix says to open that favorite.",
+  "source": "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:13"
+}

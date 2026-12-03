@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "macOS's text recognition reads names wrong in ever new ways (full-width parentheses read as ASCII and a long name cut short in the search's list, #71; `—` read as `一` and a text cursor `|` read after the name, #76), and each misreading was found only by a leave stopping on it.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:3",
+  "why": "the context of the decision"
+}

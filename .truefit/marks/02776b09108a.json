@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "A search costs a read of the index's entries (text only) and of the rows it found, plus the unindexed rows: about a second on an account of 60,000 indexed messages.",
+  "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:9",
+  "why": "a measurement on one account, not a bound wxread holds"
+}

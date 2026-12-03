@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "So the same command, run again once the cause is fixed, leaves only the groups still to leave: what is left is read from the databases again, not remembered, as every run reads the world again.",
+  "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:9"
+}

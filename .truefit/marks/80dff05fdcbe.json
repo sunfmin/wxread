@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Only the owner picks which to leave, and only --yes leaves them.",
+  "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:10"
+}

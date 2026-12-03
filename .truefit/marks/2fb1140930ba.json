@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It wakes when nothing changed and answers late by the interval; FSEvents is macOS's, and wxread is macOS only (0001).",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:43",
+  "why": "the option not taken, and why"
+}

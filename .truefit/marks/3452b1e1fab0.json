@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The account has left when its id is no longer among the group's members, which on WeChat 4.1.15 the databases show within seconds; the notice WeChat writes into the chat comes with it.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:9"
+}

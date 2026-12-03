@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "WeChat may hold the key of `favorite/favorite.db` only once its Favorites has been opened, so keys without it are an error saying to open Favorites and read the keys again.",
+  "source": "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:15"
+}

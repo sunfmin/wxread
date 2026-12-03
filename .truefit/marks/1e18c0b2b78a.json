@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Right in `<command> --help` or in the manual, never both.",
+  "source": "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:17",
+  "why": "where help text is written; the manual's wholeness is help.rs: the_manual_is_whole"
+}

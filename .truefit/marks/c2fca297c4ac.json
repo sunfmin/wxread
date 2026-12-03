@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The page format is as wechat-cli and wechat-decrypt found it, and as bizkernel's wechat-intake reads it; it lives in the pure crate `wxread-sqlcipher`, which is checked by Flux like every pure crate (0002).",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:5",
+  "why": "where the page format comes from and which crate holds it; reading it is databases-read-in-memory-wal-included, Flux is pure-crates-checked-by-flux"
+}

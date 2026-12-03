@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every run decrypts again what it reads: a command costs a read of the databases it names, and nothing is cached between runs.",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:9"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`wxread chats` answers of each group who sent the most of its newest messages, how many, and whether the account ever spoke in it: enough for an agent to suggest groups that are only ads.",
+  "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:10"
+}
