@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every wait looks at what it waits for (the window, the databases) again until it comes, for a few seconds at most; none sleeps a fixed time.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:25"
+}

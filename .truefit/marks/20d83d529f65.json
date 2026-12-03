@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A file WeChat does not hold (it holds only a thumbnail, never downloaded the file, or cleared it) is an answer, exit 0: `{\"missing\": true, \"thumbnail\", \"fix\"}`, the fix what makes WeChat fetch it (open the message in WeChat). When WeChat holds the thumbnail, it is written at `--out` in the file's place and answered under `thumbnail`: the most WeChat holds is the most an agent can see, and `missing` says it is not the file.",
+  "source": "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md:7"
+}

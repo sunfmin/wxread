@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "0015 had a leave check the chat it opened by its name: the search box had to hold the display name, the title had to read it with the member count, the chat info's Group Name the group's own name, each exactly once made comparable.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:3",
+  "why": "the design this ADR replaced"
+}

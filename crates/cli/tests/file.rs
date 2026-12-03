@@ -176,11 +176,29 @@ fn out(world: &World, name: &str) -> PathBuf {
     world.root.join(name)
 }
 
+/// Every `file get` of the account, its setup paid once: each media kind
+/// written byte for byte, what WeChat does not hold answered missing, the
+/// same file written again left as it is, what cannot be written refused,
+/// and through all of them nothing decrypted left anywhere but `--out`.
 #[test]
-fn each_media_kind_is_written_byte_for_byte_as_the_file_it_is() {
+fn each_file_is_written_at_out_answered_missing_or_refused_and_left_nowhere_else() {
     let world = World::new();
     let account = account(&world);
-    let run = Run::new(&world, &account);
+    let tmp = world.root.join("tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let outs = world.root.join("outs");
+    std::fs::create_dir(&outs).unwrap();
+    let at = |name: &str| outs.join(name);
+    let before = snapshot(&world.home);
+    let keys = account.all_keys();
+    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
+    let get = |id: &str, path: &Path, extra: &[&str]| {
+        let mut args = vec!["file", "get", id, "--out", path.to_str().unwrap()];
+        args.extend_from_slice(extra);
+        world.run(&args, &env)
+    };
+
+    // Each media kind, written byte for byte as the file it is.
     for (id, thumbnail, bytes, content_type) in [
         ("9101", false, jpeg(1, 3000), "image/jpeg"),
         ("9101", true, png(1), "image/png"),
@@ -192,58 +210,61 @@ fn each_media_kind_is_written_byte_for_byte_as_the_file_it_is() {
         ("9108", false, STICKER.to_vec(), "image/gif"),
         ("9111", false, SILK.to_vec(), "audio/silk"),
     ] {
-        let path = out(&world, &format!("{id}-{thumbnail}"));
+        let path = at(&format!("{id}-{thumbnail}"));
         let extra: &[&str] = if thumbnail { &["--thumbnail"] } else { &[] };
-        let json = run.get(id, &path, extra).ok();
+        let json = get(id, &path, extra).ok();
         assert_eq!(json, written(&path, &bytes, content_type), "{id} {thumbnail}");
         assert_eq!(std::fs::read(&path).unwrap(), bytes, "{id} {thumbnail}");
     }
-}
 
-#[test]
-fn a_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_how_to_fetch_it() {
-    let world = World::new();
-    let account = account(&world);
-    let run = Run::new(&world, &account);
-    let path = out(&world, "img4.jpg");
-    let json = run.get("9104", &path, &[]).ok();
+    // A file WeChat does not hold: missing, with its thumbnail and how to fetch it.
+    let path = at("img4.jpg");
+    let json = get("9104", &path, &[]).ok();
     assert_eq!(json["missing"], true);
     assert_eq!(json["thumbnail"], written(&path, &png(4), "image/png"));
     let fix = json["fix"].as_str().unwrap();
     assert!(fix.contains("open message 9104 in WeChat") && fix.contains(GROUP), "{fix}");
     assert_eq!(std::fs::read(&path).unwrap(), png(4));
     for (id, extra) in [("9105", &[][..]), ("9105", &["--thumbnail"][..]), ("9112", &[][..])] {
-        let path = out(&world, &format!("{id}-{}", extra.len()));
-        let json = run.get(id, &path, extra).ok();
+        let path = at(&format!("{id}-{}", extra.len()));
+        let json = get(id, &path, extra).ok();
         assert_eq!((&json["missing"], &json["thumbnail"]), (&json!(true), &Value::Null), "{id}");
         assert!(json["fix"].as_str().unwrap().contains("in WeChat"), "{json}");
         assert!(!path.exists(), "nothing is written for {id}");
     }
-    let json = run.get("9109", &out(&world, "gone"), &[]).ok();
+    let json = get("9109", &at("gone"), &[]).ok();
     assert_eq!((&json["missing"], &json["thumbnail"]), (&json!(true), &Value::Null));
     assert!(json["fix"].as_str().unwrap().contains("no longer serves"), "{json}");
-}
 
-#[test]
-fn no_decrypted_image_is_left_anywhere_but_out() {
-    let world = World::new();
-    let account = account(&world);
-    let run = Run::new(&world, &account);
-    let tmp = world.root.join("tmp");
-    std::fs::create_dir(&tmp).unwrap();
-    let outs = world.root.join("outs");
-    std::fs::create_dir(&outs).unwrap();
-    let before = snapshot(&world.home);
-    let keys = account.all_keys();
-    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    for (id, extra) in
-        [("9101", &[][..]), ("9101", &["--thumbnail"][..]), ("9104", &[]), ("9108", &[])]
-    {
-        let path = outs.join(format!("{id}-{}", extra.len()));
-        let mut args = vec!["file", "get", id, "--out", path.to_str().unwrap()];
-        args.extend_from_slice(extra);
-        run.world.run(&args, &env).ok();
-    }
+    // The same file written again leaves the same bytes.
+    let path = at("again.jpg");
+    let first = get("9101", &path, &[]).ok();
+    let when = std::fs::metadata(&path).unwrap().modified().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    assert_eq!(get("9101", &path, &[]).ok(), first);
+    assert_eq!(std::fs::metadata(&path).unwrap().modified().unwrap(), when, "left as it was");
+    std::fs::write(&path, b"stale").unwrap();
+    assert_eq!(get("9101", &path, &[]).ok(), first);
+    assert_eq!(std::fs::read(&path).unwrap(), jpeg(1, 3000));
+
+    // What cannot be written is refused with its fix.
+    let x = at("x");
+    let refused = |id: &str, extra: &[&str]| get(id, &x, extra).error();
+    assert!(refused("9113", &[]).contains("is a text, which carries no file"));
+    assert!(refused("9107", &["--thumbnail"]).contains("leave --thumbnail out"));
+    assert!(refused("9999", &[]).contains("has no message 9999"));
+    assert!(refused("abc", &[]).contains("abc is not a message's id"));
+    let bad = refused("9110", &[]);
+    assert!(bad.contains("is not sticker 9110") && bad.contains("Run this again later"), "{bad}");
+    assert!(!x.exists(), "nothing was written");
+    let error = get("9101", &outs, &[]).error();
+    assert!(error.contains("is a directory"), "{error}");
+    let error = get("9101", &at("nowhere/x.jpg"), &[]).error();
+    assert!(error.contains("create the directory it is in"), "{error}");
+    let error = world.run(&["file", "get", "9101"], &env).error();
+    assert!(error.contains("pass --out <path>"), "{error}");
+
+    // No decrypted image is left anywhere but out.
     assert_eq!(snapshot(&world.home), before, "WeChat's files are as they were");
     assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
     let mut written: Vec<String> = std::fs::read_dir(&outs)
@@ -251,46 +272,22 @@ fn no_decrypted_image_is_left_anywhere_but_out() {
         .map(|e| e.unwrap().file_name().into_string().unwrap())
         .collect();
     written.sort();
-    assert_eq!(written, ["9101-0", "9101-1", "9104-0", "9108-0"]);
-}
-
-#[test]
-fn writing_the_same_file_again_leaves_the_same_bytes() {
-    let world = World::new();
-    let account = account(&world);
-    let run = Run::new(&world, &account);
-    let path = out(&world, "again.jpg");
-    let first = run.get("9101", &path, &[]).ok();
-    let when = std::fs::metadata(&path).unwrap().modified().unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(20));
-    assert_eq!(run.get("9101", &path, &[]).ok(), first);
-    assert_eq!(std::fs::metadata(&path).unwrap().modified().unwrap(), when, "left as it was");
-    std::fs::write(&path, b"stale").unwrap();
-    assert_eq!(run.get("9101", &path, &[]).ok(), first);
-    assert_eq!(std::fs::read(&path).unwrap(), jpeg(1, 3000));
-}
-
-#[test]
-fn what_cannot_be_written_is_refused_with_its_fix() {
-    let world = World::new();
-    let account = account(&world);
-    let run = Run::new(&world, &account);
-    let at = out(&world, "x");
-    let refused = |id: &str, extra: &[&str]| run.get(id, &at, extra).error();
-    assert!(refused("9113", &[]).contains("is a text, which carries no file"));
-    assert!(refused("9107", &["--thumbnail"]).contains("leave --thumbnail out"));
-    assert!(refused("9999", &[]).contains("has no message 9999"));
-    assert!(refused("abc", &[]).contains("abc is not a message's id"));
-    let bad = refused("9110", &[]);
-    assert!(bad.contains("is not sticker 9110") && bad.contains("Run this again later"), "{bad}");
-    assert!(!at.exists(), "nothing was written");
-    let error = run.get("9101", &world.root, &[]).error();
-    assert!(error.contains("is a directory"), "{error}");
-    let error = run.get("9101", &world.root.join("nowhere/x.jpg"), &[]).error();
-    assert!(error.contains("create the directory it is in"), "{error}");
-    let error =
-        world.run(&["file", "get", "9101"], &[("WXREAD_KEYS", &account.all_keys())]).error();
-    assert!(error.contains("pass --out <path>"), "{error}");
+    assert_eq!(
+        written,
+        [
+            "9101-false",
+            "9101-true",
+            "9102-false",
+            "9103-false",
+            "9106-false",
+            "9106-true",
+            "9107-false",
+            "9108-false",
+            "9111-false",
+            "again.jpg",
+            "img4.jpg",
+        ]
+    );
 }
 
 #[test]
@@ -307,32 +304,6 @@ fn an_image_no_kvcomm_key_opens_says_to_log_in_to_wechat_here() {
     );
     // The older formats need no key.
     run.get("9102", &out(&world, "y"), &[]).ok();
-}
-
-#[test]
-fn messages_says_whether_each_media_file_and_thumbnail_is_held() {
-    let world = World::new();
-    let account = account(&world);
-    let json =
-        world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &account.all_keys())]).ok();
-    let by_id = |id: &str| {
-        let m = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == id).unwrap();
-        let kind = m["kind"].as_str().unwrap();
-        (m[kind]["file_present"].clone(), m[kind]["thumbnail_present"].clone())
-    };
-    for (id, file, thumbnail) in [
-        ("9101", json!(true), json!(true)),
-        ("9104", json!(false), json!(true)),
-        ("9105", json!(false), json!(false)),
-        ("9106", json!(true), json!(true)),
-        ("9107", json!(true), Value::Null),
-        ("9108", json!(true), Value::Null),
-        ("9111", json!(true), Value::Null),
-        ("9112", json!(false), Value::Null),
-        ("9113", Value::Null, Value::Null),
-    ] {
-        assert_eq!(by_id(id), (file, thumbnail), "{id}");
-    }
 }
 
 #[test]
@@ -389,12 +360,32 @@ fn with_notes(world: &World) -> Account {
     account
 }
 
+/// One `messages` of the group, its setup paid once: whether WeChat holds
+/// each media message's file and thumbnail, and each note's items.
 #[test]
-fn a_notes_items_are_answered_with_their_files_ids_and_whether_wechat_holds_them() {
+fn messages_says_whether_each_media_file_thumbnail_and_notes_item_is_held() {
     let world = World::new();
     let account = with_notes(&world);
     let json =
         world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    let by_id = |id: &str| {
+        let m = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == id).unwrap();
+        let kind = m["kind"].as_str().unwrap();
+        (m[kind]["file_present"].clone(), m[kind]["thumbnail_present"].clone())
+    };
+    for (id, file, thumbnail) in [
+        ("9101", json!(true), json!(true)),
+        ("9104", json!(false), json!(true)),
+        ("9105", json!(false), json!(false)),
+        ("9106", json!(true), json!(true)),
+        ("9107", json!(true), Value::Null),
+        ("9108", json!(true), Value::Null),
+        ("9111", json!(true), Value::Null),
+        ("9112", json!(false), Value::Null),
+        ("9113", Value::Null, Value::Null),
+    ] {
+        assert_eq!(by_id(id), (file, thumbnail), "{id}");
+    }
     let note = |id: &str| {
         let m = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == id).unwrap();
         assert_eq!(m["kind"], "note", "{m}");

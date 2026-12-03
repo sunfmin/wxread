@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every person, group, official account and chat an answer names is now `{id, display_name}`, the same shape in every command, and `wxread --help` says the rule once.",
+  "source": "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
+}

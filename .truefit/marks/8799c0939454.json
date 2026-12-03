@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A command reads one of an account's databases by reading the file and the `-wal` beside it, checking the key against the first page's HMAC (and the salt the keys say, when they say one) before any byte is decrypted, decrypting every page into memory, laying over them the frames SQLite itself would read from the WAL (those of its current generation whose checksums hold, through the last frame that ends a commit), and opening the result read-only from memory with `sqlite3_deserialize`, its sorting kept in memory too.",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:3"
+}

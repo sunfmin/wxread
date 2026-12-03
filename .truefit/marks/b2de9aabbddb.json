@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "**Polling alone**: it answers late by the interval; FSEvents, on an idle Mac, at once (macOS only, 0001).",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:43",
+  "why": "a rejected option under Considered, not a promise wxread makes"
+}

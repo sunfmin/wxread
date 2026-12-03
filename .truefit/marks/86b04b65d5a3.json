@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Leaving a group is the first thing wxread does that changes the account: `wxread resign` changes WeChat's app (0006), and every other command only reads (0003, 0005). A group left cannot be rejoined by the account alone; someone in it has to invite it back.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:3",
+  "why": "the context of the decision; what changes anything is two-commands-change-anything-each-only-when-told"
+}

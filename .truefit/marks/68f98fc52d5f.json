@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "wxread's rule is to answer, never ask, never help itself, and to keep few dependencies, reaching other systems through their own command line (docs/adr/0002, the agent-CLI rules). `keys` is the one command that departs from this, and the domain forces it: the key cannot be obtained any other way on 4.1.x, only root may attach to WeChat, and the attach is Frida's job, not something to reimplement.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:26",
+  "why": "why keys departs from the rule; what keys refuses is keys-refuses-without-root"
+}

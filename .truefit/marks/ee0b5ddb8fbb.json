@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Since 4.0 it draws its window itself (Qt), and on 4.1.15 Accessibility reaches only its menus and three window buttons; asking for more (`AXManualAccessibility`, `AXEnhancedUserInterface`) is refused (-25205, -25208). So no control can be pressed by name.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:15",
+  "why": "a finding about WeChat's window"
+}

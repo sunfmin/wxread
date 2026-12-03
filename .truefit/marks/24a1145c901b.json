@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Those rows, and every chat of a database no range names, are read message by message, each searched by the same text taken from its kind (`wxread_search::searchable`). The two never overlap, so each message is found once.",
+  "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:5"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Nothing else is there: what was never shown on this Mac, and what WeChat has dropped, is not listed, and the help says so before anything else.",
+  "source": "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:3",
+  "why": "what WeChat caches, not something wxread does"
+}

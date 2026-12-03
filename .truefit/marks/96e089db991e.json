@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "wxread's help was text files: a guide (`help.txt`) for `--help`, a screen (`short.txt`) for `-h`, and one file a command (`help/<command>.txt`), each glued to its command by a hand-kept match, wrapped by hand at 72 columns, the numbers and lists they quoted copied from the code (#87). It is now one Markdown manual that [agent-help](https://github.com/sunfmin/agent-cli/tree/main/crates/agent-help) assembles, as every agent-cli tool's is.",
+  "source": "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:3",
+  "why": "how the help used to be"
+}

@@ -11,6 +11,12 @@ const WECHAT_NAMES: [&str; 2] = ["WeChat", "Weixin"];
 /// program file is named WeChat or Weixin.
 #[cfg(target_os = "macos")]
 pub fn find_wechat() -> Option<i32> {
+    find_process(&WECHAT_NAMES)
+}
+
+/// The pid of the first process whose program file is named one of `names`.
+#[cfg(target_os = "macos")]
+fn find_process(names: &[&str]) -> Option<i32> {
     let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
     if count <= 0 {
         return None;
@@ -22,13 +28,8 @@ pub fn find_wechat() -> Option<i32> {
         return None;
     }
     pids.truncate(got as usize);
-    pids.into_iter().find(|&pid| pid > 0 && program_name(pid).is_some_and(|n| is_wechat(&n)))
-}
-
-/// Whether a program file named `name` is WeChat's main process.
-#[cfg(target_os = "macos")]
-fn is_wechat(name: &str) -> bool {
-    WECHAT_NAMES.contains(&name)
+    pids.into_iter()
+        .find(|&pid| pid > 0 && program_name(pid).is_some_and(|n| names.contains(&n.as_str())))
 }
 
 /// The file name of process `pid`'s program, from its full path.
@@ -48,4 +49,28 @@ fn program_name(pid: i32) -> Option<String> {
 #[cfg(not(target_os = "macos"))]
 pub fn find_wechat() -> Option<i32> {
     None
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    /// The program file name of the process running this test.
+    fn own_name() -> String {
+        let exe = std::env::current_exe().unwrap();
+        exe.file_name().unwrap().to_string_lossy().into_owned()
+    }
+
+    #[test]
+    fn a_running_program_is_found_by_its_file_name() {
+        let name = own_name();
+        let pid = find_process(&["no-such-program", &name]).expect("this test's own process");
+        assert_eq!(program_name(pid).as_deref(), Some(name.as_str()));
+        assert_eq!(program_name(std::process::id() as i32), Some(name));
+    }
+
+    #[test]
+    fn no_process_is_found_by_a_name_none_runs_as() {
+        assert_eq!(find_process(&["wxread-no-such-program-4b1d"]), None);
+    }
 }

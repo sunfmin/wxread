@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A decoder that panics on bytes it was not written for is a voice that does not decode, answered as an error naming `--raw`, never a run that ends with no JSON.",
+  "source": "docs/adr/0007-voice-is-decoded-in-process.md:10"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A 接龙 (solitaire) is read from WeChat's own record of it, `<solitaire_info>`, never from the lines its text shows: that record says where in the text its title, its example and each entry lie, as UTF-16 ranges (`19-4`), and who added each and when, so an entry is told from the next however many lines it holds.",
+  "source": "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:13"
+}

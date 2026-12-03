@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "One function makes the shape (`wxread_answer::person`, beside what else every answer is written with, so `favorites` and `messages` share it though `messages` reads a note through `favorites`); a kind's fields carry each person with the name the message gives them, and naming them is one step (`Names::name`; a favorite's or a note's items, `wxread_favorites::name_senders`) applied wherever a kind holds a person.",
+  "source": "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:10",
+  "why": "how the code is laid out; the shape is every-person-is-id-and-display-name"
+}

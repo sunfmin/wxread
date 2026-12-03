@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The page format (AES-256-CBC, an IV and an HMAC-SHA512 in each page's last 80 bytes, the HMAC key PBKDF2-derived from the key and the salt XOR 0x3a) is as wechat-cli and wechat-decrypt found it, and as bizkernel's wechat-intake reads it; it lives in the pure crate `wxread-sqlcipher`, which is checked by Flux like every pure crate (0002).",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:5",
+  "why": "where the page format comes from; reading it is databases-read-in-memory-wal-included"
+}

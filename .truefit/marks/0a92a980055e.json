@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`file_present` and `thumbnail_present` are looked for only for the favorites on the page answered.",
+  "source": "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:12",
+  "why": "where the cost of a page goes, not what it answers"
+}

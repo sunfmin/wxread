@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The `--out` file is the one decrypted thing wxread writes, and only where it is told: the rule of 0003 holds for everything else.",
+  "source": "docs/adr/0007-voice-is-decoded-in-process.md:11"
+}

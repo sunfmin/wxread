@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The window is held for the whole run: the Mac is waited for to be left alone once (1 s, at most 30 s), and the front given back after the last group.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:24"
+}
