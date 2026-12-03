@@ -335,3 +335,28 @@ pub fn avatar(world: &World, account: Option<&str>, id: &str, out: &Path) -> any
     }
     Ok(missing(None, &wxread_media::avatar_fix(id)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Only a `Msg_` table named for 32 hex digits is a chat's: one of
+    /// another length, or of 32 letters not hex, is passed over.
+    #[test]
+    fn only_a_table_named_for_a_chats_hash_is_looked_in() {
+        let conn = Connection::open_in_memory().unwrap();
+        let chat = "a".repeat(32);
+        let mut sql = String::from("CREATE TABLE Name2Id (user_name TEXT);");
+        for (table, server_id) in [(chat.clone(), 1), ("abc".into(), 2), ("g".repeat(32), 3)] {
+            sql += &format!(
+                "CREATE TABLE Msg_{table} (local_id INTEGER, server_id INTEGER, local_type INTEGER, sort_seq INTEGER, create_time INTEGER, real_sender_id INTEGER, message_content BLOB, WCDB_CT_message_content INTEGER, packed_info_data BLOB);
+                 INSERT INTO Msg_{table} (local_id, server_id) VALUES (7, {server_id});"
+            );
+        }
+        conn.execute_batch(&sql).unwrap();
+        let found = in_db(&conn, "message_0.db", 1).unwrap().expect("the chat's message");
+        assert_eq!((found.chat_dir.as_str(), found.row.local_id), (chat.as_str(), 7));
+        assert!(in_db(&conn, "message_0.db", 2).unwrap().is_none(), "Msg_abc is no chat's");
+        assert!(in_db(&conn, "message_0.db", 3).unwrap().is_none(), "Msg_ggg… is no chat's");
+    }
+}
