@@ -1,0 +1,33 @@
+{
+  "tree": "ae111c84a35c5b891f96fd08c1fa332b8230c221+4781e867dc5ff225",
+  "picker": "codex:01a23d5a-e7c4-7e81-8bbb-32b50c4578d7:default",
+  "author": "claude-code:61f61ae2-19f4-5269-b004-d755373efb1a:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/memory.rs:14:5: replace find_wechat -> Option<i32> with None",
+        "why": "The new tests call find_process directly, so they can pass even if the public wrapper never finds WeChat or Weixin.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/file.rs:262:39: replace && with || in in_db",
+        "why": "The merged file test checks known and missing IDs, but may miss a table that satisfies only one of the lookup conditions.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/file.rs:180: each_media_kind_is_written_byte_for_byte_as_the_file_it_is",
+      "crates/cli/tests/file.rs:204: a_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_how_to_fetch_it",
+      "crates/cli/tests/file.rs:228: no_decrypted_image_is_left_anywhere_but_out",
+      "crates/cli/tests/file.rs:258: writing_the_same_file_again_leaves_the_same_bytes",
+      "crates/cli/tests/file.rs:274: what_cannot_be_written_is_refused_with_its_fix",
+      "crates/cli/tests/file.rs:313: messages_says_whether_each_media_file_and_thumbnail_is_held",
+      "crates/cli/tests/file.rs:393: a_notes_items_are_answered_with_their_files_ids_and_whether_wechat_holds_them"
+    ]
+  },
+  "added_lines": 47
+}

@@ -69,6 +69,30 @@ mod tests {
         assert_eq!(program_name(std::process::id() as i32), Some(name));
     }
 
+    /// A process whose program file is named Weixin is found as WeChat.
+    #[test]
+    fn a_program_named_weixin_is_found_as_wechat() {
+        let dir = tempfile::tempdir().unwrap();
+        let weixin = dir.path().join("Weixin");
+        std::fs::copy("/bin/sleep", &weixin).unwrap();
+        // A copy of a system program keeps Apple's signature, which no longer
+        // matches its path, and the kernel kills it at once: sign it anew.
+        let signed = std::process::Command::new("/usr/bin/codesign")
+            .args(["-s", "-", "-f"])
+            .arg(&weixin)
+            .output()
+            .unwrap();
+        assert!(signed.status.success(), "{}", String::from_utf8_lossy(&signed.stderr));
+        let mut child = std::process::Command::new(&weixin).arg("30").spawn().unwrap();
+        let found = (0..50).find_map(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            find_wechat()
+        });
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(found.is_some(), "the Weixin started here, or a WeChat already running");
+    }
+
     #[test]
     fn no_process_is_found_by_a_name_none_runs_as() {
         assert_eq!(find_process(&["wxread-no-such-program-4b1d"]), None);

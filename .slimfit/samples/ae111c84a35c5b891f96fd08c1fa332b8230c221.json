@@ -1,0 +1,33 @@
+{
+  "tip": "ae111c84a35c5b891f96fd08c1fa332b8230c221",
+  "from": "261625a2f026b82de73b4fd607a1648040614557",
+  "pool": 16,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/command.rs:1104:5: replace manual -> Help with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:60:9: replace tests::own_name -> String with \"xyzzy\".into()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:60:9: replace tests::own_name -> String with String::new()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:32:30: replace && with || in find_process",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:63:5: replace run -> anyhow::Result<()> with Ok(())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:20:5: replace find_process -> Option<i32> with None",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
