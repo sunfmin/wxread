@@ -538,13 +538,12 @@ says = "`wxread watch --help` says so in its **What it answers**, and the manual
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
 check = ["test"]
 
+# test: crates/cli/tests/watch.rs: from_answers_what_was_sent_since_first
 [[promise]]
 name = "watch-from-answers-every-message-since-first"
 says = "Given `--from <t>`, it first answers every message sent at or after `t`, in the order below, then watches."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:13"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test"]
 
 [[promise]]
 name = "watch-lays-over-only-the-new-committed-frames"
