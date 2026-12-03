@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
-use std::sync::mpsc;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, SystemTime};
 
 use anyhow::anyhow;
@@ -32,6 +32,11 @@ pub const WATCHED: &str = "message_";
 /// How long after the last change FSEvents told of the watch reads once
 /// more, for a write still going on when it was told.
 pub const SETTLE: Duration = Duration::from_millis(250);
+
+/// The longest the watch waits for FSEvents before it looks for a change
+/// itself: a change FSEvents tells late, as it does under load, is still
+/// read within it (docs/adr/0020).
+pub const POLL: Duration = Duration::from_secs(1);
 
 /// What `--account` and `--from` said.
 pub struct Asked {
@@ -82,12 +87,14 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
         // Every change since the last read is read at once, and a stop
         // among them ends the watch. FSEvents can say a file changed while
         // WeChat is still writing it, so a read woken by it is followed by
-        // one more, SETTLE after the last change, if none comes first.
-        let wait = if settling { SETTLE } else { Duration::MAX };
-        let woken = rx.recv_timeout(wait).ok();
-        if woken.is_none() && !settling {
-            return Ok(());
-        }
+        // one more, SETTLE after the last change, if none comes first; and
+        // it can tell late, so with nothing told the watch reads every POLL.
+        let wait = if settling { SETTLE } else { POLL };
+        let woken = match rx.recv_timeout(wait) {
+            Ok(woken) => Some(woken),
+            Err(RecvTimeoutError::Timeout) => None,
+            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+        };
         settling = woken.is_some();
         if woken.into_iter().chain(rx.try_iter()).any(|w| matches!(w, Woken::Stopped)) {
             return Ok(());

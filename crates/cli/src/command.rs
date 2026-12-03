@@ -267,7 +267,7 @@ pub(crate) enum Command {
     ///
     /// **What it reads**
     ///
-    /// The account's message databases of people and groups under its db_storage ({const:WATCHED}<n>.db, each with the WAL beside it; not the official accounts' biz_message_<n>.db, which `wxread articles` reads) and contact/contact.db, for names (and message/media_<n>.db, for whether WeChat holds a voice message's sound), with their keys: the file `--keys` names, else the contents of `WXREAD_KEYS`. At start each message database is decrypted into memory with its WAL, after its key is checked against its first page. Then macOS's FSEvents says when db_storage changes (it is read again {const:SETTLE_MILLIS} ms after the last change it says of, for a write still going on then), and of a WAL that grew only the frames past those read are decrypted and laid over what is in memory: only frames that end a commit, and those before them, as SQLite reads them. A WAL WeChat starts again after a checkpoint, or a database whose file changed, is read whole again; a {const:WATCHED}<n>.db that appears is read whole. It writes nothing, anywhere: no decrypted byte reaches the disk.
+    /// The account's message databases of people and groups under its db_storage ({const:WATCHED}<n>.db, each with the WAL beside it; not the official accounts' biz_message_<n>.db, which `wxread articles` reads) and contact/contact.db, for names (and message/media_<n>.db, for whether WeChat holds a voice message's sound), with their keys: the file `--keys` names, else the contents of `WXREAD_KEYS`. At start each message database is decrypted into memory with its WAL, after its key is checked against its first page. Then macOS's FSEvents says when db_storage changes (it is read again {const:SETTLE_MILLIS} ms after the last change it says of, for a write still going on then; and, since FSEvents can tell late, it looks for a change itself after {const:WATCH_POLL_SECONDS} s with none told), and of a WAL that grew only the frames past those read are decrypted and laid over what is in memory: only frames that end a commit, and those before them, as SQLite reads them. A WAL WeChat starts again after a checkpoint, or a database whose file changed, is read whole again; a {const:WATCHED}<n>.db that appears is read whole. It writes nothing, anywhere: no decrypted byte reaches the disk.
     ///
     /// **What it answers**
     ///
@@ -1154,6 +1154,7 @@ pub(crate) fn manual() -> Help {
         .constant("UNSEARCHED_KINDS", searched(false))
         .constant("WATCHED", format!("message/{}", crate::watch::WATCHED))
         .constant("SETTLE_MILLIS", crate::watch::SETTLE.as_millis())
+        .constant("WATCH_POLL_SECONDS", crate::watch::POLL.as_secs())
         .constant("BY_INDEX", wxread_search::BY_INDEX)
         .constant("BY_MESSAGE", wxread_search::BY_MESSAGE)
         .constant(
