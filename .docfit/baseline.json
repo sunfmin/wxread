@@ -1,8 +1,4 @@
 {
-  "docs/adr/0005-keys-from-the-crypto-call.md": {
-    "bytes": 6173,
-    "paragraph": 901
-  },
   "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md": {
     "paragraph": 885
   },
@@ -47,7 +43,7 @@
     ]
   },
   "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md": {
-    "bytes": 6218
+    "bytes": 6217
   },
   "docs/leave-group.md": {
     "bytes": 16513,
