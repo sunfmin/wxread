@@ -75,6 +75,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let weixin = dir.path().join("Weixin");
         std::fs::copy("/bin/sleep", &weixin).unwrap();
+        // A copy of a system program keeps Apple's signature, which no longer
+        // matches its path, and the kernel kills it at once: sign it anew.
+        let signed = std::process::Command::new("/usr/bin/codesign")
+            .args(["-s", "-", "-f"])
+            .arg(&weixin)
+            .output()
+            .unwrap();
+        assert!(signed.status.success(), "{}", String::from_utf8_lossy(&signed.stderr));
         let mut child = std::process::Command::new(&weixin).arg("30").spawn().unwrap();
         let found = (0..50).find_map(|_| {
             std::thread::sleep(std::time::Duration::from_millis(20));
