@@ -1,5 +1,6 @@
 //! `wxread watch`: reads each of the account's message databases once,
-//! then, as FSEvents says its db_storage changed, only the frames WeChat
+//! then, as FSEvents says its db_storage changed (or a [`LOOK`] passes
+//! with no word from it), only the frames WeChat
 //! added to a WAL, and answers each new message of any chat as one JSON
 //! line
 //! (docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md).
@@ -8,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::mpsc;
 use std::time::{Duration, SystemTime};
 
 use anyhow::anyhow;
@@ -33,10 +34,10 @@ pub const WATCHED: &str = "message_";
 /// more, for a write still going on when it was told.
 pub const SETTLE: Duration = Duration::from_millis(250);
 
-/// The longest the watch waits for FSEvents before it looks for a change
-/// itself: a change FSEvents tells late, as it does under load, is still
-/// read within it (docs/adr/0020).
-pub const POLL: Duration = Duration::from_secs(1);
+/// The longest the watch waits with no word from FSEvents before it looks
+/// at the files itself: FSEvents tells late when the machine is busy, and a
+/// look that finds nothing changed is two `stat`s a database.
+pub const LOOK: Duration = Duration::from_secs(1);
 
 /// What `--account` and `--from` said.
 pub struct Asked {
@@ -87,13 +88,12 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
         // Every change since the last read is read at once, and a stop
         // among them ends the watch. FSEvents can say a file changed while
         // WeChat is still writing it, so a read woken by it is followed by
-        // one more, SETTLE after the last change, if none comes first; and
-        // it can tell late, so with nothing told the watch reads every POLL.
-        let wait = if settling { SETTLE } else { POLL };
+        // one more, SETTLE after the last change, if none comes first.
+        let wait = if settling { SETTLE } else { LOOK };
         let woken = match rx.recv_timeout(wait) {
             Ok(woken) => Some(woken),
-            Err(RecvTimeoutError::Timeout) => None,
-            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(mpsc::RecvTimeoutError::Timeout) => None,
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
         };
         settling = woken.is_some();
         if woken.into_iter().chain(rx.try_iter()).any(|w| matches!(w, Woken::Stopped)) {
