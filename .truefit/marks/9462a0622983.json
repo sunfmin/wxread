@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:14"
+}

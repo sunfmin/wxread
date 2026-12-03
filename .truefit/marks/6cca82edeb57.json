@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Re-signing WeChat is the user's to do, on a copy, by `wxread resign --app <copy> --yes` (docs/adr/0008) — never something wxread does to WeChat on its own.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:36"
+}

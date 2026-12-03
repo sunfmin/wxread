@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A 接龙 (solitaire) is read from WeChat's own record of it, never from the lines its text shows, so an entry is told from the next however many lines it holds; a 接龙 with no id in that record answers it null rather than an id wxread made up.",
+  "source": "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:15"
+}

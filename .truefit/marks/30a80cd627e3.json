@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`sudo wxread keys` reads the keys out of the running WeChat's memory (docs/adr/0005), and macOS lets even root take the `task_for_pid` port of a process only when its signature allows it.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:3",
+  "why": "a fact of macOS, the context of the decision"
+}

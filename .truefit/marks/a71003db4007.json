@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The 32-byte key appears only for the instant WeChat hands it to CommonCrypto to decrypt a page; CommonCrypto keeps the expanded key schedule, not the master key.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:7",
+  "why": "a finding about WeChat and CommonCrypto, not something wxread does"
+}

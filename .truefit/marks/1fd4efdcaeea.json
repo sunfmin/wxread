@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`--query` finds a folder by WeChat's name for it; `--with` never answers one, since no contact is in a folder.",
+  "source": "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:10"
+}

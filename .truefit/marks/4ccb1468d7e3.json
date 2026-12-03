@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "wxread reads WeChat for Mac 4.x's own databases and files, which exist only on a Mac where WeChat is logged in, so it is built and released for macOS alone (arm64 and x86_64, through Homebrew): the one departure from the five platforms (macOS, Linux and Windows) every other agent CLI here is released for.",
+  "source": "docs/adr/0001-macos-only-and-apache-2.md:3"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "That means finding the function again in every WeChat build, injecting code into an app the account's chats run through, and doing something WeChat can tell from its own client, which puts the account at risk.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:15",
+  "why": "the option not taken, and why"
+}

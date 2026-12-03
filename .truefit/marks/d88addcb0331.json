@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The WAV, the media databases' order and every refusal are the pure crate `wxread-voice`'s.",
+  "source": "docs/adr/0007-voice-is-decoded-in-process.md:3",
+  "why": "which crate holds the decision, not a promise to a reader"
+}

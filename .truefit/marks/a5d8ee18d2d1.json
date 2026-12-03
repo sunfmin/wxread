@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`wxread search` finds messages through WeChat's own full-text index of the chats, `message/message_fts.db`, wherever the account has one, and says so in its answer (`\"searched\": \"wechat_index\"`). That index is FTS5 tables (`message_fts_v4_<n>`) declared with WeChat's own tokenizer, `MMFtsTokenizer`, which only WeChat registers: SQLite refuses to open them (`no such tokenizer`), so `MATCH` cannot run outside WeChat.",
+  "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:3"
+}

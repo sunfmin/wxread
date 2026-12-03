@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**--dry-run** searches for and opens every group's chat, tells each, and clicks nothing more, so a batch is checked in one run before any is left.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:11"
+}

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "An agent working through a chat would otherwise stop at the first image WeChat never downloaded.",
+  "source": "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md:7",
+  "why": "why a missing file is an answer; the rule is a-file-wechat-does-not-hold-is-an-answer"
+}

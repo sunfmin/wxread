@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Turning System Integrity Protection off would let root read WeChat as it is, but it weakens the whole machine, for every process, until it is turned back on, and it takes a reboot into recovery each way.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:16",
+  "why": "the option not taken, and why"
+}

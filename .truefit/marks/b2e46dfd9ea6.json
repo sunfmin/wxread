@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "So wxread re-signs WeChat, and never asks for SIP to be turned off.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:16",
+  "why": "a design choice, nothing a run of wxread could break"
+}

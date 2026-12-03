@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "wxread changes the account: `wxread resign --yes` and leaving a group with `--yes` are the two commands that change anything, each only when told.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:19"
+}

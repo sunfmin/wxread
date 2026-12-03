@@ -55,7 +55,7 @@ check = ["test"]
 # test: crates/messages/src/tests.rs: a_message_carries_its_id_time_sender_kind_content_and_type
 [[promise]]
 name = "a-message-is-its-kind-with-its-content"
-says = "`wxread messages` answers each message as one of a closed set of kinds (text, link, quote, location, card, forward, note, solitaire, recall, nudge, join, leave, renamed, transfer, red_packet, call, group_notice, image, video, file, sticker, voice, system, unknown), its kind's fields in an object named by the kind, and beside them, always, the content as WeChat keeps it (a group's without its `<sender>:\\n`, decompressed) and WeChat's type and subtype."
+says = "`wxread messages` answers each message as one of a closed set of kinds, its kind's fields in an object named by the kind, and beside them, always, the content as WeChat keeps it and WeChat's type and subtype."
 source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:3"
 check = ["test"]
 
@@ -70,22 +70,22 @@ check = ["test"]
 # test: crates/messages/src/tests.rs: a_recall_is_its_recallers_by_the_name_its_notice_shows_them_by
 [[promise]]
 name = "a-recaller-is-named-only-when-one-member-goes-by-it"
-says = "That name is matched against each member's remark, name in the group and own name; it is the sender only when exactly one member goes by it, and none otherwise, never a guess."
-source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:12"
+says = "A recall's sender is who recalled it, found from the name its notice shows them by, and only when exactly one member goes by it: none rather than a guess, since WeChat for Mac keeps no id of them."
+source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:14"
 check = ["test"]
 
 # test: crates/messages/src/tests.rs: a_recall_has_the_id_of_the_message_recalled_when_wechat_keeps_it
 [[promise]]
 name = "a-recall-names-its-message-only-when-wechat-keeps-it"
 says = "The message recalled is named by its id only when the notice holds it (`<newmsgid>`), since WeChat rewrote its row into the recall."
-source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:12"
+source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:13"
 check = ["test"]
 
-# test: crates/messages/src/tests.rs: a_solitaire_has_its_title_and_its_entries_in_order, a_solitaire_kept_escaped_reads_with_its_example
+# test: crates/messages/src/tests.rs: a_solitaire_has_its_title_and_its_entries_in_order, a_solitaire_kept_escaped_reads_with_its_example, each_message_of_one_solitaire_has_its_id
 [[promise]]
 name = "a-solitaire-is-read-from-its-record"
-says = "A 接龙 (solitaire) is read from WeChat's own record of it, `<solitaire_info>`, never from the lines its text shows: that record says where in the text its title, its example and each entry lie, as UTF-16 ranges (`19-4`), and who added each and when, so an entry is told from the next however many lines it holds."
-source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:13"
+says = "A 接龙 (solitaire) is read from WeChat's own record of it, never from the lines its text shows, so an entry is told from the next however many lines it holds; a 接龙 with no id in that record answers it null rather than an id wxread made up."
+source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:15"
 check = ["test"]
 
 # test: crates/crack/src/lib.rs: verify_finds_the_key_of_each_database_among_the_captured, verify_reports_only_the_key_that_built_the_page

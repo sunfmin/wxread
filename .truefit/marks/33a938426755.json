@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "What the reader had: each run decrypts every message database again and is per chat.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:40",
+  "why": "what the reader had, the context of the decision"
+}

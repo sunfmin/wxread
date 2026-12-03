@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is the one departure from \"each command prints one JSON object\": an answer that waited to be whole would never come, since the watch has no end, and a reader that wants the next message wants it now.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9",
+  "why": "why the watch departs from one JSON object; what it answers is a-watch-failure-is-one-error-line-then-exit-1 and watch-help-says-it-answers-lines"
+}

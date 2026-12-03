@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is built into wxread, in Rust, like every other command: macOS's Vision (text recognition), CoreGraphics (the window list, keys and clicks) and Accessibility (the menus, the front app) are called from Rust through their Objective-C and C interfaces, with no helper beside the binary.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:23",
+  "why": "how it is built, not a promise to a reader"
+}

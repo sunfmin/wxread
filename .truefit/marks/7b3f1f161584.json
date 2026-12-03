@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Within a chat's messages, `wxread_messages::Names` adds the name in the group, as the glossary's display name says.",
+  "source": "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:9"
+}

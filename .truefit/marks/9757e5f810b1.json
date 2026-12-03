@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "It is written as a WAV, 16-bit mono PCM at 24 kHz, the rate WeChat records at, which every player plays; `--raw` writes the SILK as WeChat keeps it, byte for byte.",
+  "source": "docs/adr/0007-voice-is-decoded-in-process.md:3"
+}
