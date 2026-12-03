@@ -28,3 +28,4 @@
 "docs/leave-group.md" = "design-note"
 "docs/moment-cache.md" = "design-note"
 "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md" = "adr"
+"docs/adr/0020-the-watch-looks-itself-when-fsevents-tells-nothing-for-a-second.md" = "adr"
