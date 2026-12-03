@@ -12,378 +12,318 @@ standins = []
 
 [promises]
 sources = ["CLAUDE.md", "docs/adr/*.md"]
+# The suite: cargo's tests, on the toolchain ./gate.sh runs them on, and the
+# gate's own shell tests (./*-test.sh).
+tests = '''
+PATH="$HOME/.cargo/bin:$PATH" RUSTUP_TOOLCHAIN=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p' gate.sh) \
+  cargo test --workspace --quiet -- --list && ls ./*-test.sh
+'''
 
-# test: crates/cli/tests/release.rs: a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula
 [[promise]]
 name = "released-for-macos-alone"
 says = "wxread reads WeChat for Mac 4.x's own databases and files, which exist only on a Mac where WeChat is logged in, so it is built and released for macOS alone (arm64 and x86_64, through Homebrew): the one departure from the five platforms (macOS, Linux and Windows) every other agent CLI here is released for."
 source = "docs/adr/0001-macos-only-and-apache-2.md:3"
-check = ["test"]
+check = ["test a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula"]
 
-# test: ./gate.sh: ./flux-summary.sh, itself tested by ./flux-summary-test.sh
 [[promise]]
 name = "pure-crates-checked-by-flux"
 says = "Every function of every pure crate is checked by Flux refinement types, which must report `0 trusted; 0 ignored`: a bound or an order the type states (a count of keyed databases never above the databases there are, a hex digit below sixteen, no arithmetic that overflows) is refused by the checker, not left to a reviewer."
 source = "docs/adr/0002-pure-crates-checked-by-flux.md:3"
-check = ["test"]
+check = ["test flux-summary-test.sh"]
 
-# test: crates/sqlcipher/src/lib.rs: committed_frames_are_laid_over_it_and_the_rest_left_out, a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal, any_byte_changed_on_the_first_page_is_refused
-# test: crates/cli/tests/chats.rs: it_lists_every_chat_newest_first_the_wals_included
 [[promise]]
 name = "databases-read-in-memory-wal-included"
 says = "A command reads one of an account's databases by decrypting it and the `-wal` beside it into memory and opening the result read-only from memory with `sqlite3_deserialize`, its sorting kept in memory too, rather than decrypting to a file."
 source = "docs/adr/0003-databases-are-read-in-memory.md:3"
-check = ["test"]
+check = ["test committed_frames_are_laid_over_it_and_the_rest_left_out, a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal, any_byte_changed_on_the_first_page_is_refused, it_lists_every_chat_newest_first_the_wals_included_each_page_once_writing_nothing"]
 
-# test: crates/cli/tests/chats.rs, search.rs…: no_decrypted_byte_is_written
-# test: crates/cli/tests/messages.rs: each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written
-# test: crates/cli/tests/doctor.rs: it_writes_nothing
 [[promise]]
 name = "nothing-kept-between-runs"
 says = "Every run decrypts again what it reads: a command costs a read of the databases it names, and nothing is cached between runs."
 source = "docs/adr/0003-databases-are-read-in-memory.md:9"
-check = ["test"]
+check = ["test no_decrypted_byte_is_written, each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, it_writes_nothing"]
 
-# test: crates/cli/tests/chats.rs: a_key_that_no_longer_opens_its_database_is_named_with_the_fix
 [[promise]]
 name = "a-stale-key-is-refused-naming-its-fix"
 says = "A key that no longer opens its database is refused before anything is read, naming the database and the fix (`sudo wxread keys`, then supply them again), never read as garbage."
 source = "docs/adr/0003-databases-are-read-in-memory.md:10"
-check = ["test"]
+check = ["test a_key_that_no_longer_opens_its_database_is_named_with_the_fix"]
 
-# test: crates/cli/tests/messages.rs: each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written
-# test: crates/messages/src/tests.rs: a_message_carries_its_id_time_sender_kind_content_and_type
 [[promise]]
 name = "a-message-is-its-kind-with-its-content"
 says = "`wxread messages` answers each message as one of a closed set of kinds (text, link, quote, location, card, forward, note, solitaire, recall, nudge, join, leave, renamed, transfer, red_packet, call, group_notice, image, video, file, sticker, voice, system, unknown), its kind's fields in an object named by the kind, and beside them, always, the content as WeChat keeps it (a group's without its `<sender>:\\n`, decompressed) and WeChat's type and subtype."
 source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:3"
-check = ["test"]
+check = ["test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, a_message_carries_its_id_time_sender_kind_content_and_type"]
 
-# test: crates/cli/tests/messages.rs: a_message_whose_xml_does_not_read_is_unknown_with_its_content_and_type
-# test: crates/messages/src/tests.rs: what_does_not_read_is_unknown_not_an_error
 [[promise]]
 name = "an-odd-message-is-unknown-never-dropped"
 says = "A message whose type wxread does not know, or whose XML does not read, is `unknown`: never dropped and never an error, since an agent can still read its content and type, and a run that failed on one odd message would hide the whole chat."
 source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:3"
-check = ["test"]
+check = ["test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, what_does_not_read_is_unknown_not_an_error"]
 
-# test: crates/messages/src/tests.rs: a_recall_is_its_recallers_by_the_name_its_notice_shows_them_by
 [[promise]]
 name = "a-recaller-is-named-only-when-one-member-goes-by-it"
 says = "That name is matched against each member's remark, name in the group and own name; it is the sender only when exactly one member goes by it, and none otherwise, never a guess."
 source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:12"
-check = ["test"]
+check = ["test a_recall_is_its_recallers_by_the_name_its_notice_shows_them_by"]
 
-# test: crates/messages/src/tests.rs: a_recall_has_the_id_of_the_message_recalled_when_wechat_keeps_it
 [[promise]]
 name = "a-recall-names-its-message-only-when-wechat-keeps-it"
 says = "The message recalled is named by its id only when the notice holds it (`<newmsgid>`), since WeChat rewrote its row into the recall."
 source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:12"
-check = ["test"]
+check = ["test a_recall_has_the_id_of_the_message_recalled_when_wechat_keeps_it"]
 
-# test: crates/messages/src/tests.rs: a_solitaire_has_its_title_and_its_entries_in_order, a_solitaire_kept_escaped_reads_with_its_example
 [[promise]]
 name = "a-solitaire-is-read-from-its-record"
 says = "A 接龙 (solitaire) is read from WeChat's own record of it, `<solitaire_info>`, never from the lines its text shows: that record says where in the text its title, its example and each entry lie, as UTF-16 ranges (`19-4`), and who added each and when, so an entry is told from the next however many lines it holds."
 source = "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:13"
-check = ["test"]
+check = ["test a_solitaire_has_its_title_and_its_entries_in_order, a_solitaire_kept_escaped_reads_with_its_example"]
 
-# test: crates/crack/src/lib.rs: verify_finds_the_key_of_each_database_among_the_captured, verify_reports_only_the_key_that_built_the_page
 [[promise]]
 name = "a-captured-key-is-proved-before-it-is-answered"
 says = "Capturing is the effect layer's; proving is the pure crate `wxread-crack` (`verify`), checked by Flux like every other pure crate (docs/adr/0002). It never trusts a captured value it has not proved: a candidate is answered for a database only if that database's first-page HMAC recomputes from it — exactly the check `wxread-sqlcipher::opens` makes before any page is decrypted (its SQLCipher 4 layout and HMAC are docs/adr/0003). `keys` uses that one implementation, so a key it answers and a key that decrypts a database are proved the same way."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:18"
-check = ["test"]
+check = ["test verify_finds_the_key_of_each_database_among_the_captured, verify_reports_only_the_key_that_built_the_page"]
 
-# test: crates/crack/src/lib.rs: prove_yields_the_key_with_its_salt_for_the_database_it_opens_and_nothing_else, nothing_captured_when_no_key_opens_a_database
 [[promise]]
 name = "a-database-no-key-opens-is-absent"
 says = "A database no captured key opens is absent from the answer, never guessed; captured candidates that open nothing are the `NOTHING_CAPTURED` line, telling the person to browse and try again."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:18"
-check = ["test"]
+check = ["test prove_yields_the_key_with_its_salt_for_the_database_it_opens_and_nothing_else, nothing_captured_when_no_key_opens_a_database"]
 
-# test: crates/cli/src/capture.rs: a_refused_attach_is_read_from_the_drivers_stderr
-# test: crates/cli/tests/help.rs: keys_help_points_at_resign_when_macos_refuses
 [[promise]]
 name = "a-refused-attach-names-resigning-a-copy"
 says = "It refuses, naming the cause and the fix: re-sign a **copy** of WeChat (docs/adr/0008) and capture from that, so the installed `/Applications/WeChat.app` is never modified and keeps its genuine signature."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:22"
-check = ["test"]
+check = ["test a_refused_attach_is_read_from_the_drivers_stderr, keys_help_points_at_resign_when_macos_refuses"]
 
-# test: crates/cli/tests/errors.rs: keys_without_root_refuses_with_the_line_that_fixes_it
 [[promise]]
 name = "keys-refuses-without-root"
 says = "So `keys` runs under `sudo` (and refuses without root, naming `sudo wxread keys`), and runs Frida through uv (refusing without it, naming its install) — it still never elevates itself, prompts, or installs."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:26"
-check = ["test"]
+check = ["test keys_without_root_refuses_with_the_line_that_fixes_it"]
 
-# test: every test of crates/cli/tests/ runs wxread unprivileged with no PATH (common/mod.rs: World::command)
 [[promise]]
 name = "every-other-command-runs-unprivileged-without-uv"
 says = "Every other command runs unprivileged, with no Frida and no uv, on the keys the user stored."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:26"
-check = ["test"]
+check = ["test an_account_whose_every_database_has_a_key_is_ok, it_lists_every_chat_newest_first_the_wals_included_each_page_once_writing_nothing"]
 
-# test: crates/cli/tests/doctor.rs: an_account_whose_every_database_has_a_key_is_ok (capture_is_answered)
-# test: crates/cli/tests/errors.rs: keys_without_root_refuses_with_the_line_that_fixes_it
 [[promise]]
 name = "doctor-reports-whether-uv-is-present"
 says = "`keys` requires root and uv, and refuses without either; `doctor` and every reader run unprivileged with the stored keys, and `doctor` reports whether uv is present."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:32"
-check = ["test"]
+check = ["test an_account_whose_every_database_has_a_key_is_ok, keys_without_root_refuses_with_the_line_that_fixes_it"]
 
-# test: crates/crack/src/lib.rs: verify_reports_only_the_key_that_built_the_page
 [[promise]]
 name = "only-a-proved-key-is-reported"
 says = "A key is reported only once it is proved against its database, so a wrong candidate is never answered and the output is safe to store."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:33"
-check = ["test"]
+check = ["test verify_reports_only_the_key_that_built_the_page"]
 
-# test: crates/cli/tests/resign.rs: without_yes_it_says_what_it_would_do_and_changes_nothing
 [[promise]]
 name = "resigning-is-the-users-on-a-copy-with-yes"
 says = "Re-signing WeChat is the user's to do, on a copy, by `wxread resign --app <copy> --yes` (docs/adr/0008) — never something wxread does to WeChat on its own."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:36"
-check = ["test"]
+check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 
-# test: crates/cli/tests/file.rs: no_decrypted_image_is_left_anywhere_but_out
 [[promise]]
 name = "a-file-is-written-at-out-and-nowhere-else"
 says = "`wxread file get <id> --out <path>` and `wxread avatar <id> --out <path>` are the only commands that write, and they write one file: the one `--out` names."
 source = "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md:3"
-check = ["test"]
+check = ["test no_decrypted_image_is_left_anywhere_but_out"]
 
-# test: crates/cli/tests/file.rs: a_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_how_to_fetch_it
 [[promise]]
 name = "a-file-wechat-does-not-hold-is-an-answer"
 says = "A file WeChat does not hold (it holds only a thumbnail, never downloaded the file, or cleared it) is an answer, exit 0: `{\"missing\": true, \"thumbnail\", \"fix\"}`, the fix what makes WeChat fetch it (open the message in WeChat). When WeChat holds the thumbnail, it is written at `--out` in the file's place and answered under `thumbnail`: the most WeChat holds is the most an agent can see, and `missing` says it is not the file."
 source = "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md:7"
-check = ["test"]
+check = ["test a_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_how_to_fetch_it"]
 
-# test: crates/cli/tests/voice.rs: a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written, raw_writes_the_silk_byte_for_byte
 [[promise]]
 name = "a-voice-is-a-wav-or-its-silk-byte-for-byte"
 says = "It is written as a WAV, 16-bit mono PCM at 24 kHz, the rate WeChat records at, which every player plays; `--raw` writes the SILK as WeChat keeps it, byte for byte."
 source = "docs/adr/0007-voice-is-decoded-in-process.md:3"
-check = ["test"]
+check = ["test a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written, raw_writes_the_silk_byte_for_byte"]
 
-# test: crates/cli/tests/voice.rs: raw_writes_the_silk_byte_for_byte (the odd.wav refusal)
-# test: crates/silk/tests/decode.rs: what_is_not_silk_decodes_to_nothing
 [[promise]]
 name = "a-voice-that-does-not-decode-names-raw"
 says = "A decoder that panics on bytes it was not written for is a voice that does not decode, answered as an error naming `--raw`, never a run that ends with no JSON."
 source = "docs/adr/0007-voice-is-decoded-in-process.md:10"
-check = ["test"]
+check = ["test raw_writes_the_silk_byte_for_byte, what_is_not_silk_decodes_to_nothing"]
 
-# test: crates/cli/tests/voice.rs: a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written
 [[promise]]
 name = "a-voice-is-written-only-at-out"
 says = "The `--out` file is the one decrypted thing wxread writes, and only where it is told: the rule of 0003 holds for everything else."
 source = "docs/adr/0007-voice-is-decoded-in-process.md:11"
-check = ["test"]
+check = ["test a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written"]
 
-# test: crates/cli/tests/resign.rs: without_yes_it_says_what_it_would_do_and_changes_nothing
 [[promise]]
 name = "resign-changes-the-app-only-with-yes"
 says = "**It changes the app only with `--yes`.** Without it, `wxread resign` asks codesign what the app is signed with and answers what it would do: the entitlements it keeps, the one it adds, and the line that does it."
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:7"
-check = ["test"]
+check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 
-# test: crates/cli/tests/resign.rs: with_yes_it_adds_get_task_allow_keeps_the_rest_and_a_second_run_changes_nothing
-# test: crates/resign/src/lib.rs: merge_keeps_every_entitlement_and_adds_only_get_task_allow
 [[promise]]
 name = "resign-keeps-every-entitlement"
 says = "**It keeps every entitlement WeChat has.**"
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:8"
-check = ["test"]
+check = ["test with_yes_it_adds_get_task_allow_keeps_the_rest_and_a_second_run_changes_nothing, merge_keeps_every_entitlement_and_adds_only_get_task_allow"]
 
-# test: crates/resign/src/lib.rs: merge_keeps_every_entitlement_and_adds_only_get_task_allow, merge_turns_a_false_get_task_allow_true
 [[promise]]
 name = "resign-adds-only-get-task-allow"
 says = "The entitlements are read with `codesign -d --entitlements - --xml`, and the plist signed with is that one with `<key>com.apple.security.get-task-allow</key><true/>` added to its top dict (or a `false` one turned `true`). Dropping the others, as a bare recipe does, takes away what WeChat relies on (its sandbox, its app group, JIT). The decision is the pure crate `wxread-resign`, checked by Flux (docs/adr/0002); the binary only runs codesign."
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:8"
-check = ["test"]
+check = ["test merge_keeps_every_entitlement_and_adds_only_get_task_allow, merge_turns_a_false_get_task_allow_true"]
 
-# test: crates/cli/tests/resign.rs: without_yes_it_says_what_it_would_do_and_changes_nothing
 [[promise]]
 name = "resign-is-the-one-command-that-changes-wechat"
 says = "`resign` is the one command that changes anything of WeChat's (its app's signature, never its data), and only with `--yes`, run by the person whose Mac it is."
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:20"
-check = ["test"]
+check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 
-# test: crates/cli/tests/search.rs: a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index
 [[promise]]
 name = "search-reads-wechats-index-and-says-so"
 says = "`wxread search` finds messages through WeChat's own full-text index of the chats, `message/message_fts.db`, wherever the account has one, and says so in its answer (`\"searched\": \"wechat_index\"`). That index is FTS5 tables (`message_fts_v4_<n>`) declared with WeChat's own tokenizer, `MMFtsTokenizer`, which only WeChat registers: SQLite refuses to open them (`no such tokenizer`), so `MATCH` cannot run outside WeChat."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:3"
-check = ["test"]
+check = ["test a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index"]
 
-# test: crates/cli/tests/search.rs: without_wechats_index_every_message_is_read_and_the_same_are_found
-# test: crates/search/src/tests.rs: a_page_is_newest_first_across_chats_each_once
 [[promise]]
 name = "search-finds-each-message-once"
 says = "Those rows, and every chat of a database no range names, are read message by message, each searched by the same text taken from its kind (`wxread_search::searchable`). The two never overlap, so each message is found once."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:5"
-check = ["test"]
+check = ["test without_wechats_index_every_message_is_read_and_the_same_are_found, a_page_is_newest_first_across_chats_each_once"]
 
-# test: crates/search/src/tests.rs: the_index_answers_what_it_covers_newest_first
 [[promise]]
 name = "an-index-entry-is-answered-only-by-its-row"
 says = "An entry does not name its database, so where two ranges hold its `local_id` each is tried, and only a row whose time and order match the entry is answered; an entry whose message is gone (deleted since) answers nothing."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:5"
-check = ["test"]
+check = ["test the_index_answers_what_it_covers_newest_first"]
 
-# test: crates/favorites/src/tests.rs: a_content_that_does_not_read_leaves_its_fields_out_never_the_favorite
 [[promise]]
 name = "a-favorite-is-its-kind-never-dropped"
 says = "Its kind is told by its type, so a favorite whose XML does not read is still its kind, its fields null; a type wxread does not know is `unknown`, never dropped and never an error."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:3"
-check = ["test"]
+check = ["test a_content_that_does_not_read_leaves_its_fields_out_never_the_favorite"]
 
-# test: crates/cli/tests/favorites.rs: a_favorites_file_is_written_unsealed_as_the_file_it_is
 [[promise]]
 name = "a-favorites-file-is-unsealed-whatever-it-is"
 says = "Every one of them is sealed as an image is (V2 under the account's image key), a note's HTML body as much as an image, so `wxread file get` unseals a favorite's file whatever it is, checked only by its padding, and writes one WeChat did not seal as it is."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:5"
-check = ["test"]
+check = ["test a_favorites_file_is_written_unsealed_as_the_file_it_is"]
 
-# test: crates/favorites/src/tests.rs: what_was_said_directly_is_from_its_sayer_in_the_chat_with_the_other
 [[promise]]
 name = "a-favorites-source-is-its-source"
 says = "A favorite's source is read from its `<source>`: in a group `fromusr` is the group and `realchatname` the member who said it; in a direct chat `fromusr` said it, to `tousr`. The row's own columns of the same are read only when the content does not."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:11"
-check = ["test"]
+check = ["test what_was_said_directly_is_from_its_sayer_in_the_chat_with_the_other"]
 
-# test: crates/favorites/src/tests.rs: what_wechat_does_not_hold_says_how_to_make_it_fetch_it
-# test: crates/cli/tests/favorites.rs: a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix
 [[promise]]
 name = "a-missing-favorite-says-to-open-it"
 says = "WeChat downloads a favorite's file only when it is opened in its Favorites, so most are missing; the fix says to open that favorite."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:13"
-check = ["test"]
+check = ["test what_wechat_does_not_hold_says_how_to_make_it_fetch_it, a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix"]
 
-# test: crates/cli/tests/favorites.rs: keys_without_the_favorites_databases_name_it_and_how_to_get_it
 [[promise]]
 name = "keys-without-favorites-say-to-open-favorites"
 says = "WeChat may hold the key of `favorite/favorite.db` only once its Favorites has been opened, so keys without it are an error saying to open Favorites and read the keys again."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:15"
-check = ["test"]
+check = ["test keys_without_the_favorites_databases_name_it_and_how_to_get_it"]
 
-# test: crates/moments/src/tests.rs: a_moment_whose_xml_does_not_read_is_still_listed
 [[promise]]
 name = "an-odd-moment-is-still-listed"
 says = "A Moment whose XML does not read is listed with its id, author and content, never dropped, as a message is (0004)."
 source = "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:3"
-check = ["test"]
+check = ["test a_moment_whose_xml_does_not_read_is_still_listed"]
 
-# test: crates/cli/tests/moments.rs: a_cached_image_and_video_are_written_and_what_wechat_does_not_hold_is_missing
-# test: crates/moments/src/tests.rs: media_with_no_id_in_their_moment_are_cached_under_the_rows_id
 [[promise]]
 name = "a-moments-medium-is-found-by-rule"
 says = "A medium is said to be held, and is written, only when that name is derived from the Moment by the rule WeChat names it by: the MD5 of `<the Moment's id>_<the medium's id>_<n>`, the two ids as the Moment's XML gives them, `n` 2 for an image (1, else 6, its smaller copies, the thumbnail), 3 for a video (its cover the `.jpg` beside it). wx-workbench found the video's; #28 found the image's and counted it on a real account (docs/moment-cache.md). Other readers pair a Moment's images with cached files by their size and the time they were cached; wxread does not, because a guess that is wrong hands an agent another Moment's photo as this one's, and nothing in the answer could tell it so."
 source = "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:5"
-check = ["test"]
+check = ["test a_cached_image_and_video_are_written_and_what_wechat_does_not_hold_is_missing, media_with_no_id_in_their_moment_are_cached_under_the_rows_id"]
 
-# test: crates/moments/src/tests.rs: a_medium_whose_xml_gives_no_id_of_it_has_no_file
 [[promise]]
 name = "a-medium-no-rule-names-has-no-file"
 says = "A medium whose file WeChat has not cached is missing, with what makes WeChat load it, like any file WeChat does not hold (0005); one whose Moment gives no id of it is named by no rule, so it has no file (its file_present null), never a guessed one."
 source = "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:5"
-check = ["test"]
+check = ["test a_medium_whose_xml_gives_no_id_of_it_has_no_file"]
 
-# test: crates/cli/tests/moments.rs: a_cached_image_and_video_are_written_and_what_wechat_does_not_hold_is_missing
 [[promise]]
 name = "a-cached-file-no-rule-names-is-never-offered"
 says = "A cached file the rule names nothing of (docs/moment-cache.md counts 15 on one account) is never offered as any Moment's."
 source = "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:9"
-check = ["test"]
+check = ["test a_cached_image_and_video_are_written_and_what_wechat_does_not_hold_is_missing"]
 
-# test: crates/cli/tests/chats.rs: a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it
-# test: crates/cli/tests/messages.rs: a_folder_is_refused_naming_the_command_that_reads_it
 [[promise]]
 name = "every-chat-answers-read-with"
 says = "Every chat answers `read_with`, the command that reads what it holds: `wxread messages --chat <id>` for a direct chat or a group; for a folder, `wxread chats` (each folded group is a chat of its own in the list) or `wxread articles` (official accounts' posts). Asking `wxread messages`, `voice` or `search` for a folder's messages is refused naming that command."
 source = "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:5"
-check = ["test"]
+check = ["test a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it, a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it"]
 
-# test: crates/cli/tests/chats.rs: a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it
 [[promise]]
 name = "read-with-is-on-every-chat"
 says = "`read_with` is on every chat, not only on folders, so an agent reads one field to know its next command, whatever the kind."
 source = "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:9"
-check = ["test"]
+check = ["test a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it"]
 
-# test: crates/cli/tests/chats.rs: a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it
 [[promise]]
 name = "query-finds-a-folder-with-never"
 says = "`--query` finds a folder by WeChat's name for it; `--with` never answers one, since no contact is in a folder."
 source = "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:10"
-check = ["test"]
+check = ["test a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it"]
 
-# test: crates/messages/src/tests.rs: a_notes_items_name_their_files_by_its_message_and_say_whether_wechat_holds_them
 [[promise]]
 name = "an-unsent-note-names-no-file"
 says = "A note the server never saw (server id 0) names no file, since its file id is its message's."
 source = "docs/adr/0013-a-note-sent-into-a-chat-is-its-items-as-a-favorites-note-is.md:11"
-check = ["test"]
+check = ["test a_notes_items_name_their_files_by_its_message_and_say_whether_wechat_holds_them"]
 
-# test: crates/cli/tests/people.rs: a_message_names_its_chat_and_sender_as_wechat_contacts_does
-# test: crates/cli/tests/help.rs: *_answers_exactly_the_keys_its_help_names
 [[promise]]
 name = "every-person-is-id-and-display-name"
 says = "Every person, group, official account and chat an answer names is now `{id, display_name}`, the same shape in every command, and `wxread --help` says the rule once."
 source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
-check = ["test"]
+check = ["test a_message_names_its_chat_and_sender_as_wechat_contacts_does, chats_answers_exactly_the_keys_its_help_names, messages_answers_exactly_the_keys_its_help_names, search_answers_exactly_the_keys_its_help_names, favorites_answers_exactly_the_keys_its_help_names, moments_answers_exactly_the_keys_its_help_names"]
 
-# test: crates/cli/tests/people.rs: a_remarked_contact_is_shown_by_the_remark_in_every_answer
-# test: crates/messages/src/tests.rs: every_person_a_message_names_is_shown_by_the_remark_first
 [[promise]]
 name = "a-display-name-is-never-null"
 says = "`id` is the contact's id, null when WeChat names someone only by a name (a forward's sender, a quote without its sender's id). `display_name` is the contact's as `wxread contacts` answers it: the account's remark, else (in a group's messages) the name the member set in it, else their own name, else the name the message, post or favorite itself gives; a group with no name of its own by its members' names; `\"\"` for none, never null."
 source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
-check = ["test"]
+check = ["test a_remarked_contact_is_shown_by_the_remark_in_every_answer, every_person_a_message_names_is_shown_by_the_remark_first"]
 
-# test: crates/messages/src/names.rs: a_remark_comes_before_the_group_name_and_that_before_the_own_name
 [[promise]]
 name = "a-chats-messages-add-the-name-in-the-group"
 says = "Within a chat's messages, `wxread_messages::Names` adds the name in the group, as the glossary's display name says."
 source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:9"
-check = ["test"]
+check = ["test a_remark_comes_before_the_group_name_and_that_before_the_own_name"]
 
-# test: crates/leave/src/tests.rs: a_chat_that_is_not_the_group_is_passed_for_the_next_match, no_screen_makes_the_path_click_ok_unless_it_quotes_the_group
 [[promise]]
 name = "a-group-is-left-only-once-proved"
 says = "So wxread leaves a group the way a person does, in WeChat's own window, and only when it has proved the group is the one asked for."
 source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:3"
-check = ["test"]
+check = ["test a_chat_that_is_not_the_group_is_passed_for_the_next_match, no_screen_makes_the_path_click_ok_unless_it_quotes_the_group"]
 
-# test: crates/cli/tests/leave.rs: without_yes_it_answers_the_plan_and_changes_nothing
 [[promise]]
 name = "leave-acts-only-with-yes"
 says = "**It acts only with `--yes`.** Without it, the command answers the group it would leave (its id, display name and members, as `wxread group` answers them) and the steps it would take, and touches nothing."
 source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:7"
-check = ["test"]
+check = ["test without_yes_it_answers_the_plan_and_changes_nothing"]
 
-# test: crates/leave/src/tests.rs: a_member_count_that_differs_is_another_group, a_chat_whose_messages_are_not_the_groups_is_not_it, an_unexpected_screen_stops_the_run_with_no_further_click
 [[promise]]
 name = "leave-never-acts-on-a-guess"
 says = "**It never acts on a guess.**"
 source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:8"
-check = ["test"]
+check = ["test a_member_count_that_differs_is_another_group, a_chat_whose_messages_are_not_the_groups_is_not_it, an_unexpected_screen_stops_the_run_with_no_further_click"]
 
-# test: crates/leave/src/tests.rs: the_leave_is_told_by_membership_alone
 [[promise]]
 name = "a-leave-is-told-by-membership"
 says = "The account has left when its id is no longer among the group's members, which on WeChat 4.1.15 the databases show within seconds; the notice WeChat writes into the chat comes with it."
 source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:9"
-check = ["test"]
+check = ["test the_leave_is_told_by_membership_alone"]
 
-# test: crates/leave/src/tests.rs: the_leave_is_told_by_membership_alone (not_confirmed)
 [[promise]]
 name = "an-unseen-leave-is-not-confirmed"
 says = "Not seen within the time it waits, the answer says the leave is not confirmed and what the window last showed, never that it worked."
 source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:9"
-check = ["test"]
+check = ["test the_leave_is_told_by_membership_alone"]
 
 [[promise]]
 name = "the-mac-is-left-alone-and-its-front-given-back"
@@ -392,99 +332,84 @@ source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.
 kept = "it drives WeChat's window, the keyboard and the front app, which no test here can; it is run on a real Mac by hand (docs/leave-group.md)"
 kept_until = "2027-05-31"
 
-# test: crates/cli/tests/resign.rs: without_yes_it_says_what_it_would_do_and_changes_nothing
-# test: crates/cli/tests/leave.rs: without_yes_it_answers_the_plan_and_changes_nothing
 [[promise]]
 name = "two-commands-change-anything-each-only-when-told"
 says = "wxread changes the account: `wxread resign --yes` and leaving a group with `--yes` are the two commands that change anything, each only when told."
 source = "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:19"
-check = ["test"]
+check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing, without_yes_it_answers_the_plan_and_changes_nothing"]
 
-# test: crates/cli/tests/leave.rs: every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched
 [[promise]]
 name = "every-group-is-read-before-any-is-touched"
 says = "**Every group is read before any is touched.**"
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:7"
-check = ["test"]
+check = ["test every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched"]
 
-# test: crates/cli/tests/leave.rs: every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched, with_yes_what_blocks_it_is_refused_before_the_window_is_touched
 [[promise]]
 name = "a-group-that-cannot-be-left-refuses-the-run"
 says = "A group that cannot be left (another of the account's groups is shown as it is, an id that is no group) refuses the whole run, every one named at once, and nothing is touched; so do the blockers --yes needs."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:7"
-check = ["test"]
+check = ["test every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched, with_yes_what_blocks_it_is_refused_before_the_window_is_touched"]
 why = "decided once, by one function over what one run read, before any step: nothing of it runs at once or out of order"
 
-# test: crates/cli/tests/leave.rs: a_group_the_account_is_not_in_is_answered_as_nothing_to_leave
-# test: crates/leave/src/tests.rs: the_retry_line_names_every_group_in_order
 [[promise]]
 name = "a-rerun-leaves-only-what-is-left"
 says = "So the same command, run again once the cause is fixed, leaves only the groups still to leave: what is left is read from the databases again, not remembered, as every run reads the world again."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:9"
-check = ["test"]
+check = ["test a_group_the_account_is_not_in_is_answered_as_nothing_to_leave, the_retry_line_names_every_group_in_order"]
 
-# test: crates/cli/tests/chats.rs: each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke
 [[promise]]
 name = "chats-answers-who-sent-most"
 says = "`wxread chats` answers of each group who sent the most of its newest messages, how many, and whether the account ever spoke in it: enough for an agent to suggest groups that are only ads."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:10"
-check = ["test"]
+check = ["test each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke"]
 
-# test: crates/cli/tests/leave.rs: without_yes_it_answers_the_plan_and_changes_nothing
 [[promise]]
 name = "only-yes-leaves"
 says = "Only the owner picks which to leave, and only --yes leaves them."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:10"
-check = ["test"]
+check = ["test without_yes_it_answers_the_plan_and_changes_nothing"]
 
-# test: crates/cli/tests/leave.rs: a_group_the_account_is_not_in_is_answered_as_nothing_to_leave
 [[promise]]
 name = "not-a-member-is-an-answer"
 says = "An id of a group the account was never in is answered as `not_member`, not as an error: the answer, not the exit code, says it."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:19"
-check = ["test"]
+check = ["test a_group_the_account_is_not_in_is_answered_as_nothing_to_leave"]
 
-# test: crates/leave/src/tests.rs: a_group_name_that_reads_otherwise_does_not_stop_the_leave
 [[promise]]
 name = "the-name-is-only-searched-for"
 says = "**The name is only searched for.**"
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:7"
-check = ["test"]
+check = ["test a_group_name_that_reads_otherwise_does_not_stop_the_leave"]
 
-# test: crates/leave/src/tests.rs: a_name_read_close_to_it_or_cut_short_is_listed_by_it, dashes_circled_numbers_and_cursors_fold_together, emoji_fold_away_so_a_name_read_with_them_misread_is_close
 [[promise]]
 name = "names-are-compared-folded"
 says = "The chats the search lists are compared with the display name loosely (`fold`: full-width made ASCII, every dash and `一` made `-`, a circled number made its digits, a cursor and every emoji dropped; a name cut short compared with as much of the name as it holds), and the closest is opened, a quarter of its characters at most read otherwise."
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:7"
-check = ["test"]
+check = ["test a_name_read_close_to_it_or_cut_short_is_listed_by_it, dashes_circled_numbers_and_cursors_fold_together, emoji_fold_away_so_a_name_read_with_them_misread_is_close"]
 
-# test: crates/leave/src/tests.rs: every_look_waits_a_few_seconds_at_most, no_more_than_four_chats_by_the_name_are_opened
 [[promise]]
 name = "at-most-four-chats-each-a-few-seconds"
 says = "Every step looks at the window again until its screen comes, for a few seconds at most; a chat not told to be the group by then is passed for the next chat the search lists, up to four."
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:9"
-check = ["test"]
+check = ["test every_look_waits_a_few_seconds_at_most, no_more_than_four_chats_by_the_name_are_opened"]
 
-# test: crates/leave/src/tests.rs: a_confirmation_quoting_another_group_is_cancelled, a_confirmation_quoting_the_name_with_its_dash_misread_is_ok
 [[promise]]
 name = "the-confirmation-quotes-the-name"
 says = "**The confirmation still quotes the name**, compared folded: by then the chat was told to be the group, and the confirmation only has to be its."
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:10"
-check = ["test"]
+check = ["test a_confirmation_quoting_another_group_is_cancelled, a_confirmation_quoting_the_name_with_its_dash_misread_is_ok"]
 
-# test: crates/leave/src/tests.rs: a_rehearsal_clicks_nothing_past_opening_the_chat, a_rehearsal_tries_every_group_past_one_not_identified
 [[promise]]
 name = "dry-run-clicks-nothing-past-opening"
 says = "**--dry-run** searches for and opens every group's chat, tells each, and clicks nothing more, so a batch is checked in one run before any is left."
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:11"
-check = ["test"]
+check = ["test a_rehearsal_clicks_nothing_past_opening_the_chat, a_rehearsal_tries_every_group_past_one_not_identified"]
 
-# test: crates/leave/src/tests.rs: the_notice_the_account_wrote_after_ok_tells_it_left
 [[promise]]
 name = "the-leave-notice-tells-it-left"
 says = "Besides the account no longer being among the members (0015), the chat holding the notice WeChat writes when the account leaves tells it: a system message of the account's own, never sent to the server, written after OK."
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:12"
-check = ["test"]
+check = ["test the_notice_the_account_wrote_after_ok_tells_it_left"]
 
 [[promise]]
 name = "the-databases-are-read-once-before-the-window"
@@ -500,43 +425,38 @@ source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-
 kept = "it drives WeChat's window, the keyboard and the front app, which no test here can; it is run on a real Mac by hand (docs/leave-group.md)"
 kept_until = "2027-05-31"
 
-# test: crates/leave/src/tests.rs: every_look_waits_a_few_seconds_at_most
 [[promise]]
 name = "no-wait-sleeps-a-fixed-time"
 says = "Every wait looks at what it waits for (the window, the databases) again until it comes, for a few seconds at most; none sleeps a fixed time."
 source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:25"
-check = ["test"]
+check = ["test every_look_waits_a_few_seconds_at_most"]
 
-# test: crates/cli/tests/help.rs: help_shows_a_topic_and_refuses_one_there_is_not
 [[promise]]
 name = "what-belongs-to-no-command-is-a-topic"
 says = "**What belongs to no command is a topic**, `wxread help <topic>`: how every person an answer names is `{id, display_name}` (`names`)."
 source = "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:11"
-check = ["test"]
+check = ["test help_shows_a_topic_and_refuses_one_there_is_not"]
 
 # wxread watch (docs/adr/0019) is decided, not built: its promises are
 # kept until its code exists, then each is given its test.
 
-# test: crates/cli/tests/watch.rs: each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answers_it
 [[promise]]
 name = "watch-reads-only-what-wechat-writes"
 says = "`wxread watch` is one run that stays: it reads each message database once, then only what WeChat writes to it, and answers each new message of any chat of the account as it reads it."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:3"
-check = ["test"]
+check = ["test each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answers_it"]
 
-# test: crates/cli/tests/watch.rs: a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix, a_db_storage_that_cannot_be_listed_ends_the_watch_naming_the_fix
 [[promise]]
 name = "a-watch-failure-is-one-error-line-then-exit-1"
 says = "**A failure is every command's**: one line `{\"error\": \"…\"}` naming its fix, then exit 1."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:8"
-check = ["test"]
+check = ["test a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix, a_db_storage_that_cannot_be_listed_ends_the_watch_naming_the_fix"]
 
-# test: crates/cli/tests/help.rs: watch_help_says_it_answers_lines_and_the_opening_says_it_is_the_one_exception
 [[promise]]
 name = "watch-help-says-it-answers-lines"
 says = "`wxread watch --help` says so in its **What it answers**, and the manual's opening says it of every command but this one (0018)."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
-check = ["test"]
+check = ["test watch_help_says_it_answers_lines_and_the_opening_says_it_is_the_one_exception"]
 
 [[promise]]
 name = "watch-from-answers-every-message-since-first"
