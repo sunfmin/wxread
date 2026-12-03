@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`resign` is the one command that changes anything of WeChat's (its app's signature, never its data), and only with `--yes`, run by the person whose Mac it is.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:20"
+}

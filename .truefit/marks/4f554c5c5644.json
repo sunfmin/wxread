@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A command reads one of an account's databases by decrypting it and the `-wal` beside it into memory and opening the result read-only from memory with `sqlite3_deserialize`, its sorting kept in memory too, rather than decrypting to a file.",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:3"
+}

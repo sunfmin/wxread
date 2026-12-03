@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The key is not resident in the process's memory in any form a scan can find — not as that hex literal, not as the raw 32 bytes, in neither readable-and-writable nor read-only regions, whether WeChat is idle or actively reading chats.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:7",
+  "why": "a finding about WeChat's memory, not something wxread does"
+}

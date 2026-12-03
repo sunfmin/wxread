@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "An id of a group the account was never in is answered as `not_member`, not as an error: the answer, not the exit code, says it.",
+  "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:19"
+}

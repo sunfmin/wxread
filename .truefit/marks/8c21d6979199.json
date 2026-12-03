@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**A key that stops opening its database**, or a new database the keys do not open, is a failure line naming the database and its fix, `sudo wxread keys`, then supplying the keys again, and the watch exits: never silence, never a watch that goes on answering only some of the chats.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:23"
+}

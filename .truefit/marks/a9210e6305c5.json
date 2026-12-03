@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`wxread watch --help` says so in its **What it answers**, and the manual's opening says it of every command but this one (0018).",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
+}

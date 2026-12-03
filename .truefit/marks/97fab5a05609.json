@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`read_with` is on every chat, not only on folders, so an agent reads one field to know its next command, whatever the kind.",
+  "source": "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:9"
+}

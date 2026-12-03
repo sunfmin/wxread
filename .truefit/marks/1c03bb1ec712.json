@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A medium is said to be held, and is written, only when that name is derived from the Moment by the rule WeChat names it by: the MD5 of `<the Moment's id>_<the medium's id>_<n>`, the two ids as the Moment's XML gives them, `n` 2 for an image (1, else 6, its smaller copies, the thumbnail), 3 for a video (its cover the `.jpg` beside it). wx-workbench found the video's; #28 found the image's and counted it on a real account (docs/moment-cache.md). Other readers pair a Moment's images with cached files by their size and the time they were cached; wxread does not, because a guess that is wrong hands an agent another Moment's photo as this one's, and nothing in the answer could tell it so.",
+  "source": "docs/adr/0011-a-moments-media-is-found-by-rule-never-by-likeness.md:5"
+}

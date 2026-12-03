@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The WAL's committed frames are laid over the pages rather than left out because WeChat checkpoints rarely, so what was said last is often only there.",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:3",
+  "why": "why the WAL's frames are laid over; the rule is databases-read-in-memory-wal-included"
+}

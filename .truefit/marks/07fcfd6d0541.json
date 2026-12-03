@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "An entry does not name its database, so where two ranges hold its `local_id` each is tried, and only a row whose time and order match the entry is answered; an entry whose message is gone (deleted since) answers nothing.",
+  "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:5"
+}

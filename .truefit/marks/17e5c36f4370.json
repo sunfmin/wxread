@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "`wxread keys` attaches **Frida** to the running WeChat and hooks the three CommonCrypto entry points SQLCipher (through WCDB) drives page crypto through — `CCCrypt`, `CCCryptorCreate`, `CCCryptorCreateWithMode` — and for every AES-256 call (algorithm AES, key length 32) reads the 32-byte key argument.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:11",
+  "why": "how the capture works, not a promise to a reader"
+}

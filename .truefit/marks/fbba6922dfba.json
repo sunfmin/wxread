@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Re-signing `/Applications/WeChat.app` in place strips its genuine Tencent signature and can stop it updating, so the way to re-sign is to clone WeChat and point `--app` at the clone (`keys --help` and `resign --help` give the recipe): the installed app is never touched and keeps running, and the clone — an APFS copy, near-free — shares the account's data by bundle id, so `sudo wxread keys` captures from it (docs/adr/0005). Without `--app`, resign still acts on the installed app where it is (`/Applications/WeChat.app` else `/Applications/Weixin.app`), undone only by reinstalling WeChat; that is kept for the person who wants it, but the copy is the way the help leads, so the daily app is never left re-signed.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:10",
+  "why": "the reason --app takes a copy; what resign does is resign-changes-the-app-only-with-yes"
+}

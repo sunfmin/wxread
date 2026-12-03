@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Each new one stops a run, and is found only by trying to leave.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:16",
+  "why": "the context of the decision"
+}

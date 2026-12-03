@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Every WeChat database has a key of its own, and `wxread keys` answers it so the rest of wxread can read the databases with the keys the user stored.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:3",
+  "why": "WeChat's design; what keys answers is only-a-proved-key-is-reported"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A favorite's source is read from its `<source>`: in a group `fromusr` is the group and `realchatname` the member who said it; in a direct chat `fromusr` said it, to `tousr`. The row's own columns of the same are read only when the content does not.",
+  "source": "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:11"
+}

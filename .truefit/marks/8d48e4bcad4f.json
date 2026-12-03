@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`wxread messages` answers each message as one of a closed set of kinds (text, link, quote, location, card, forward, note, solitaire, recall, nudge, join, leave, renamed, transfer, red_packet, call, group_notice, image, video, file, sticker, voice, system, unknown), its kind's fields in an object named by the kind, and beside them, always, the content as WeChat keeps it (a group's without its `<sender>:\\n`, decompressed) and WeChat's type and subtype.",
+  "source": "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:3"
+}

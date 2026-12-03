@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The chats the search lists are compared with the display name loosely (`fold`: full-width made ASCII, every dash and `一` made `-`, a circled number made its digits, a cursor and every emoji dropped; a name cut short compared with as much of the name as it holds), and the closest is opened, a quarter of its characters at most read otherwise.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:7"
+}

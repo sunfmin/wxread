@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "The entitlements are read with `codesign -d --entitlements - --xml`, and the plist signed with is that one with `<key>com.apple.security.get-task-allow</key><true/>` added to its top dict (or a `false` one turned `true`). Dropping the others, as a bare recipe does, takes away what WeChat relies on (its sandbox, its app group, JIT). The decision is the pure crate `wxread-resign`, checked by Flux (docs/adr/0002); the binary only runs codesign.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:8"
+}

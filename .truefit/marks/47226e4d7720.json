@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It would answer one message twice, and needs every answered row's content kept to tell a rewrite; left to a decision of its own if a reader needs recalls as they come.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:42",
+  "why": "the option not taken, and why"
+}

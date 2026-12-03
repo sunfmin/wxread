@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "That name is matched against each member's remark, name in the group and own name; it is the sender only when exactly one member goes by it, and none otherwise, never a guess.",
+  "source": "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:12"
+}

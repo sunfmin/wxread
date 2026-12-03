@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The account's owner wants to leave the groups that are only ads, found by reading them with wxread.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:3",
+  "why": "the owner's want, the context of the decision"
+}

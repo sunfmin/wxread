@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A key that no longer opens its database is refused before anything is read, naming the database and the fix (`sudo wxread keys`, then supply them again), never read as garbage.",
+  "source": "docs/adr/0003-databases-are-read-in-memory.md:10"
+}

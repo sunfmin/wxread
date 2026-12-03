@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "So wxread leaves a group the way a person does, in WeChat's own window, and only when it has proved the group is the one asked for.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:3"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "model-owed",
+  "mark": "not",
+  "summary": "1 promises of what runs at once or out of order are held by cheaper checks, and the repo has no model: a-group-that-cannot-be-left-refuses-the-run",
+  "why": "group leave reads every group and every blocker in one thread from one read of the databases and the window, and decides the refusal by one function before the window session starts (crates/cli/src/leave.rs run: bail before Session::start); nothing touches the window until that decision, so no order of steps or faults can touch a group of a refused run"
+}

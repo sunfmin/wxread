@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**Every group is read before any is touched.**",
+  "source": "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:7"
+}

@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every database is read once a run, before the window is touched; only the chat's newest message and the membership are read again after OK, every 200 ms.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:23"
+}

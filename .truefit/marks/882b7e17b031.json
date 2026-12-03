@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "A message whose type wxread does not know, or whose XML does not read, is `unknown`: never dropped and never an error, since an agent can still read its content and type, and a run that failed on one odd message would hide the whole chat.",
+  "source": "docs/adr/0004-a-message-is-its-kind-with-wechats-content-kept.md:3"
+}

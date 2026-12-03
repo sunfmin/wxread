@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "**It changes the app only with `--yes`.** Without it, `wxread resign` asks codesign what the app is signed with and answers what it would do: the entitlements it keeps, the one it adds, and the line that does it.",
+  "source": "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:7"
+}

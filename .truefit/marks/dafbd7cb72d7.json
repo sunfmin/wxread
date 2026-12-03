@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "It refuses, naming the cause and the fix: re-sign a **copy** of WeChat (docs/adr/0008) and capture from that, so the installed `/Applications/WeChat.app` is never modified and keeps its genuine signature.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:22"
+}

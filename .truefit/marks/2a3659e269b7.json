@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Given `--from <t>`, it first answers every message sent at or after `t`, in the order below, then watches.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:13"
+}

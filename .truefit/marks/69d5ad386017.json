@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Besides the account no longer being among the members (0015), the chat holding the notice WeChat writes when the account leaves tells it: a system message of the account's own, never sent to the server, written after OK.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:12"
+}
