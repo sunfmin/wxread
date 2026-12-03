@@ -11,7 +11,7 @@ A reader that wants the account's new messages as they come (an assistant drafti
 ## How it reads
 
 - At start it decrypts each message database (`message/message_<n>.db`) and its WAL once into memory, as 0003 does, and notes of each the highest row (`local_id`) of each chat's table and how far it read the WAL: its generation (the salts in its header) and the last frame it laid over. Given `--from <t>`, it first answers every message sent at or after `t`, in the order below, then watches.
-- It then watches the account's `db_storage` with FSEvents. When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes.
+- It then watches the account's `db_storage` with FSEvents, and looks itself a second after its last word: busy, FSEvents tells late. When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes.
 - **A checkpoint restarts the WAL**: WeChat writes a new header with new salts and frames from its start. A WAL whose salts are not the generation read, or that is shorter than what was read, means the database moved on under it, and the watch reads that database whole again, database and WAL, as at start.
 - **A new message database** (`message_<n>` appearing) is read whole, every row of it new.
 - No decrypted byte reaches the disk, as 0003: what was read stays in the run's memory.
@@ -40,9 +40,9 @@ Two decisions are pure crates, checked by Flux like every one (0002), the effect
 - **`wxread messages` run in a loop.** What the reader had: each run decrypts every message database again and is per chat.
 - **Watching by time** (messages after the newest one answered). A message synced late has an earlier time than one already answered and would be skipped; the row mark has no such gap.
 - **Answering a rewritten row again, as a change.** It would answer one message twice, and needs every answered row's content kept to tell a rewrite; left to a decision of its own if a reader needs recalls as they come.
-- **Polling the files' sizes** instead of FSEvents. It wakes when nothing changed and answers late by the interval; FSEvents is macOS's, and wxread is macOS only (0001).
+- **Polling alone**: it answers late by the interval; FSEvents, on an idle Mac, at once (macOS only, 0001).
 
 ## Consequences
 
-- The watch holds each message database decrypted in memory for as long as it runs, as one command holds it for its run.
+- The watch holds each message database decrypted in memory while it runs, as any command does for its run.
 - Its tests grow a synthetic account's WAL in memory with `wxread_sqlcipher::wal`, frame by frame and across a new generation, and check the lines the binary answers.
