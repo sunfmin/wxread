@@ -77,6 +77,14 @@
       "commits_90d": 9,
       "commits_total": 9,
       "reason": "Already deep: its interface is Path (new, first, seen, waited, identity), which hides the whole walk through WeChat's window (search, open, tell the chat, chat info, confirmation, each refusal) behind Move/Act/Look, and run/rest/next/plan/line, target, blockers, left/left_by_notice, which hide the run's policy; the effect crate only takes screenshots and does each Act. Its churn is features landing in their one home (several groups, --dry-run, the leave notice, Flux-checkable loops, named constants), and the one part that grew its own concept, telling which group a chat is, is already its module (identify). Splitting the window path or the screen geometry into more files would spread one concept over small modules without narrowing any interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/lib.rs",
+      "prod_lines": 247,
+      "commits_90d": 24,
+      "commits_total": 24,
+      "reason": "The effect layer's one entry: help, parse, a dispatch table of one short arm per command into its module, and the one-JSON answer. Tests reach it only through main/manual/commands/screen. Its churn is commands being added (20 of 24 commits are adds and landing-train merges replayed on 2026-10-20); the last change (865a4c6) already gave every command one place to get its world. Folding each command's args into its module's Asked would move the arms, not remove them."
     }
   ],
   "kept_spans": [
