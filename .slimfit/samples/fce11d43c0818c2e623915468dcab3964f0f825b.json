@@ -1,0 +1,41 @@
+{
+  "tip": "fce11d43c0818c2e623915468dcab3964f0f825b",
+  "from": "222bf28984e282cbcc9fb18f64c1d10fb5a5a4e9",
+  "pool": 120,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/store.rs:397:5: replace voice -> bool with true",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/store.rs:348:12: delete ! in Store<'a>::page",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/store.rs:318:9: replace Store<'a>::holding -> Vec<String> with vec![\"xyzzy\".into()]",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/store.rs:223:12: delete ! in MessageDb::ask",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/file.rs:233:5: replace find -> anyhow::Result<Option<Found>> with Ok(Some(Default::default()))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/store.rs:125:9: replace MessageDb::part -> anyhow::Result<Vec<T>> with Ok(vec![Default::default()])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/store.rs:101:9: replace MessageDb::rows -> anyhow::Result<Vec<Row>> with Ok(vec![Default::default()])",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/store.rs:357:58: replace + with * in Store<'a>::page",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

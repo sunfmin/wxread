@@ -215,6 +215,10 @@ fn without_wechats_index_every_message_is_read_and_the_same_are_found() {
     let topo = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == "9002").unwrap();
     assert_eq!(topo["matched"], "Crag topo\nfor Saturday");
     assert_eq!(ids(&search(&world, &account, &["map.pdf"])), ["9003"]);
+    // A page filled by one chat of one database still says another follows.
+    let json = search(&world, &account, &["crag", "--chat", "wxid_amy", "--limit", "2"]);
+    assert_eq!(ids(&json), ["9003", "9002"], "{json}");
+    assert!(json["next"].is_string(), "9001 follows: {json}");
     nothing_matches(&world, &account);
 }
 

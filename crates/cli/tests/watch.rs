@@ -196,12 +196,20 @@ fn from_answers_what_was_sent_since_first() {
         said("wxid_bob", 3, "wxid_bob"),
         said("wxid_amy", 2, "wxid_amy"),
     ];
-    let (_account, mut live, keys) = account(&world, &before);
+    let (account, mut live, keys) = account(&world, &before);
+    let _second = Live::new(&account, "message_1", &[said("wxid_bob", 4, "wxid_bob")]);
     let watch = Watch::start(&world, &keys, &["--from", "2025-10-09T08:53:22Z"]);
-    assert_eq!(watch.next()["start"]["from"], "2025-10-09T08:53:22Z");
-    assert_eq!(texts(&watch.messages(2)), ["message 2", "message 3"]);
-    live.say(&[said("wxid_amy", 4, "wxid_amy")], true);
-    assert_eq!(texts(&watch.messages(1)), ["message 4"]);
+    assert_eq!(
+        watch.next()["start"],
+        json!({"from": "2025-10-09T08:53:22Z", "databases": [
+            {"database": "message_0", "newest": "2025-10-09T08:53:23Z"},
+            {"database": "message_1", "newest": "2025-10-09T08:53:24Z"},
+        ]}),
+        "each message database is held beside the others"
+    );
+    assert_eq!(texts(&watch.messages(3)), ["message 2", "message 3", "message 4"]);
+    live.say(&[said("wxid_amy", 5, "wxid_amy")], true);
+    assert_eq!(texts(&watch.messages(1)), ["message 5"]);
 }
 
 #[test]

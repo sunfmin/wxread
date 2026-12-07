@@ -417,7 +417,7 @@ fn watch(window: &mut window::Window, path: &mut Path, look: Look) -> anyhow::Re
 /// the account `own`'s notice of leaving it or the account is no longer
 /// among them: the seconds that took. Not within [`LEFT_WAIT_SECONDS`],
 /// the leave is not confirmed.
-fn confirm(
+pub fn confirm(
     account: &Account,
     dbs: &[String],
     target: &Target,
