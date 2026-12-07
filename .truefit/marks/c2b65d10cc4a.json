@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "Every other command runs unprivileged, with no Frida, on the keys the user stored.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:15"
+}

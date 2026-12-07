@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "On WeChat for Mac 4.1.x the key is not resident in any form a scan finds, as hex or raw, idle or busy: only the salts and decrypted pages are.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:7",
+  "why": "a finding about WeChat and CommonCrypto and how the capture follows from it, not something wxread promises"
+}
