@@ -1,7 +1,4 @@
 {
-  "docs/adr/0006-a-media-file-is-written-at-out-and-nowhere-else.md": {
-    "paragraph": 885
-  },
   "docs/adr/0007-voice-is-decoded-in-process.md": {
     "paragraph": 782
   },
