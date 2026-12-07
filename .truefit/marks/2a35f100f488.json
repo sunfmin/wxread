@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The raw key exists only for the instant WeChat hands it to CommonCrypto, which keeps the expanded key schedule, not the key.",
+  "source": "docs/adr/0005-keys-from-the-crypto-call.md:7",
+  "why": "a finding about WeChat and CommonCrypto and how the capture follows from it, not something wxread promises"
+}
