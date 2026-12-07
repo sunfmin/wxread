@@ -9,6 +9,7 @@ use std::ptr::NonNull;
 
 use anyhow::anyhow;
 use rusqlite::serialize::OwnedData;
+use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, DatabaseName};
 use wxread_keys::Keys;
 
@@ -127,13 +128,29 @@ impl Account {
 
 /// `plain`, database `path` decrypted, opened from memory and read-only.
 pub fn opened(path: &str, plain: &[u8]) -> anyhow::Result<Connection> {
-    let not_wechats =
-        |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(path, &e.to_string()));
-    let mut conn = Connection::open_in_memory().map_err(not_wechats)?;
-    conn.deserialize(DatabaseName::Main, sqlite_owned(plain)?, true).map_err(not_wechats)?;
+    let sql = sql_of(path);
+    let mut conn = Connection::open_in_memory().map_err(&sql)?;
+    conn.deserialize(DatabaseName::Main, sqlite_owned(plain)?, true).map_err(&sql)?;
     // What a query sorts stays in memory too.
-    conn.execute_batch("PRAGMA temp_store = MEMORY;").map_err(not_wechats)?;
+    conn.execute_batch("PRAGMA temp_store = MEMORY;").map_err(&sql)?;
     Ok(conn)
+}
+
+/// What a failure to query database `path` says: that, decrypted, it is
+/// not the database WeChat 4.x keeps.
+pub(crate) fn sql_of(path: &str) -> impl Fn(rusqlite::Error) -> anyhow::Error + '_ {
+    move |e| anyhow!(wxread_account::not_wechats(path, &e.to_string()))
+}
+
+/// A column's value as the bytes it holds.
+pub(crate) fn bytes(value: Sql) -> Vec<u8> {
+    match value {
+        Sql::Text(s) => s.into_bytes(),
+        Sql::Blob(b) => b,
+        Sql::Integer(n) => n.to_string().into_bytes(),
+        Sql::Real(x) => x.to_string().into_bytes(),
+        Sql::Null => Vec::new(),
+    }
 }
 
 /// `bytes` copied into memory SQLite allocated, which a database opened

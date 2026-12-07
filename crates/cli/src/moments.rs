@@ -121,7 +121,7 @@ pub fn rows(db: &Connection, only: Option<&str>, tid: Option<i64>) -> anyhow::Re
             Ok(Row {
                 tid: r.get(0)?,
                 author: r.get(1)?,
-                content: String::from_utf8_lossy(&crate::messages::bytes(r.get(2)?)).into_owned(),
+                content: String::from_utf8_lossy(&crate::account::bytes(r.get(2)?)).into_owned(),
             })
         })
         .and_then(Iterator::collect)

@@ -17,6 +17,10 @@ _Avoid_: user, profile, login
 One of an account's encrypted SQLite files.
 _Avoid_: db file, store
 
+**Message database**:
+A database of messages: `message_<n>` (people and groups) or `biz_message_<n>` (official accounts); a chat can be in several.
+_Avoid_: shard
+
 **Key**:
 The secret that opens one database; each database has its own, and only the running WeChat holds it.
 _Avoid_: password, passphrase, DB key

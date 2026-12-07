@@ -14,7 +14,6 @@ use std::time::{Duration, SystemTime};
 
 use anyhow::anyhow;
 use notify::Watcher as _;
-use rusqlite::{Connection, OptionalExtension as _, params};
 use serde_json::Value;
 use wxread_messages::Range;
 use wxread_schema::CONTACT_DB;
@@ -23,7 +22,7 @@ use wxread_watch::{Marks, Said};
 
 use crate::account::{self, Account};
 use crate::media::MEDIA_DB_PATHS;
-use crate::messages::{MESSAGE_DBS, Store, has_table, row, select, sql_of};
+use crate::store::{MESSAGE_DBS, MessageDb, Store};
 use crate::world::World;
 
 /// What the name of a message database of people's and groups' chats starts
@@ -74,7 +73,8 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
     .and_then(|mut w| w.watch(account.storage(), notify::RecursiveMode::Recursive).map(|()| w));
     let _watcher = watcher.map_err(|e| unwatched(&account, &e))?;
     let shown = crate::contacts::display_names(&account)?;
-    let mut store = Store::with(&account, Vec::new())?;
+    let contact_db = account.database(CONTACT_DB)?;
+    let mut store = Store::empty(&account, &contact_db)?;
     let mut reads = Vec::new();
     added(&account, &mut store, &mut reads)?;
     let (mut marks, newest, mut since) = begun(&store, from)?;
@@ -107,11 +107,9 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
             }
         }
         let mut said = Vec::new();
-        for (db, path, conn) in store.dbs().filter(|(db, _, _)| changed.iter().any(|c| c == db)) {
-            let sql = sql_of(path);
-            for (chat, table) in tables(conn).map_err(&sql)? {
-                let mark = marks.of(db, &chat);
-                said.extend(rows(conn, db, &chat, &table, mark, None).map_err(&sql)?);
+        for db in store.dbs().iter().filter(|db| changed.iter().any(|c| c == db.name())) {
+            for chat in db.chats([]) {
+                said.extend(above(db, &chat, marks.of(db.name(), &chat), None)?);
             }
         }
         let new = wxread_watch::past(&mut marks, said);
@@ -172,7 +170,8 @@ fn added(
 /// `read` opened and put in `store`, in place of the one before it.
 fn put(store: &mut Store<'_>, read: &Read) -> anyhow::Result<()> {
     let conn = account::opened(&read.path, &read.plain)?;
-    store.put(read.name.clone(), read.path.clone(), conn)
+    store.put(MessageDb::of(&read.name, conn)?);
+    Ok(())
 }
 
 /// Where a watch starts: the mark of each chat's table, each database with
@@ -185,29 +184,18 @@ fn begun(store: &Store<'_>, from: Option<i64>) -> anyhow::Result<Begun> {
     let mut marks = Marks::default();
     let mut newest = Vec::new();
     let mut since = Vec::new();
-    for (db, path, conn) in store.dbs() {
-        let sql = sql_of(path);
+    for db in store.dbs() {
         let mut latest = None;
-        for (chat, table) in tables(conn).map_err(&sql)? {
-            let held = conn
-                .query_row(
-                    &format!(
-                        "SELECT MAX(local_id), MAX(IFNULL(create_time, 0)) FROM {table} HAVING COUNT(*) > 0"
-                    ),
-                    [],
-                    |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
-                )
-                .optional()
-                .map_err(&sql)?;
-            if let Some((local_id, at)) = held {
-                marks.raise(db, &chat, local_id);
+        for chat in db.chats([]) {
+            if let Some((local_id, at)) = db.last(&chat)? {
+                marks.raise(db.name(), &chat, local_id);
                 latest = latest.max(Some(at));
             }
             if from.is_some() {
-                since.extend(rows(conn, db, &chat, &table, None, from).map_err(&sql)?);
+                since.extend(above(db, &chat, None, from)?);
             }
         }
-        newest.push((db.to_string(), latest));
+        newest.push((db.name().to_string(), latest));
     }
     Ok((marks, newest, since))
 }
@@ -267,35 +255,16 @@ fn stat(path: &Path) -> Option<(u64, SystemTime)> {
     Some((meta.len(), meta.modified().ok()?))
 }
 
-/// Each chat whose table message database `conn` has, and the table.
-fn tables(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
-    let ids = crate::messages::ids(conn)?;
-    let mut found = Vec::new();
-    for chat in ids {
-        let table = wxread_schema::messages_table(&chat);
-        if has_table(conn, &table)? {
-            found.push((chat, table));
-        }
-    }
-    Ok(found)
-}
-
-/// The rows of chat `chat`'s table `table` in message database `db`: those
-/// above `mark` (all, for None), sent at or after `from` when given.
-fn rows(
-    conn: &Connection,
-    db: &str,
+/// The rows of `chat` in `db` above `mark`, sent at or after `from`, as
+/// [`MessageDb::above`] reads them.
+fn above(
+    db: &MessageDb,
     chat: &str,
-    table: &str,
     mark: Option<i64>,
     from: Option<i64>,
-) -> rusqlite::Result<Vec<Said>> {
-    let mut query = conn.prepare(&format!(
-        "{} WHERE (?1 IS NULL OR m.local_id > ?1) AND (?2 IS NULL OR IFNULL(m.create_time, 0) >= ?2)",
-        select(table)
-    ))?;
-    let read = query.query_map(params![mark, from], |r| row(db, r))?;
-    read.map(|r| r.map(|row| Said { chat: chat.to_string(), row })).collect()
+) -> anyhow::Result<impl Iterator<Item = Said>> {
+    let rows = db.above(chat, mark, from)?;
+    Ok(rows.into_iter().map(move |row| Said { chat: chat.to_string(), row }))
 }
 
 /// Each of `said` written to `out` as its line, as `wxread messages`

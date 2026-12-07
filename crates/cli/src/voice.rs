@@ -14,7 +14,8 @@ use wxread_voice::{Format, SAMPLE_RATE};
 
 use crate::account::Account;
 use crate::media::{self, MEDIA_DB_PATHS};
-use crate::messages::{self, MESSAGE_DBS};
+use crate::messages;
+use crate::store::{MESSAGE_DBS, MessageDb};
 use crate::world::World;
 
 /// What the message id, `--account`, `--chat`, `--out` and `--raw` said.
@@ -34,19 +35,12 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let format = Format::of(asked.raw);
     let account =
         Account::open(world, asked.account.as_deref(), &[CONTACT_DB, MESSAGE_DBS, MEDIA_DB_PATHS])?;
-    let databases = account.databases()?;
-    let table = wxread_schema::messages_table(&chat);
     let mut found = false;
     let mut row = None;
-    for db in wxread_messages::message_dbs(&databases) {
-        let path = wxread_messages::db_path(&db);
-        let conn = account.database(&path)?;
-        let sql = |e: rusqlite::Error| anyhow!(wxread_account::not_wechats(&path, &e.to_string()));
-        if !messages::has_table(&conn, &table).map_err(sql)? {
-            continue;
-        }
-        found = true;
-        row = messages::by_server_id(&conn, &db, &table, id).map_err(sql)?;
+    for db in MessageDb::all(&account)? {
+        let db = db?;
+        found = found || db.holds(&chat);
+        row = db.by_server_id(&chat, id)?;
         if row.is_some() {
             break;
         }

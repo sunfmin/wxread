@@ -6,16 +6,16 @@
 use std::collections::BTreeMap;
 
 use anyhow::anyhow;
-use rusqlite::{Connection, OptionalExtension as _};
+use rusqlite::Connection;
 use serde_json::{Value, json};
 use wxread_answer::Limit;
 use wxread_chats::{Contact, Contacts, Cursor, Kind, Rooms, Row};
 use wxread_contacts::Room;
-use wxread_messages::{Names, RECENT};
+use wxread_messages::RECENT;
 use wxread_schema::{CONTACT_DB, SESSION_DB};
 
 use crate::account::Account;
-use crate::messages::{self, MESSAGE_DBS};
+use crate::store::{MESSAGE_DBS, Part, Store};
 use crate::world::World;
 
 /// What `--account`, `--with`, `--query`, `--limit` and `--cursor` said.
@@ -87,34 +87,18 @@ fn spoken(
     if groups.is_empty() {
         return Ok(BTreeMap::new());
     }
-    let mut dbs = Vec::new();
-    let mut senders = Vec::new();
-    for db in wxread_messages::message_dbs(&account.databases()?) {
-        let path = wxread_messages::db_path(&db);
-        let conn = account.database(&path)?;
-        senders.extend(messages::ids(&conn).map_err(not_wechats(&path))?);
-        dbs.push((db, path, conn));
-    }
-    let contacts = messages::contacts(contact_db)?;
-    let own = wxread_messages::names::account_id(account.id(), |id| {
-        contacts.contains_key(id) || senders.iter().any(|s| s == id)
-    });
+    let store = Store::open(account, contact_db)?;
+    let own = store.own();
     let mut found = BTreeMap::new();
     for group in groups {
-        let table = wxread_schema::messages_table(group);
         let (mut rows, mut spoke) = (Vec::new(), false);
-        for (db, path, conn) in &dbs {
-            let sql = not_wechats(path);
-            if !messages::has_table(conn, &table).map_err(&sql)? {
-                continue;
-            }
-            rows.extend(newest(conn, db, &table).map_err(&sql)?);
-            spoke = spoke || said_any(conn, &table, &own).map_err(&sql)?;
+        for db in store.dbs() {
+            rows.extend(db.rows(group, &Part::default(), RECENT)?);
+            spoke = spoke || db.sent_by(group, &own)?;
         }
         rows.sort_by_key(|r| std::cmp::Reverse((r.create_time, r.sort_seq, r.local_id)));
         let chat = wxread_messages::Chat { id: group.to_string(), account: own.clone() };
-        let names =
-            Names { contacts: contacts.clone(), in_group: messages::in_group(contact_db, group)? };
+        let names = store.names(group)?;
         let recent = wxread_messages::recent(&chat, &rows).map_or(Value::Null, |r| {
             json!({
                 "messages": r.messages,
@@ -125,35 +109,6 @@ fn spoken(
         found.insert(group.to_string(), (recent, json!(spoke)));
     }
     Ok(found)
-}
-
-/// The [`RECENT`] newest rows of the chat's table `table` in message
-/// database `db`, newest first.
-fn newest(conn: &Connection, db: &str, table: &str) -> rusqlite::Result<Vec<wxread_messages::Row>> {
-    let mut query = conn.prepare(&format!(
-        "{} ORDER BY 5 DESC, 4 DESC, 1 DESC LIMIT ?1",
-        messages::select(table)
-    ))?;
-    let limit = i64::try_from(RECENT).unwrap_or(i64::MAX);
-    query.query_map([limit], |r| messages::row(db, r))?.collect()
-}
-
-/// Whether `own` sent any message of the chat's table `table`.
-fn said_any(conn: &Connection, table: &str, own: &str) -> rusqlite::Result<bool> {
-    conn.query_row(
-        &format!(
-            "SELECT 1 FROM {table} m JOIN Name2Id n ON n.rowid = m.real_sender_id WHERE n.user_name = ?1 LIMIT 1"
-        ),
-        [own],
-        |_| Ok(()),
-    )
-    .optional()
-    .map(|found| found.is_some())
-}
-
-/// What a failed read of message database `path` is answered as.
-fn not_wechats(path: &str) -> impl Fn(rusqlite::Error) -> anyhow::Error + '_ {
-    move |e| anyhow!(wxread_account::not_wechats(path, &e.to_string()))
 }
 
 /// Every row of `SessionTable`, each with its contact from `contacts`.

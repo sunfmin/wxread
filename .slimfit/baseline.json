@@ -1,140 +1,155 @@
 {
-  "suites": {
-    "rust": {
-      "prod_lines": 14199,
-      "test_lines": 10903,
-      "tests": 468,
-      "failures": 0,
-      "test_seconds": 24.991,
-      "covered_lines": 8168,
-      "uncovered_lines": 1097
-    }
-  },
-  "loosened": [],
   "kept": [
     {
-      "suite": "rust",
-      "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix",
       "hash": "6581acd70f866703",
-      "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
+      "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps.",
+      "suite": "rust",
+      "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::search::next_pages_without_repeats",
       "hash": "86aadc625ef1fcf2",
-      "reason": "No assertion of it maps onto chat_from_and_to_narrow_it: it checks that --limit/--cursor pages join into the whole answer, with and without --chat; the setup is shared but almost all its time is its ~25 search runs, which a merge would not save, and folding paging into the filter test would hide which behaviour failed."
+      "reason": "No assertion of it maps onto chat_from_and_to_narrow_it: it checks that --limit/--cursor pages join into the whole answer, with and without --chat; the setup is shared but almost all its time is its ~25 search runs, which a merge would not save, and folding paging into the filter test would hide which behaviour failed.",
+      "suite": "rust",
+      "test": "wxread::cli::search::next_pages_without_repeats"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::search::the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_message",
       "hash": "989c3443cd9e9a63",
-      "reason": "No assertion maps onto the channels-feed test: it checks space-insensitive matching over its own two messages; folding both into one account renumbers each test's messages and changes the ids each asserts, and the merged loop would hide which behaviour failed."
+      "reason": "No assertion maps onto the channels-feed test: it checks space-insensitive matching over its own two messages; folding both into one account renumbers each test's messages and changes the ids each asserts, and the merged loop would hide which behaviour failed.",
+      "suite": "rust",
+      "test": "wxread::cli::search::the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_message"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::search::chat_from_and_to_narrow_it",
       "hash": "b2d5077ae321d6d5",
-      "reason": "No assertion maps onto without_wechats_index...: the filters --chat/--from/--to are checked through the index (indexed account); the other test's setup has no index, so folding one changes what the other checks."
+      "reason": "No assertion maps onto without_wechats_index...: the filters --chat/--from/--to are checked through the index (indexed account); the other test's setup has no index, so folding one changes what the other checks.",
+      "suite": "rust",
+      "test": "wxread::cli::search::chat_from_and_to_narrow_it"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::search::a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it",
       "hash": "bc56497f9756c85a",
-      "reason": "No assertion maps onto no_decrypted_byte_is_written: it checks a channels feed is found by its finderFeed desc with and without the index, on its own account with the feed message added; the other test checks only that nothing is written."
+      "reason": "No assertion maps onto no_decrypted_byte_is_written: it checks a channels feed is found by its finderFeed desc with and without the index, on its own account with the feed message added; the other test checks only that nothing is written.",
+      "suite": "rust",
+      "test": "wxread::cli::search::a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::messages::a_page_with_no_voice_message_reads_no_media_database",
       "hash": "087ecd22c9c05418",
-      "reason": "vs people::a_message_names_its_chat_and_sender_as_wechat_contacts_does: another file's account (Auntie's contact), and this test withholds the media key and adds a voice; folding either changes what the other checks"
+      "reason": "vs people::a_message_names_its_chat_and_sender_as_wechat_contacts_does: another file's account (Auntie's contact), and this test withholds the media key and adds a voice; folding either changes what the other checks",
+      "suite": "rust",
+      "test": "wxread::cli::messages::a_page_with_no_voice_message_reads_no_media_database"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::messages::from_and_to_bound_the_times_read",
       "hash": "55634e4221091aab",
-      "reason": "Its other_test (a_page_with_no_voice_message_reads_no_media_database) checks a different behaviour on a different setup: an account rewritten with a voice and keys that withhold the media database, where from_and_to needs every key over the plain account; folding one into the other changes the account or keys the other reads, and a merged test would hide whether time bounds or lazy media reading failed."
+      "reason": "Its other_test (a_page_with_no_voice_message_reads_no_media_database) checks a different behaviour on a different setup: an account rewritten with a voice and keys that withhold the media database, where from_and_to needs every key over the plain account; folding one into the other changes the account or keys the other reads, and a merged test would hide whether time bounds or lazy media reading failed.",
+      "suite": "rust",
+      "test": "wxread::cli::messages::from_and_to_bound_the_times_read"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
       "hash": "144b1a78d5ceb05f",
-      "reason": "No assertion maps onto a_page_with_no_voice_message_reads_no_media_database, which checks only that the chat's page is not empty without the media key and that the group's page names that key: this test checks the exact order of one second's messages across two databases and the WAL, their senders, --oldest-first, that --limit/--cursor pages join into the whole in both orders, and that a cursor of the other order is refused. Its time is its 32 runs of the binary, which a merge would not save; paging with the media key withheld would fail on any needless media read, hiding which behaviour failed."
+      "reason": "No assertion maps onto a_page_with_no_voice_message_reads_no_media_database, which checks only that the chat's page is not empty without the media key and that the group's page names that key: this test checks the exact order of one second's messages across two databases and the WAL, their senders, --oldest-first, that --limit/--cursor pages join into the whole in both orders, and that a cursor of the other order is refused. Its time is its 32 runs of the binary, which a merge would not save; paging with the media key withheld would fail on any needless media read, hiding which behaviour failed.",
+      "suite": "rust",
+      "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once"
     },
     {
-      "suite": "rust",
-      "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
       "hash": "e9a934854569a3f8",
-      "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
+      "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure.",
+      "suite": "rust",
+      "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second"
+    },
+    {
+      "hash": "51b804c41efd597b",
+      "reason": "Its assertion is the time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure.",
+      "suite": "rust",
+      "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second"
     }
   ],
   "kept_files": [
     {
-      "suite": "rust",
-      "file": "crates/messages/src/kinds.rs",
-      "prod_lines": 617,
       "commits_90d": 14,
       "commits_total": 14,
-      "reason": "Already deep: its interface is parse (type, content, packed in; Kind and its fields out), Kind (ALL, name, persons), Parsed and split, and every kind's XML reading hides behind parse; its churn is kinds being added, each landing in this one home for 'what a message is', with media and note already their own modules where they are read beyond the XML. Splitting the system notices or app subtypes into more files would spread one concept over small modules without narrowing any interface."
+      "file": "crates/messages/src/kinds.rs",
+      "prod_lines": 617,
+      "reason": "Already deep: its interface is parse (type, content, packed in; Kind and its fields out), Kind (ALL, name, persons), Parsed and split, and every kind's XML reading hides behind parse; its churn is kinds being added, each landing in this one home for 'what a message is', with media and note already their own modules where they are read beyond the XML. Splitting the system notices or app subtypes into more files would spread one concept over small modules without narrowing any interface.",
+      "suite": "rust"
     },
     {
-      "suite": "rust",
-      "file": "crates/leave/src/lib.rs",
-      "prod_lines": 698,
       "commits_90d": 9,
       "commits_total": 9,
-      "reason": "Already deep: its interface is Path (new, first, seen, waited, identity), which hides the whole walk through WeChat's window (search, open, tell the chat, chat info, confirmation, each refusal) behind Move/Act/Look, and run/rest/next/plan/line, target, blockers, left/left_by_notice, which hide the run's policy; the effect crate only takes screenshots and does each Act. Its churn is features landing in their one home (several groups, --dry-run, the leave notice, Flux-checkable loops, named constants), and the one part that grew its own concept, telling which group a chat is, is already its module (identify). Splitting the window path or the screen geometry into more files would spread one concept over small modules without narrowing any interface."
+      "file": "crates/leave/src/lib.rs",
+      "prod_lines": 698,
+      "reason": "Already deep: its interface is Path (new, first, seen, waited, identity), which hides the whole walk through WeChat's window (search, open, tell the chat, chat info, confirmation, each refusal) behind Move/Act/Look, and run/rest/next/plan/line, target, blockers, left/left_by_notice, which hide the run's policy; the effect crate only takes screenshots and does each Act. Its churn is features landing in their one home (several groups, --dry-run, the leave notice, Flux-checkable loops, named constants), and the one part that grew its own concept, telling which group a chat is, is already its module (identify). Splitting the window path or the screen geometry into more files would spread one concept over small modules without narrowing any interface.",
+      "suite": "rust"
     },
     {
-      "suite": "rust",
-      "file": "crates/cli/src/lib.rs",
-      "prod_lines": 247,
       "commits_90d": 24,
       "commits_total": 24,
-      "reason": "The effect layer's one entry: help, parse, a dispatch table of one short arm per command into its module, and the one-JSON answer. Tests reach it only through main/manual/commands/screen. Its churn is commands being added (20 of 24 commits are adds and landing-train merges replayed on 2026-10-20); the last change (865a4c6) already gave every command one place to get its world. Folding each command's args into its module's Asked would move the arms, not remove them."
+      "file": "crates/cli/src/lib.rs",
+      "prod_lines": 247,
+      "reason": "The effect layer's one entry: help, parse, a dispatch table of one short arm per command into its module, and the one-JSON answer. Tests reach it only through main/manual/commands/screen. Its churn is commands being added (20 of 24 commits are adds and landing-train merges replayed on 2026-10-20); the last change (865a4c6) already gave every command one place to get its world. Folding each command's args into its module's Asked would move the arms, not remove them.",
+      "suite": "rust"
     }
   ],
   "kept_spans": [
     {
-      "suite": "rust",
-      "file": "crates/cli/src/window.rs",
-      "start": 316,
       "end": 510,
+      "file": "crates/cli/src/window.rs",
       "function": "idle",
       "hash": "99ad335d424fdfed",
-      "reason": "idle and Window::of/look/act/restore read the real HID idle time and the running WeChat's on-screen windows (CGWindowList), and drive it: a fast test has no WeChat window to look at, so it could only run these lines, not assert what they decide; what is decided from them is wxread_leave's, tested there"
+      "reason": "idle and Window::of/look/act/restore read the real HID idle time and the running WeChat's on-screen windows (CGWindowList), and drive it: a fast test has no WeChat window to look at, so it could only run these lines, not assert what they decide; what is decided from them is wxread_leave's, tested there",
+      "start": 316,
+      "suite": "rust"
     },
     {
-      "suite": "rust",
-      "file": "crates/cli/src/window.rs",
-      "start": 574,
       "end": 850,
+      "file": "crates/cli/src/window.rs",
       "function": "recognize",
       "hash": "5ff1dcb1d34bc5bc",
-      "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests"
+      "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests",
+      "start": 574,
+      "suite": "rust"
     },
     {
-      "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 346,
       "end": 471,
+      "file": "crates/cli/src/leave.rs",
       "function": "Session::start",
       "hash": "7a02a0cdfb472a53",
-      "reason": "Session::start/go/drop, watch, confirm and wait_for_idle drive the running WeChat's window (window::Window, front app), read the HID idle time, and poll the account's databases every POLL_MILLIS after OK is really clicked, up to LEFT_WAIT_SECONDS: a fast test has no WeChat window and no real leave, so it could only run these lines, not assert what they decide; what is decided from them (Path's moves, left, left_by_notice, not_confirmed) is wxread_leave's, tested there, and Spent's counting is tested in leave::tests"
+      "reason": "Session::start/go/drop, watch, confirm and wait_for_idle drive the running WeChat's window (window::Window, front app), read the HID idle time, and poll the account's databases every POLL_MILLIS after OK is really clicked, up to LEFT_WAIT_SECONDS: a fast test has no WeChat window and no real leave, so it could only run these lines, not assert what they decide; what is decided from them (Path's moves, left, left_by_notice, not_confirmed) is wxread_leave's, tested there, and Spent's counting is tested in leave::tests",
+      "start": 346,
+      "suite": "rust"
     },
     {
-      "suite": "rust",
-      "file": "crates/cli/src/capture.rs",
-      "start": 80,
       "end": 228,
+      "file": "crates/cli/src/capture.rs",
       "function": "run",
       "hash": "4bb1e46d9ca6e437",
-      "reason": "run writes the Frida hook and driver to a temp dir, spawns uv (which fetches a pinned Frida) against the running WeChat's pid as root, and streams keys off the child's stdout with a real 10s idle stop and a kill after a 3s grace: a fast test has no WeChat, no root and may not spawn a process, so it could only run these lines, not assert what they decide; what is decided from the driver's output (key_of, attach_error, failure_cause) is tested in capture::tests, and each key's proof is wxread_crack::verify's, tested there"
+      "reason": "run writes the Frida hook and driver to a temp dir, spawns uv (which fetches a pinned Frida) against the running WeChat's pid as root, and streams keys off the child's stdout with a real 10s idle stop and a kill after a 3s grace: a fast test has no WeChat, no root and may not spawn a process, so it could only run these lines, not assert what they decide; what is decided from the driver's output (key_of, attach_error, failure_cause) is tested in capture::tests, and each key's proof is wxread_crack::verify's, tested there",
+      "start": 80,
+      "suite": "rust"
+    },
+    {
+      "end": 474,
+      "file": "crates/cli/src/leave.rs",
+      "function": "Session::start",
+      "hash": "356beb6ab3af22d1",
+      "reason": "Session::start/go/drop, watch, confirm and wait_for_idle drive the running WeChat's window (window::Window, front app), read the HID idle time, and poll the account's databases every POLL_MILLIS after OK is really clicked, up to LEFT_WAIT_SECONDS: a fast test has no WeChat window and no real leave, so it could only run these lines, not assert what they decide; what is decided from them (Path's moves, left, left_by_notice, not_confirmed) is wxread_leave's, tested there, and Spent's counting is tested in leave::tests",
+      "start": 346,
+      "suite": "rust"
     }
   ],
+  "loosened": [],
   "measured": {
     "rust": {
-      "uncovered_lines": 1097,
-      "test_seconds": 26.85
+      "test_seconds": 26.85,
+      "uncovered_lines": 1097
+    }
+  },
+  "suites": {
+    "rust": {
+      "covered_lines": 8168,
+      "failures": 0,
+      "prod_lines": 14199,
+      "test_lines": 10903,
+      "test_seconds": 24.991,
+      "tests": 468,
+      "uncovered_lines": 1097
     }
   }
 }
