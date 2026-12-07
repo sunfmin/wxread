@@ -34,6 +34,7 @@ pub mod messages;
 pub mod moments;
 pub mod resign;
 pub mod search;
+pub mod store;
 pub mod voice;
 pub mod watch;
 #[cfg(target_os = "macos")]

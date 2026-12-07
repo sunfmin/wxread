@@ -16,7 +16,7 @@ use wxread_schema::{CONTACT_DB, FAVORITE_DB, HEAD_IMAGE_DB, SNS_DB};
 
 use crate::account::Account;
 use crate::media::{self, MEDIA_DB_PATHS};
-use crate::messages::MESSAGE_DBS;
+use crate::store::MESSAGE_DBS;
 use crate::world::World;
 
 /// What `file get` was asked: the message, whether its thumbnail, where
@@ -279,9 +279,9 @@ fn in_db(conn: &Connection, db: &str, server_id: i64) -> rusqlite::Result<Option
                         sort_seq: r.get(2)?,
                         create_time: r.get(3)?,
                         sender: r.get::<_, Option<String>>(4)?.filter(|s| !s.is_empty()),
-                        content: crate::messages::bytes(r.get(5)?),
+                        content: crate::account::bytes(r.get(5)?),
                         compressed: r.get(6)?,
-                        packed: crate::messages::bytes(r.get(7)?),
+                        packed: crate::account::bytes(r.get(7)?),
                     })
                 },
             )

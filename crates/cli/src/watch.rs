@@ -21,9 +21,9 @@ use wxread_schema::CONTACT_DB;
 use wxread_sqlcipher::{Mark, PAGE};
 use wxread_watch::{Marks, Said};
 
-use crate::account::{self, Account};
+use crate::account::{self, Account, sql_of};
 use crate::media::MEDIA_DB_PATHS;
-use crate::messages::{MESSAGE_DBS, Store, has_table, row, select, sql_of};
+use crate::store::{MESSAGE_DBS, Store, has_table, row, select};
 use crate::world::World;
 
 /// What the name of a message database of people's and groups' chats starts
@@ -269,7 +269,7 @@ fn stat(path: &Path) -> Option<(u64, SystemTime)> {
 
 /// Each chat whose table message database `conn` has, and the table.
 fn tables(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
-    let ids = crate::messages::ids(conn)?;
+    let ids = crate::store::ids(conn)?;
     let mut found = Vec::new();
     for chat in ids {
         let table = wxread_schema::messages_table(&chat);

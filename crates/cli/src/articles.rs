@@ -99,7 +99,7 @@ fn messages(db: &Connection, path: &str, only: Option<&str>) -> anyhow::Result<V
                     local_id: r.get(0)?,
                     local_type: r.get::<_, Option<i64>>(1)?.unwrap_or(0),
                     create_time: r.get(2)?,
-                    content: crate::messages::bytes(r.get(3)?),
+                    content: crate::account::bytes(r.get(3)?),
                     compressed: r.get(4)?,
                 })
             })

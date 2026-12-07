@@ -30,7 +30,7 @@ use wxread_schema::CONTACT_DB;
 use crate::account::Account;
 use crate::contacts::{contacts, group_in, members, own_id};
 use crate::media::MEDIA_DB_PATHS;
-use crate::messages::{self, MESSAGE_DBS, NoMessages, Store};
+use crate::store::{self, MESSAGE_DBS, NoMessages, Store};
 use crate::world::World;
 use crate::{Failed, window};
 
@@ -430,7 +430,7 @@ fn confirm(
         .map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or(i64::MAX));
     loop {
         for db in dbs {
-            let newest = messages::newest(account, db, &target.id)?.map(|row| Newest {
+            let newest = store::newest(account, db, &target.id)?.map(|row| Newest {
                 system: wxread_messages::kinds::split(row.local_type).0
                     == wxread_messages::kinds::SYSTEM,
                 server_id: row.server_id,

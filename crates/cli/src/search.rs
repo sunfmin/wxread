@@ -16,7 +16,7 @@ use wxread_search::{BY_INDEX, BY_MESSAGE, Cursor, Db, Entry, Found, Index, Index
 
 use crate::account::Account;
 use crate::media;
-use crate::messages::{MESSAGE_DBS, contacts, ids, in_group, row, select};
+use crate::store::{MESSAGE_DBS, contacts, ids, in_group, row, select};
 use crate::world::World;
 
 /// What `<text>`, `--account`, `--chat`, `--from`, `--to`, `--limit` and
@@ -205,7 +205,7 @@ fn index(fts: &Connection, dbs: &[Db]) -> anyhow::Result<(Index, Vec<Entry>)> {
         let rows = query
             .query_map([], |r| {
                 Ok(Entry {
-                    text: String::from_utf8_lossy(&crate::messages::bytes(r.get(0)?)).into_owned(),
+                    text: String::from_utf8_lossy(&crate::account::bytes(r.get(0)?)).into_owned(),
                     session: r.get(1)?,
                     local_id: r.get(2)?,
                     sort_seq: r.get(3)?,

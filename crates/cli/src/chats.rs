@@ -15,7 +15,7 @@ use wxread_messages::{Names, RECENT};
 use wxread_schema::{CONTACT_DB, SESSION_DB};
 
 use crate::account::Account;
-use crate::messages::{self, MESSAGE_DBS};
+use crate::store::{self, MESSAGE_DBS};
 use crate::world::World;
 
 /// What `--account`, `--with`, `--query`, `--limit` and `--cursor` said.
@@ -92,10 +92,10 @@ fn spoken(
     for db in wxread_messages::message_dbs(&account.databases()?) {
         let path = wxread_messages::db_path(&db);
         let conn = account.database(&path)?;
-        senders.extend(messages::ids(&conn).map_err(not_wechats(&path))?);
+        senders.extend(store::ids(&conn).map_err(not_wechats(&path))?);
         dbs.push((db, path, conn));
     }
-    let contacts = messages::contacts(contact_db)?;
+    let contacts = store::contacts(contact_db)?;
     let own = wxread_messages::names::account_id(account.id(), |id| {
         contacts.contains_key(id) || senders.iter().any(|s| s == id)
     });
@@ -105,7 +105,7 @@ fn spoken(
         let (mut rows, mut spoke) = (Vec::new(), false);
         for (db, path, conn) in &dbs {
             let sql = not_wechats(path);
-            if !messages::has_table(conn, &table).map_err(&sql)? {
+            if !store::has_table(conn, &table).map_err(&sql)? {
                 continue;
             }
             rows.extend(newest(conn, db, &table).map_err(&sql)?);
@@ -114,7 +114,7 @@ fn spoken(
         rows.sort_by_key(|r| std::cmp::Reverse((r.create_time, r.sort_seq, r.local_id)));
         let chat = wxread_messages::Chat { id: group.to_string(), account: own.clone() };
         let names =
-            Names { contacts: contacts.clone(), in_group: messages::in_group(contact_db, group)? };
+            Names { contacts: contacts.clone(), in_group: store::in_group(contact_db, group)? };
         let recent = wxread_messages::recent(&chat, &rows).map_or(Value::Null, |r| {
             json!({
                 "messages": r.messages,
@@ -130,12 +130,10 @@ fn spoken(
 /// The [`RECENT`] newest rows of the chat's table `table` in message
 /// database `db`, newest first.
 fn newest(conn: &Connection, db: &str, table: &str) -> rusqlite::Result<Vec<wxread_messages::Row>> {
-    let mut query = conn.prepare(&format!(
-        "{} ORDER BY 5 DESC, 4 DESC, 1 DESC LIMIT ?1",
-        messages::select(table)
-    ))?;
+    let mut query = conn
+        .prepare(&format!("{} ORDER BY 5 DESC, 4 DESC, 1 DESC LIMIT ?1", store::select(table)))?;
     let limit = i64::try_from(RECENT).unwrap_or(i64::MAX);
-    query.query_map([limit], |r| messages::row(db, r))?.collect()
+    query.query_map([limit], |r| store::row(db, r))?.collect()
 }
 
 /// Whether `own` sent any message of the chat's table `table`.
