@@ -14,12 +14,6 @@
   "kept": [
     {
       "suite": "rust",
-      "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
-      "hash": "51b804c41efd597b",
-      "reason": "Its assertion is the time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
-    },
-    {
-      "suite": "rust",
       "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix",
       "hash": "6581acd70f866703",
       "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
@@ -65,6 +59,12 @@
       "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
       "hash": "144b1a78d5ceb05f",
       "reason": "No assertion maps onto a_page_with_no_voice_message_reads_no_media_database, which checks only that the chat's page is not empty without the media key and that the group's page names that key: this test checks the exact order of one second's messages across two databases and the WAL, their senders, --oldest-first, that --limit/--cursor pages join into the whole in both orders, and that a cursor of the other order is refused. Its time is its 32 runs of the binary, which a merge would not save; paging with the media key withheld would fail on any needless media read, hiding which behaviour failed."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
+      "hash": "e9a934854569a3f8",
+      "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
     }
   ],
   "kept_files": [
