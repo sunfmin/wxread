@@ -469,7 +469,7 @@ fn with_ads(world: &World) -> Account {
 #[test]
 fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke() {
     let world = World::new();
-    let account = with_ads(&world);
+    let mut account = with_ads(&world);
     let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
     let chat = |id: &str| {
         json["chats"].as_array().unwrap().iter().find(|c| c["id"] == id).unwrap().clone()
@@ -489,4 +489,11 @@ fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_accou
         (&Value::Null, &Value::Null),
         "only a group's"
     );
+    // The account is no contact of its own: the message database alone
+    // knows its id.
+    account.contacts.retain(|c| c.0 != "wxid_me");
+    account.write();
+    let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    let hiking = json["chats"].as_array().unwrap().iter().find(|c| c["id"] == "2@chatroom");
+    assert_eq!(hiking.unwrap()["account_spoke"], true, "{json}");
 }

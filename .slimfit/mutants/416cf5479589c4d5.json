@@ -1,0 +1,40 @@
+{
+  "tree": "fce11d43c0818c2e623915468dcab3964f0f825b+d75fa69808deb00e",
+  "picker": "codex:01a25274-5fea-7830-8c80-d78785c1d5e8:default",
+  "author": "claude-code:67725f98-d70c-5017-a88d-8f2f16874cd7:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/leave.rs:438:25: replace == with != in confirm",
+        "why": "The updated test checks which databases hold the chat, so it can pass even if confirmation misclassifies the newest row as a system notice.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/store.rs:182:73: replace == with != in MessageDb::anywhere",
+        "why": "The moved file lookup test checks the directory hash and row ID with an empty Name2Id table, leaving the resolved chat ID unchecked when several names are present.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/search.rs:87:64: replace + with * in run",
+        "why": "This drops the extra unindexed match needed to advertise a next page when one chat and database supply all the hits.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/store.rs:329:44: replace || with && in Store<'a>::own",
+        "why": "This can break sender attribution and chats' participation flag when the account ID is known only to contacts or only to a message database.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/store.rs:305:57: replace == with != in Store<'a>::put",
+        "why": "A single-database watch can still see the newest snapshot, while refreshing one of several databases can overwrite a different database's snapshot.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 428
+}

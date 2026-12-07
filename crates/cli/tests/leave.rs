@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 use std::process::Command;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
@@ -258,7 +259,7 @@ fn an_id_that_is_no_group_is_refused_with_its_fix() {
 /// Where a group's notice of the account leaving is looked for once
 /// `--yes` has clicked: the message databases holding its chat. No WeChat
 /// is logged in here, so no run gets that far; the store that answers it
-/// is asked directly.
+/// and what confirms the leave by it are asked directly.
 #[test]
 fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
     let world = World::new();
@@ -269,6 +270,15 @@ fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
     account
         .messages
         .push(Said { db: "message_1", ..Said::text("9@chatroom", 4, AT, "wxid_bob", "hike") });
+    // The notice, in the second database, as WeChat writes it: a system
+    // message of the account's own the server never had.
+    let clicked = Instant::now();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+    account.messages.push(Said {
+        db: "message_1",
+        local_type: 10000,
+        ..Said::text(GROUP, 0, now + 1, "wxid_me", "You've left the group chat")
+    });
     account.write();
     let keys = world.file("keys.json", &keys(&account));
     let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys)).unwrap();
@@ -278,6 +288,10 @@ fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
     assert_eq!(store.holding(GROUP), ["message_0", "message_1"]);
     assert_eq!(store.holding("9@chatroom"), ["message_1"]);
     assert_eq!(store.holding("7@chatroom"), Vec::<String>::new(), "no message in it");
+    // The account is still among the members: only the notice confirms it.
+    let members = ["wxid_amy".to_string(), "wxid_me".to_string()];
+    let target = wxread_leave::target(GROUP, "Ads", "Ads", &members, "wxid_me", vec![]).unwrap();
+    wxread::leave::confirm(&opened, &store.holding(GROUP), &target, "wxid_me", clicked).unwrap();
 }
 
 #[test]
