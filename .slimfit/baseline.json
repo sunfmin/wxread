@@ -59,6 +59,12 @@
       "test": "wxread::cli::messages::from_and_to_bound_the_times_read",
       "hash": "55634e4221091aab",
       "reason": "Its other_test (a_page_with_no_voice_message_reads_no_media_database) checks a different behaviour on a different setup: an account rewritten with a voice and keys that withhold the media database, where from_and_to needs every key over the plain account; folding one into the other changes the account or keys the other reads, and a merged test would hide whether time bounds or lazy media reading failed."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
+      "hash": "144b1a78d5ceb05f",
+      "reason": "No assertion maps onto a_page_with_no_voice_message_reads_no_media_database, which checks only that the chat's page is not empty without the media key and that the group's page names that key: this test checks the exact order of one second's messages across two databases and the WAL, their senders, --oldest-first, that --limit/--cursor pages join into the whole in both orders, and that a cursor of the other order is refused. Its time is its 32 runs of the binary, which a merge would not save; paging with the media key withheld would fail on any needless media read, hiding which behaviour failed."
     }
   ],
   "kept_files": [
