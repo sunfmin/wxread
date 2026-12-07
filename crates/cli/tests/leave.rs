@@ -273,10 +273,11 @@ fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
     let keys = world.file("keys.json", &keys(&account));
     let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys)).unwrap();
     let opened = wxread::account::Account::open(&wx, None, &[]).unwrap();
-    let store = wxread::store::Store::open(&opened).unwrap();
-    assert_eq!(store.holding(GROUP).unwrap(), ["message_0", "message_1"]);
-    assert_eq!(store.holding("9@chatroom").unwrap(), ["message_1"]);
-    assert_eq!(store.holding("7@chatroom").unwrap(), Vec::<String>::new(), "no message in it");
+    let contact_db = opened.database("contact/contact.db").unwrap();
+    let store = wxread::store::Store::open(&opened, &contact_db).unwrap();
+    assert_eq!(store.holding(GROUP), ["message_0", "message_1"]);
+    assert_eq!(store.holding("9@chatroom"), ["message_1"]);
+    assert_eq!(store.holding("7@chatroom"), Vec::<String>::new(), "no message in it");
 }
 
 #[test]

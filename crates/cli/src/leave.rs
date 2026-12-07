@@ -30,7 +30,7 @@ use wxread_schema::CONTACT_DB;
 use crate::account::Account;
 use crate::contacts::{contacts, group_in, members, own_id};
 use crate::media::MEDIA_DB_PATHS;
-use crate::store::{self, MESSAGE_DBS, NoMessages, Store};
+use crate::store::{MESSAGE_DBS, MessageDb, NoMessages, Part, Store};
 use crate::world::World;
 use crate::{Failed, window};
 
@@ -67,7 +67,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let contacts = contacts(&account, false)?;
     let own = own_id(&account, &contacts);
     let contact_db = account.database(CONTACT_DB)?;
-    let store = Store::open(&account)?;
+    let store = Store::open(&account, &contact_db)?;
     let mut read = Vec::new();
     let mut faults = Vec::new();
     // The message databases holding each group's chat: where its notice of
@@ -78,7 +78,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
             Ok(target) => read.push(target),
             Err(e) => faults.push(format!("{e:#}")),
         }
-        holding.insert(id.clone(), store.holding(id)?);
+        holding.insert(id.clone(), store.holding(id));
     }
     if !faults.is_empty() {
         bail!("{}", faults.join("; and "));
@@ -430,13 +430,16 @@ fn confirm(
         .map_or(0, |since| i64::try_from(since.as_secs()).unwrap_or(i64::MAX));
     loop {
         for db in dbs {
-            let newest = store::newest(account, db, &target.id)?.map(|row| Newest {
-                system: wxread_messages::kinds::split(row.local_type).0
-                    == wxread_messages::kinds::SYSTEM,
-                server_id: row.server_id,
-                sender: row.sender,
-                at: row.create_time,
-            });
+            let newest = MessageDb::open(account, db)?
+                .rows(&target.id, &Part::default(), 1)?
+                .pop()
+                .map(|row| Newest {
+                    system: wxread_messages::kinds::split(row.local_type).0
+                        == wxread_messages::kinds::SYSTEM,
+                    server_id: row.server_id,
+                    sender: row.sender,
+                    at: row.create_time,
+                });
             if newest.is_some_and(|n| wxread_leave::left_by_notice(&n, own, ok_at)) {
                 return Ok(clicked.elapsed().as_secs());
             }
