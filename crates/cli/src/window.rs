@@ -915,4 +915,36 @@ mod tests {
         assert_eq!(mode & 0o777, 0o700);
         assert_ne!(one, two);
     }
+
+    /// An Objective-C object as the Core Foundation one it is bridged to.
+    fn cf(object: &AnyObject) -> CFTypeRef {
+        ptr::from_ref(object).cast()
+    }
+
+    #[test]
+    fn a_cf_string_is_read_back_whole_and_nothing_else_is_read_as_one() {
+        // The terminator and three bytes a character fit the buffer.
+        for text in ["", "Weixin", "微信", "退出群聊 👋"] {
+            assert_eq!(rust_string(cf_string(text).0).as_deref(), Some(text));
+        }
+        // A window with no name, and a value of another type.
+        assert_eq!(rust_string(ptr::null()), None);
+        assert_eq!(rust_string(unsafe { kCFBooleanTrue }), None);
+        // Half a surrogate pair, which no UTF-8 says.
+        let half: Retained<AnyObject> = unsafe {
+            msg_send![class!(NSString), stringWithCharacters: &0xD83Du16 as *const u16, length: 1usize]
+        };
+        assert_eq!(rust_string(cf(&half)), None);
+    }
+
+    #[test]
+    fn a_cf_number_is_read_in_all_its_64_bits_and_none_where_there_is_none() {
+        // HIDIdleTime is in nanoseconds: past 32 bits after 4 seconds.
+        for n in [0, -1, 5_000_000_000, i64::MAX] {
+            let boxed: Retained<AnyObject> =
+                unsafe { msg_send![class!(NSNumber), numberWithLongLong: n] };
+            assert_eq!(number(cf(&boxed)), Some(n));
+        }
+        assert_eq!(number(ptr::null()), None);
+    }
 }
