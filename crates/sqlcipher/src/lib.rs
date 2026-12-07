@@ -565,6 +565,11 @@ mod tests {
         assert_eq!(plain, whole.plain, "what grew is what reading it whole makes");
         assert_eq!(mark, Some(whole.mark), "and reads it as far");
         assert_ne!(read_first.mark, whole.mark);
+        // Page 2, which only a frame already read holds, is not laid again.
+        let mut marked = read_first.plain.clone();
+        marked[PAGE..2 * PAGE].fill(0xee);
+        grow(&key(), &mut marked, &wal(&all, (5, 6)), read_first.mark).unwrap();
+        assert_eq!(marked[PAGE..2 * PAGE], [0xee; PAGE]);
         // Grown again with nothing new, it stays.
         let mut again = plain.clone();
         assert_eq!(grow(&key(), &mut again, &wal(&all, (5, 6)), whole.mark), Some(whole.mark));
