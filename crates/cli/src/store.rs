@@ -411,59 +411,8 @@ impl std::fmt::Display for NoMessages {
 
 impl std::error::Error for NoMessages {}
 
-/// The row of the chat's table `table` in message database `db` whose
-/// server id is `server_id`, if it has one.
-pub fn by_server_id(
-    conn: &Connection,
-    db: &str,
-    table: &str,
-    server_id: i64,
-) -> rusqlite::Result<Option<Row>> {
-    conn.query_row(&format!("{} WHERE m.server_id = ?1 LIMIT 1", select(table)), [server_id], |r| {
-        row(db, r)
-    })
-    .optional()
-}
-
-/// Whether the message database `conn` has the table `table`: a chat's,
-/// when it holds some of its messages.
-pub fn has_table(conn: &Connection, table: &str) -> rusqlite::Result<bool> {
-    conn.query_row(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1",
-        [table],
-        |_| Ok(()),
-    )
-    .optional()
-    .map(|found| found.is_some())
-}
-
-/// The query of a [`Row`] of the chat's table `table`, its sender's id
-/// joined from `Name2Id`, before its `WHERE`.
-pub(crate) fn select(table: &str) -> String {
-    format!(
-        "SELECT m.local_id, IFNULL(m.server_id, 0), IFNULL(m.local_type, 0), IFNULL(m.sort_seq, 0), IFNULL(m.create_time, 0), n.user_name, m.message_content, m.WCDB_CT_message_content, m.packed_info_data
-         FROM {table} m LEFT JOIN Name2Id n ON n.rowid = m.real_sender_id"
-    )
-}
-
-/// The [`Row`] of message database `db` that [`select`] read as `r`.
-pub(crate) fn row(db: &str, r: &rusqlite::Row) -> rusqlite::Result<Row> {
-    Ok(Row {
-        db: db.to_string(),
-        local_id: r.get(0)?,
-        server_id: r.get(1)?,
-        local_type: r.get(2)?,
-        sort_seq: r.get(3)?,
-        create_time: r.get(4)?,
-        sender: r.get::<_, Option<String>>(5)?.filter(|s| !s.is_empty()),
-        content: bytes(r.get(6)?),
-        compressed: r.get(7)?,
-        packed: bytes(r.get(8)?),
-    })
-}
-
 /// What the account calls each contact, by its id.
-pub(crate) fn contacts(db: &Connection) -> anyhow::Result<BTreeMap<String, Contact>> {
+fn contacts(db: &Connection) -> anyhow::Result<BTreeMap<String, Contact>> {
     let sql = sql_of(CONTACT_DB);
     let mut query = db.prepare("SELECT username, remark, nick_name FROM contact").map_err(&sql)?;
     let contacts = query
@@ -479,7 +428,7 @@ pub(crate) fn contacts(db: &Connection) -> anyhow::Result<BTreeMap<String, Conta
 }
 
 /// What each member of `chat` calls themselves in it, when it is a group.
-pub(crate) fn in_group(db: &Connection, chat: &str) -> anyhow::Result<BTreeMap<String, String>> {
+fn in_group(db: &Connection, chat: &str) -> anyhow::Result<BTreeMap<String, String>> {
     if wxread_chats::Kind::of(chat) != wxread_chats::Kind::Group {
         return Ok(BTreeMap::new());
     }
