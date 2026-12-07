@@ -206,6 +206,23 @@ fn a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it() 
     assert_eq!(ids(&found), ["brandsessionholder"]);
 }
 
+/// The CPU time of the processes this one has run and waited for. nextest
+/// runs each test in a process of its own, so they are the test's alone.
+fn children_cpu() -> std::time::Duration {
+    let mut usage = std::mem::MaybeUninit::<libc::rusage>::zeroed();
+    // SAFETY: getrusage writes only the rusage given, whose zeroes are valid.
+    let usage = unsafe {
+        assert_eq!(libc::getrusage(libc::RUSAGE_CHILDREN, usage.as_mut_ptr()), 0);
+        usage.assume_init()
+    };
+    [usage.ru_utime, usage.ru_stime]
+        .iter()
+        .map(|t| std::time::Duration::new(t.tv_sec as u64, t.tv_usec as u32 * 1000))
+        .sum()
+}
+
+/// Its time is CPU time: on a busy host the wall clock counts the wait for a
+/// core, which is not wxread's.
 #[test]
 fn with_hundreds_of_groups_it_answers_well_under_a_second() {
     let world = World::new();
@@ -223,13 +240,13 @@ fn with_hundreds_of_groups_it_answers_well_under_a_second() {
     }
     account.write();
     let keys = account.keys(&DATABASES);
-    let started = std::time::Instant::now();
+    let before = children_cpu();
     let json = world
         .run(&["chats", "--with", "wxid_p0", "--with", "wxid_p1"], &[("WXREAD_KEYS", &keys)])
         .ok();
-    let took = started.elapsed();
+    let took = children_cpu() - before;
     assert!(!ids(&json).is_empty(), "{json}");
-    assert!(took < std::time::Duration::from_millis(1000), "took {took:?}");
+    assert!(took < std::time::Duration::from_millis(1000), "took {took:?} of CPU");
 }
 
 #[test]
