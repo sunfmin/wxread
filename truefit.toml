@@ -468,9 +468,7 @@ check = ["test from_answers_what_was_sent_since_first"]
 name = "watch-lays-over-only-the-new-committed-frames"
 says = "When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:14"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test a_wal_grown_lays_only_its_new_commits_over_what_was_read, a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal, a_frame_past_the_last_commit_waits_for_its_commit, a_frame_not_yet_ending_a_commit_waits_for_it"]
 
 [[promise]]
 name = "a-new-message-database-is-read-whole"
