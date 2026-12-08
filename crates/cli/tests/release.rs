@@ -1,8 +1,9 @@
 //! `packaging/release.sh`, run from a copy of the repo's packaging/ in a git
 //! repo of its own with a bare origin, against tests/release/stand-in for gh
-//! and the build's programs: a cut commits its version and tags it, and one
-//! whose run fails or does not finish takes its tag away again, here and on
-//! origin; and the SKILL.md the repo ships.
+//! and the build's programs: a cut commits its version and tags it, runs again
+//! a run GitHub never gave a runner, and one whose run fails or does not finish
+//! takes its tag away again, here and on origin; and the SKILL.md the repo
+//! ships.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -58,6 +59,7 @@ fn release(args: &[&str], views: &[&str], env: &[(&str, &str)]) -> Ran {
     let lines: String = views.iter().map(|v| format!("{v}\n")).collect();
     std::fs::write(state.join("views"), lines).unwrap();
     git(root.path(), &["init", "--quiet", "--bare", origin.to_str().unwrap()]);
+    git(&origin, &["config", "core.logAllRefUpdates", "always"]);
     git(&repo, &["init", "--quiet"]);
     git(&repo, &["add", "."]);
     git(&repo, &["commit", "--quiet", "-m", "start"]);
@@ -149,14 +151,60 @@ fn a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula() {
     }
 }
 
+const NO_RUNNER: &str = "release: failure: The job was not acquired by Runner of type hosted";
+
+fn dispatches(ran: &Ran) -> usize {
+    ran.argv.matches("gh workflow run release.yml").count()
+}
+
+#[test]
+fn a_run_never_given_a_runner_is_run_again_on_the_same_build_and_tag() {
+    let ran = release(
+        &["cut", "v1.2.3"],
+        &["completed failure", "queued ", "completed failure", "completed success"],
+        &[("FAKE_LOST", "42 43")],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    assert!(ran.said.contains("release: wxread v1.2.3 is published"), "{}", ran.said);
+    assert_eq!(ran.said.matches(NO_RUNNER).count(), 2, "why, of each: {}", ran.said);
+    assert_eq!(dispatches(&ran), 3, "{}", ran.argv);
+    assert_eq!(ran.argv.matches("cargo build").count(), 2, "built once: {}", ran.argv);
+    assert!(!ran.argv.contains("gh run cancel"), "{}", ran.argv);
+    // origin's own record of its refs: the tag went out once and stayed
+    let pushes = std::fs::read_to_string(ran.origin.join("logs/refs/tags/v1.2.3")).unwrap();
+    assert_eq!(pushes.lines().count(), 1, "{pushes}");
+}
+
+/// Red at once, its reason printed and its tag taken away: a run whose step
+/// failed, and one with no runner that someone cancelled in the queue.
 #[test]
 fn a_run_that_fails_fails_the_cut_and_takes_its_tag_away() {
-    let ran = release(&["cut", "v1.2.3"], &["completed failure"], &[]);
+    for (state, lost, why) in [
+        ("completed failure", "", "release: failure: Process completed with exit code 1.\n"),
+        ("completed cancelled", "42", NO_RUNNER),
+    ] {
+        let views = [state, "completed success"];
+        let ran = release(&["cut", "v1.2.3"], &views, &[("FAKE_LOST", lost)]);
+        assert_eq!(ran.code, 1, "{}", ran.said);
+        assert_eq!(dispatches(&ran), 1, "{}", ran.argv);
+        assert!(ran.said.contains(&format!("ended '{state}'\n")), "{}", ran.said);
+        assert!(ran.said.contains(why), "{}", ran.said);
+        assert!(ran.said.contains("the failed step's log"), "{}", ran.said);
+        assert_eq!(tags(&ran.repo), "", "{}", ran.said);
+        assert_eq!(tags(&ran.origin), "", "{}", ran.said);
+        assert!(!ran.argv.contains("gh run cancel"), "it has ended: {}", ran.argv);
+    }
+}
+
+#[test]
+fn a_run_never_given_a_runner_is_not_run_again_past_the_limit() {
+    let env = [("FAKE_LOST", "42"), ("RELEASE_WAIT_LIMIT", "0")];
+    let ran = release(&["cut", "v1.2.3"], &["completed failure"], &env);
     assert_eq!(ran.code, 1, "{}", ran.said);
-    assert!(ran.said.contains("ended 'completed failure'"), "{}", ran.said);
-    assert_eq!(tags(&ran.repo), "", "{}", ran.said);
+    assert_eq!(dispatches(&ran), 1, "{}", ran.argv);
+    let why = "ended 'completed failure'; GitHub gave no runner to run 42\n";
+    assert!(ran.said.contains(why), "{}", ran.said);
     assert_eq!(tags(&ran.origin), "", "{}", ran.said);
-    assert!(!ran.argv.contains("gh run cancel"), "a run that ended is not cancelled: {}", ran.argv);
 }
 
 #[test]

@@ -1,19 +1,45 @@
 #!/bin/sh
 # A stand-in, by the name it is run as, for gh, rustup, cargo, lipo, ruby,
 # arch and sleep in tests/release.rs: each logs its argv to $FAKE_ARGV_LOG.
-# `gh run view <id> --json` answers the next line of $FAKE_STATE/views.
+# `gh run view <id> --json` answers the next line of $FAKE_STATE/views. The
+# runs dispatched are 42, 43 and on, each with one job, 90<id>; $FAKE_LOST
+# names those GitHub gave no runner. `gh api` applies its --jq, its last
+# argument, to GitHub's JSON; the first read of a run's jobs fails as gh does,
+# the error's body on stdout.
 set -eu
 name=$(basename "$0")
 echo "$name $*" >>"$FAKE_ARGV_LOG"
+# lost <id>: GitHub gave the run no runner.
+lost() { case " ${FAKE_LOST:-} " in *" $1 "*) ;; *) return 1 ;; esac }
 case "$name $*" in
-"gh workflow run"*) touch "$FAKE_STATE/dispatched" ;;
-"gh run list"*) [ ! -e "$FAKE_STATE/dispatched" ] || echo 42 ;;
+"gh workflow run"*) echo run >>"$FAKE_STATE/dispatched" ;;
+"gh run list"*)
+    [ ! -e "$FAKE_STATE/dispatched" ] || echo $((41 + $(wc -l <"$FAKE_STATE/dispatched")))
+    ;;
 "gh run view"*--json*)
     head -n1 "$FAKE_STATE/views"
     # the last answer is kept: a run polled again says it again
     [ "$(wc -l <"$FAKE_STATE/views")" -le 1 ] || sed -i '' 1d "$FAKE_STATE/views"
     ;;
+"gh run view"*--log-failed) echo "the failed step's log" ;;
 "gh run"*) ;;
+"gh api repos/sunfmin/homebrew-tap/actions/runs/"*/jobs\ *)
+    run=$(basename "${2%/jobs}")
+    [ -e "$FAKE_STATE/read-$run" ] || {
+        touch "$FAKE_STATE/read-$run"
+        echo '{"message":"Server Error","status":"502"}'
+        exit 1
+    }
+    runner=7 steps='{"name":"Build"}'
+    ! lost "$run" || runner=0 steps=
+    echo "{\"jobs\":[{\"id\":90$run,\"runner_id\":$runner,\"steps\":[$steps]}]}" | jq -r "$4"
+    ;;
+"gh api repos/sunfmin/homebrew-tap/check-runs/90"*/annotations\ *)
+    run=$(basename "${2%/annotations}")
+    why="Process completed with exit code 1."
+    ! lost "${run#90}" || why="The job was not acquired by Runner of type hosted even after multiple attempts"
+    echo "[{\"annotation_level\":\"failure\",\"message\":\"$why\"}]" | jq -r "$4"
+    ;;
 "rustup target list"*) printf 'aarch64-apple-darwin\nx86_64-apple-darwin\n' ;;
 "rustup which"*) echo "$(dirname "$0")/cargo" ;;
 "rustup"*) ;;
