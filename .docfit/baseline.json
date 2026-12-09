@@ -1,7 +1,4 @@
 {
-  "docs/adr/0007-voice-is-decoded-in-process.md": {
-    "paragraph": 782
-  },
   "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md": {
     "bytes": 4010,
     "paragraph": 778
