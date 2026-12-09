@@ -139,13 +139,14 @@ pub(crate) enum Command {
     /// - To see which chats there are and pick one, before reading its messages.
     /// - To find a chat by its name without paging every one: `wxread chats --query <name>`.
     /// - To find the chat with someone, or the group of you, A and B: `wxread chats --with <A's id> --with <B's id>`. `wxread contacts --query <name>` finds each one's id.
+    /// - To ask again and again which chats have something new, by their last_message_at: `wxread chats --no-recent`, which opens no message database. `wxread watch` answers the new messages themselves.
     /// - To find the groups that are only ads, to suggest to the account's owner which to leave: a group whose recent.from_top_sender is nearly all of its recent.messages, and whose account_spoke is false. Read a few of its messages (`wxread messages --chat <id>`) before suggesting it; only the owner decides, and `wxread group leave` leaves them.
     ///
     /// It needs the keys supplied, and changes nothing.
     ///
     /// **What it reads**
     ///
-    /// The account's session/session.db and contact/contact.db under its db_storage, and, when the page holds a group, its message databases (message/message_<n>.db), each with the WAL beside it (what WeChat wrote last), with their keys: the file `--keys` names, else the contents of `WXREAD_KEYS`. Each is decrypted into memory and read there, after its key is checked against its first page. It writes nothing, anywhere: no decrypted byte reaches the disk.
+    /// The account's session/session.db and contact/contact.db under its db_storage, and, when the page holds a group and `--no-recent` is not given, its message databases (message/message_<n>.db), each with the WAL beside it (what WeChat wrote last), with their keys: the file `--keys` names, else the contents of `WXREAD_KEYS`. Each is decrypted into memory and read there, after its key is checked against its first page. It writes nothing, anywhere: no decrypted byte reaches the disk.
     ///
     /// **What it answers**
     ///
@@ -158,8 +159,8 @@ pub(crate) enum Command {
     ///   - `last_message_at`: when its last message was, RFC 3339 in UTC; null for none.
     ///   - `unread`: its messages not yet read.
     ///   - `members`: how many are in it, the account included: {const:DIRECT_MEMBERS} for a direct chat; null for a group WeChat keeps no record of the members of, and for a folder.
-    ///   - `recent`: of a group, who sent the most of its {const:RECENT} newest messages this Mac holds: `{messages, top_sender, from_top_sender}`: messages, how many of the {const:RECENT} name their sender (a system message names none); top_sender, who sent the most of those, `{id, display_name}` (of two who sent as many, the one who sent the newer); from_top_sender, how many they sent. null for a group with no such message, a direct chat and a folder.
-    ///   - `account_spoke`: of a group, whether the account sent any of its messages this Mac holds: true or false; null for a direct chat and a folder.
+    ///   - `recent`: of a group, who sent the most of its {const:RECENT} newest messages this Mac holds: `{messages, top_sender, from_top_sender}`: messages, how many of the {const:RECENT} name their sender (a system message names none); top_sender, who sent the most of those, `{id, display_name}` (of two who sent as many, the one who sent the newer); from_top_sender, how many they sent. null for a group with no such message, a direct chat and a folder, and for every chat with `--no-recent`.
+    ///   - `account_spoke`: of a group, whether the account sent any of its messages this Mac holds: true or false; null for a direct chat and a folder, and for every chat with `--no-recent`.
     /// - `next`: pass it as `--cursor` for the next page; null on the last one.
     ///
     /// **The folders**
@@ -191,6 +192,9 @@ pub(crate) enum Command {
         /// Only the chats whose id, display_name (as answered: the remark first, and an unnamed group's members' names) or own name (what a contact or group calls itself, remarked or not) holds it, whatever its case; with `--with`, only those of its chats.
         #[arg(long, value_name = "TEXT", verbatim_doc_comment)]
         query: Option<String>,
+        /// Leave recent and account_spoke null for every chat, and open no message database: only session/session.db and contact/contact.db are read, and only their keys needed. Every other field is the same.
+        #[arg(long, verbatim_doc_comment)]
+        no_recent: bool,
         /// How many chats a page holds, 1 to {const:MAX_LIMIT}; {const:DEFAULT_LIMIT} unless given.
         #[arg(long, value_name = "N", verbatim_doc_comment)]
         limit: Option<String>,
