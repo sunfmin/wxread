@@ -348,7 +348,7 @@ check = ["test every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_t
 name = "a-group-that-cannot-be-left-refuses-the-run"
 says = "A group that cannot be left (another of the account's groups is shown as it is, an id that is no group) refuses the whole run, every one named at once, and nothing is touched; so do the blockers --yes needs."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:7"
-check = ["test every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched, with_yes_what_blocks_it_is_refused_before_the_window_is_touched"]
+check = ["test every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched, with_yes_or_dry_run_what_blocks_it_is_refused_before_the_window_is_touched"]
 why = "decided once, by one function over what one run read, before any step: nothing of it runs at once or out of order"
 
 [[promise]]

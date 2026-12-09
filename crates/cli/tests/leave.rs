@@ -111,22 +111,43 @@ fn without_yes_it_answers_the_plan_and_changes_nothing() {
         "{blockers:?}"
     );
     assert!(json["next"].as_str().unwrap().starts_with("nothing was changed"), "{json}");
+    let help = asked(&["group", "leave", "--help"]);
+    assert_eq!(answered(&help, 0), keys_of(&json), "it answers exactly the keys its help names");
+    assert_eq!(answered(&help, 1), keys_of(&json["groups"][0]), "each key of a group");
 }
 
 #[test]
 fn several_groups_are_each_planned_in_the_order_given() {
     let world = World::new();
     let account = account(&world);
-    let args = ["group", "leave", "6@chatroom", GROUP, "6@chatroom"];
+    let args = ["group", "leave", "6@chatroom", GROUP, "6@chatroom", "7@chatroom", "8@chatroom"];
     let json = world.run(&args, &[("WXREAD_KEYS", &keys(&account))]).ok();
     let ids: Vec<&Value> = json["groups"].as_array().unwrap().iter().map(|g| &g["id"]).collect();
-    assert_eq!(ids, [&json!("6@chatroom"), &json!(GROUP)], "each once, in the order given");
+    assert_eq!(
+        ids,
+        [&json!("6@chatroom"), &json!(GROUP), &json!("7@chatroom"), &json!("8@chatroom")],
+        "each once, in the order given"
+    );
     assert!(
         strings(&group_of(&json, "6@chatroom")["plan"])
             .iter()
             .any(|s| s.contains("search for Left"))
     );
     assert!(strings(&group_of(&json, GROUP)["plan"]).iter().any(|s| s.contains("search for Ads")));
+    // A group of the same name the account has left does not stop it.
+    let left = group_of(&json, "6@chatroom");
+    assert_eq!((&left["display_name"], &left["outcome"]), (&json!("Left"), &json!("planned")));
+    assert_eq!(left["last_message"], Value::Null, "no message in it");
+    // docs/adr/0017: two groups of a name are told apart by their member
+    // counts and messages, no longer refused.
+    for id in ["7@chatroom", "8@chatroom"] {
+        let group = group_of(&json, id);
+        assert_eq!(
+            (&group["display_name"], &group["outcome"]),
+            (&json!("Twins"), &json!("planned")),
+            "groups shown alike are each planned: {id}"
+        );
+    }
 }
 
 #[test]
@@ -155,27 +176,20 @@ fn no_id_on_stdin_is_refused_with_its_fix() {
 }
 
 #[test]
-fn with_yes_what_blocks_it_is_refused_before_the_window_is_touched() {
+fn with_yes_or_dry_run_what_blocks_it_is_refused_before_the_window_is_touched() {
     let world = World::new();
     let account = account(&world);
     let before = snapshot(&world.root);
-    let error =
-        world.run(&["group", "leave", GROUP, "--yes"], &[("WXREAD_KEYS", &keys(&account))]).error();
-    assert!(error.starts_with("nothing was touched: "), "{error}");
-    assert!(error.contains("wxid_me_1a2b"), "names the account to log in as: {error}");
-    assert_eq!(snapshot(&world.root), before);
-}
-
-#[test]
-fn with_dry_run_what_blocks_it_is_refused_before_the_window_is_touched() {
-    let world = World::new();
-    let account = account(&world);
-    let before = snapshot(&world.root);
-    let args = ["group", "leave", GROUP, "--dry-run"];
-    let error = world.run(&args, &[("WXREAD_KEYS", &keys(&account))]).error();
-    assert!(error.starts_with("nothing was touched: "), "{error}");
-    assert!(error.contains("--dry-run"), "says to run --dry-run again: {error}");
-    assert_eq!(snapshot(&world.root), before);
+    for (flag, said, why) in [
+        ("--yes", "wxid_me_1a2b", "names the account to log in as"),
+        ("--dry-run", "--dry-run", "says to run --dry-run again"),
+    ] {
+        let args = ["group", "leave", GROUP, flag];
+        let error = world.run(&args, &[("WXREAD_KEYS", &keys(&account))]).error();
+        assert!(error.starts_with("nothing was touched: "), "{flag}: {error}");
+        assert!(error.contains(said), "{flag} {why}: {error}");
+        assert_eq!(snapshot(&world.root), before, "{flag}");
+    }
 }
 
 #[test]
@@ -212,34 +226,6 @@ fn every_group_that_cannot_be_left_is_named_at_once_and_nothing_is_touched() {
     assert!(error.contains("wxid_bob is a person, not a group"), "{error}");
     assert!(error.contains("wxid_amy is a person, not a group"), "{error}");
     assert!(!error.contains("nothing was touched: WeChat"), "the groups are named first: {error}");
-}
-
-#[test]
-fn groups_shown_alike_are_each_planned_to_be_told_by_their_chats() {
-    // docs/adr/0017: two groups of a name are told apart by their member
-    // counts and messages, no longer refused.
-    let world = World::new();
-    let account = account(&world);
-    let args = ["group", "leave", "7@chatroom", "8@chatroom"];
-    let json = world.run(&args, &[("WXREAD_KEYS", &keys(&account))]).ok();
-    for id in ["7@chatroom", "8@chatroom"] {
-        let group = group_of(&json, id);
-        assert_eq!(
-            (&group["display_name"], &group["outcome"]),
-            (&json!("Twins"), &json!("planned"))
-        );
-    }
-}
-
-#[test]
-fn a_group_of_the_same_name_the_account_has_left_does_not_stop_it() {
-    let world = World::new();
-    let account = account(&world);
-    let json =
-        world.run(&["group", "leave", "6@chatroom"], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    let group = group_of(&json, "6@chatroom");
-    assert_eq!((&group["display_name"], &group["outcome"]), (&json!("Left"), &json!("planned")));
-    assert_eq!(group["last_message"], Value::Null, "no message in it");
 }
 
 #[test]
@@ -294,14 +280,6 @@ fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
     wxread::leave::confirm(&opened, &store.holding(GROUP), &target, "wxid_me", clicked).unwrap();
 }
 
-#[test]
-fn group_still_answers_a_group() {
-    let world = World::new();
-    let account = account(&world);
-    let json = world.run(&["group", GROUP], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    assert_eq!(json["group"]["members"].as_array().unwrap().len(), 2);
-}
-
 /// What the binary prints for `args`, which must exit 0.
 fn asked(args: &[&str]) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_wxread")).args(args).output().unwrap();
@@ -341,16 +319,6 @@ fn its_help_says_it_cannot_be_undone_what_it_needs_and_that_it_takes_the_window(
     ] {
         assert!(help.contains(said), "group leave --help says {said}");
     }
-}
-
-#[test]
-fn it_answers_exactly_the_keys_its_help_names() {
-    let world = World::new();
-    let account = account(&world);
-    let json = world.run(&["group", "leave", GROUP], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    let help = asked(&["group", "leave", "--help"]);
-    assert_eq!(answered(&help, 0), keys_of(&json));
-    assert_eq!(answered(&help, 1), keys_of(&json["groups"][0]), "each key of a group");
 }
 
 #[test]

@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14127,
-      "test_lines": 11226,
-      "tests": 475,
+      "test_lines": 11198,
+      "tests": 470,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8205,
+      "covered_lines": 8207,
       "uncovered_lines": 973
     }
   },
@@ -167,6 +167,18 @@
       "test": "wxread::cli::watch::a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix",
       "hash": "bea27fb4c5a1bd47",
       "reason": "it asserts a key that stops opening its database is one error line naming it and sudo wxread keys, then exit 1: the promise a-watch-key-that-stops-opening-ends-the-watch; the unlistable db_storage test names another fault and fix"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::its_help_says_it_cannot_be_undone_what_it_needs_and_that_it_takes_the_window",
+      "hash": "78023e4b92118c39",
+      "reason": "it asserts what group leave's own help says (cannot be undone, the permissions, the window, --dry-run, stdin, its usage) and that -h and a --help after other arguments answer it; the help test asserts file get's help"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::the_manual_lists_it_apart_from_the_reading_commands",
+      "hash": "d9b6f3a9796637eb",
+      "reason": "it asserts the manual lists group leave under its own heading, apart from the reading commands; the help test asserts no paragraph is wrapped"
     }
   ],
   "kept_files": [
@@ -244,8 +256,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 975,
-      "test_seconds": 32.125
+      "uncovered_lines": 973,
+      "test_seconds": 33.381
     }
   }
 }
