@@ -7,7 +7,8 @@
 //! SILK SDK's reference decoder, vendored as bizkernel vendored it: as it
 //! was but for its one entry point, which read a path and answered a WAV,
 //! where [`decode`] takes the bytes and answers the samples, so no
-//! decrypted byte is written to disk to be read back. Its tests hold it to
+//! decrypted byte is written to disk to be read back, and for branches no
+//! stream can reach, which are deleted. Its tests hold it to
 //! the reference C decoder's output, sample for sample.
 
 #![forbid(unsafe_code)]
