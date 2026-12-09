@@ -1,8 +1,4 @@
 {
-  "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md": {
-    "bytes": 4010,
-    "paragraph": 778
-  },
   "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md": {
     "paragraph": 897
   },
