@@ -1,0 +1,37 @@
+{
+  "tip": "87e1ee9227075b93529e26a980a971684be24892",
+  "from": "d45dd728b4515bf8d60f21ff6db366cc336275bf",
+  "pool": 16,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/command.rs:1123:5: replace manual -> Help with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:133:5: replace mp3 -> Result<Vec<u8>, String> with Ok(vec![1])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:107:5: replace decode -> Result<Vec<i16>, String> with Ok(vec![0])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:70:38: replace == with != in run",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/voice/src/lib.rs:137:5: replace no_out -> String with \"xyzzy\".into()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:122:5: replace quietly -> Result<T, String> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:75:20: replace == with != in run",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

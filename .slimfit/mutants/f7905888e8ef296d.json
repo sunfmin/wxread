@@ -1,0 +1,7 @@
+{
+  "tree": "87e1ee9227075b93529e26a980a971684be24892+d1fba762150c532c",
+  "picker": "codex:01a258f6-c97b-7473-bbf0-744d29203ca0:default",
+  "author": "claude-code:6c4ab39a-7261-53f8-9256-3d24f1b82411:opus",
+  "none": "The voice tests exercise both format decisions, decoded duration, MP3 frame headers, and the missing-output error. The listing has no runnable candidate that isolates panic recovery or the MP3 trim metadata.",
+  "added_lines": 83
+}
