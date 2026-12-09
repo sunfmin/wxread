@@ -119,6 +119,54 @@
       "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
       "hash": "5e5f34e511675cd6",
       "reason": "it asserts at the crate's interface that a frame past the last commit is not laid until its commit; the cli watch test asserts it only through a running watch's lines"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answers_it",
+      "hash": "c09dca859e0cedf8",
+      "reason": "it asserts the start line, oldest-first order within a commit, each chat named, each message as wxread messages answers it and exit 0 when stopped: the check of promise watch-reads-only-what-wechat-writes; the appearing-database test asserts none of these"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_checkpoint_between_two_messages_skips_none_and_answers_none_twice",
+      "hash": "e19d78a7f32b2e22",
+      "reason": "it asserts no message is skipped or answered twice across checkpoints, the promise watch-answers-no-message-twice-and-skips-none; the waiting-frame test runs no checkpoint"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_message_database_that_appears_is_read",
+      "hash": "6e54d1064d639f04",
+      "reason": "it asserts a message database made empty is waited for, then read whole once it holds a page: the promise a-new-message-database-is-read-whole; the waiting-frame test has one database only"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::it_changes_no_file_but_wechats_and_writes_nothing_decrypted",
+      "hash": "3791393c2f59f78d",
+      "reason": "it asserts every file but WeChat's own database, WAL and directory is unchanged and no decrypted database is written, across a checkpoint: the promise watch-touches-nothing-of-wechats; --from's test asserts only lines"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::from_answers_what_was_sent_since_first",
+      "hash": "b54e032be2bae2ee",
+      "reason": "it asserts --from answers every message since t across two databases, oldest first, and the start line's databases: the promise watch-from-answers-every-message-since-first"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_message_database_of_one_page_is_read_with_its_wal",
+      "hash": "062c721795c06172",
+      "reason": "it asserts a database of one page whose rest is all in its WAL is read with it, a setup (a file laid down from elsewhere) the checkpoint test does not build"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_frame_not_yet_ending_a_commit_waits_for_it",
+      "hash": "f727f4fd9681b268",
+      "reason": "it asserts a frame before its commit is answered only once committed (quiet, then the line): part of the promise watch-lays-over-only-the-new-committed-frames; the first test commits every frame"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix",
+      "hash": "bea27fb4c5a1bd47",
+      "reason": "it asserts a key that stops opening its database is one error line naming it and sudo wxread keys, then exit 1: the promise a-watch-key-that-stops-opening-ends-the-watch; the unlistable db_storage test names another fault and fix"
     }
   ],
   "kept_files": [
