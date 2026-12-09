@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14127,
-      "test_lines": 11245,
-      "tests": 479,
+      "test_lines": 11230,
+      "tests": 476,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8205,
-      "uncovered_lines": 975
+      "covered_lines": 8207,
+      "uncovered_lines": 973
     }
   },
   "loosened": [],
@@ -65,6 +65,30 @@
       "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
       "hash": "e9a934854569a3f8",
       "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::paging_with_next_returns_each_contact_once",
+      "hash": "e1a5345ea691a43f",
+      "reason": "it asserts that paging at limits 1, 2 and 4 returns the whole listing once, which no other test checks; folding it into the query test would let a failing search hide a paging break"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::query_finds_a_contact_by_remark_by_name_and_by_id",
+      "hash": "9ff8f66caf5674d4",
+      "reason": "it asserts which contacts a query finds by remark, name, id prefix, alias and group, case aside, and none for no match; the listing test asserts no search, and a merge would hide which of listing or search broke"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::a_group_with_no_notice_answers_null",
+      "hash": "cfbd3653e6293c2f",
+      "reason": "its account is a lone group with no notice, owner or members: folding it into the shared fixture's group test would change what that one checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::a_command_line_without_an_id_is_refused_pointing_at_the_guide",
+      "hash": "71b094d4882d39bb",
+      "reason": "it asserts the usage error and exit 2 for contact and group without an id, which leave's test does not; it builds no account, so a merge saves nothing"
     }
   ],
   "kept_files": [
@@ -142,8 +166,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 975,
-      "test_seconds": 32.447
+      "uncovered_lines": 973,
+      "test_seconds": 35.474
     }
   }
 }
