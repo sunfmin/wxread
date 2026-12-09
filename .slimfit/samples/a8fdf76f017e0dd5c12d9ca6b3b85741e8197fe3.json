@@ -1,0 +1,17 @@
+{
+  "tip": "a8fdf76f017e0dd5c12d9ca6b3b85741e8197fe3",
+  "from": "23d2c1488587c8eb9d0fe5def3eb5394804b32a9",
+  "pool": 2,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/messages.rs:30:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/search.rs:36:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
