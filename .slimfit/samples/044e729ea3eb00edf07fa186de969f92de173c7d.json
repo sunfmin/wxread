@@ -1,0 +1,13 @@
+{
+  "tip": "044e729ea3eb00edf07fa186de969f92de173c7d",
+  "from": "0c72e16b11d612e1b73742865ac3762c63b42d53",
+  "pool": 1,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/messages.rs:68:5: replace kind_help -> String with String::new()",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
