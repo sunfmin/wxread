@@ -213,6 +213,7 @@ pub(crate) enum Command {
     /// **What it answers**
     ///
     /// - `account`: the account read: its directory's name, as doctor's id.
+    /// - `own_id`: the account's own id, a wxid, as its messages carry it: a message whose sender.id equals it was sent by the account, in a direct chat and in a group alike; any other sender.id is someone else's. Compare with this, never with account, which can have a suffix no message carries.
     /// - `chat`: the chat read: `{id, display_name}`, as `wxread chats` names it.
     /// - `messages`: `[{id, at, sender, kind, <kind>, type, subtype, content}]`, newest first (oldest first with `--oldest-first`), those sent in one second in the order WeChat shows them:
     ///   - `id`: WeChat's server id of it, a string; null for one the server never saw (some notices).
@@ -319,6 +320,7 @@ pub(crate) enum Command {
     /// **What it answers**
     ///
     /// - `account`: the account read: its directory's name, as doctor's id.
+    /// - `own_id`: the account's own id: the sender.id of the messages it sent, as `wxread messages --help` says.
     /// - `query`: the text searched for, as given.
     /// - `searched`: how: "{const:BY_INDEX}" when WeChat's index was searched and what it has not indexed yet was read message by message; "{const:BY_MESSAGE}" when the account has no index and every message was read.
     /// - `messages`: `[{chat, matched, id, at, sender, kind, <kind>, type, subtype, content}]`, newest first across every chat:
@@ -1094,6 +1096,8 @@ pub(crate) struct Span {
 /// - `display_name` is the name WeChat shows them by, as `wxread contacts` answers it: the account's remark, else (in a group) their name in it, else their own name, else the name the message or post gives; a group with no name of its own by its members' names, joined by "、"; "" for none.
 ///
 /// A remarked contact is shown by the remark everywhere.
+///
+/// The account itself is named the same way, by its own id: the `own_id` that `wxread messages` and `wxread search` answer.
 #[derive(Topic)]
 #[topic(name = "names")]
 pub(crate) struct Names;
