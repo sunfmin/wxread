@@ -32,6 +32,10 @@ wxread-watch = { path = "../watch" }
 silk = { path = "../silk" }
 # Its newer one (docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md).
 opus-pure = "0.2.6"
+# The MP3 a voice message is written as when asked, encoded in-process
+# (docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md): pinned, as a
+# release of it may change the bytes a message encodes to.
+chelys-mp3 = "=0.0.3"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 # The manual, assembled from the help written where each fact lives.

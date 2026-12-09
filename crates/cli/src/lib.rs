@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use clap::{CommandFactory, FromArgMatches};
 use serde_json::{Value, json};
 
-use command::{Cli, Command, FileAction, GroupAction, Span, Which};
+use command::{Cli, Command, FileAction, GroupAction, Sound, Span, Which};
 
 // The binary each topic's `wxread help <topic>` names.
 agent_help::binary!("wxread");
@@ -203,9 +203,13 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
                 Err(e) => answer(Err(e), 1),
             };
         }
-        Command::Voice { id, account: Which { account }, chat, out, raw } => {
-            world().and_then(|w| voice::run(&w, &voice::Asked { id, account, chat, out, raw }))
-        }
+        Command::Voice {
+            id,
+            account: Which { account },
+            chat,
+            sound: Sound { out, format, raw },
+        } => world()
+            .and_then(|w| voice::run(&w, &voice::Asked { id, account, chat, out, format, raw })),
     };
     answer(result, 1)
 }

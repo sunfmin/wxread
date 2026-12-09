@@ -170,6 +170,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "chelys-core"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b08b4707d374f4bfe1bd8cfc9f07b338a46da62eb2d64f6778579a40928af6b5"
+
+[[package]]
+name = "chelys-mp3"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6569185110870966317e5f345a0e40acbe5bc79646bc963929516731df96fb65"
+dependencies = [
+ "chelys-core",
+]
+
+[[package]]
 name = "cipher"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -973,6 +988,7 @@ version = "0.1.8"
 dependencies = [
  "agent-help",
  "anyhow",
+ "chelys-mp3",
  "clap",
  "libc",
  "md5",

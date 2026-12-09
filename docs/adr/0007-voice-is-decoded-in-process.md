@@ -9,4 +9,4 @@ No other tool is run (ffmpeg, silk-v3-decoder, afconvert): an agent CLI is one b
 - `silk` is a dependency kept in the workspace, not a pure crate: like ruzstd it is not in `verify.sh`'s `PURE`, Flux does not check it, and it keeps its own idiom and license (its `LICENSE`, MIT). Its tests hold it to the reference C decoder's samples for a synthetic tone, which the CLI's tests read too.
 - A decoder that panics on bytes it was not written for is a voice that does not decode, answered as an error naming `--raw`, never a run that ends with no JSON.
 - The `--out` file is the one decrypted thing wxread writes, and only where it is told: the rule of 0003 holds for everything else.
-- Another output format (Opus, MP3) would need an encoder vendored or written the same way; WAV needs none.
+- WAV needs no encoder. MP3, the other format written, is encoded in the process too, by a crate from crates.io ([0021](0021-an-mp3-is-encoded-in-process-by-chelys.md)).
