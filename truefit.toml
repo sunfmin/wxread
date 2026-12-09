@@ -474,9 +474,7 @@ check = ["test a_wal_grown_lays_only_its_new_commits_over_what_was_read, a_frame
 name = "a-new-message-database-is-read-whole"
 says = "**A new message database** (`message_<n>` appearing) is read whole, every row of it new."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:16"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test a_message_database_that_appears_is_read, a_message_database_of_one_page_is_read_with_its_wal"]
 
 [[promise]]
 name = "watch-answers-no-message-twice-and-skips-none"
