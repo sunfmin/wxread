@@ -497,3 +497,24 @@ fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_accou
     let hiking = json["chats"].as_array().unwrap().iter().find(|c| c["id"] == "2@chatroom");
     assert_eq!(hiking.unwrap()["account_spoke"], true, "{json}");
 }
+
+#[test]
+fn no_recent_opens_no_message_database_and_answers_all_else_the_same() {
+    let world = World::new();
+    let account = with_ads(&world);
+    let whole = world.run(&["chats"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    // With no key of a message database, opening one is an error.
+    let keys = account.keys(&[SESSION_DB, CONTACT_DB]);
+    let error = world.run(&["chats"], &[("WXREAD_KEYS", &keys)]).error();
+    assert!(error.contains("no key of message/message_0.db"), "{error}");
+    let json = world.run(&["chats", "--no-recent"], &[("WXREAD_KEYS", &keys)]).ok();
+    let mut expected = whole;
+    for chat in expected["chats"].as_array_mut().unwrap() {
+        chat["recent"] = Value::Null;
+        chat["account_spoke"] = Value::Null;
+    }
+    assert_eq!(json, expected);
+    // Nor does a refusal for want of keys ask for a message database's.
+    let error = world.run(&["chats", "--no-recent"], &[]).error();
+    assert!(error.contains(SESSION_DB) && !error.contains("message/"), "{error}");
+}

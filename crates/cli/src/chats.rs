@@ -18,11 +18,13 @@ use crate::account::Account;
 use crate::store::{MESSAGE_DBS, Part, Store};
 use crate::world::World;
 
-/// What `--account`, `--with`, `--query`, `--limit` and `--cursor` said.
+/// What `--account`, `--with`, `--query`, `--no-recent`, `--limit` and
+/// `--cursor` said.
 pub struct Asked {
     pub account: Option<String>,
     pub with: Vec<String>,
     pub query: Option<String>,
+    pub no_recent: bool,
     pub limit: Option<String>,
     pub cursor: Option<String>,
 }
@@ -31,8 +33,11 @@ pub struct Asked {
 pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let limit = Limit::parse(asked.limit.as_deref(), "chats").map_err(|e| anyhow!(e))?;
     let cursor = asked.cursor.as_deref().map(Cursor::parse).transpose().map_err(|e| anyhow!(e))?;
-    let account =
-        Account::open(world, asked.account.as_deref(), &[SESSION_DB, CONTACT_DB, MESSAGE_DBS])?;
+    let mut needed = vec![SESSION_DB, CONTACT_DB];
+    if !asked.no_recent {
+        needed.push(MESSAGE_DBS);
+    }
+    let account = Account::open(world, asked.account.as_deref(), &needed)?;
     let sessions = account.database(SESSION_DB)?;
     let contact_db = account.database(CONTACT_DB)?;
     let contacts = contacts(&account)?;
@@ -45,8 +50,12 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
         wxread_chats::holding(rows, &contacts, &rooms, &asked.with, query, cursor.as_ref(), limit)
             .map_err(|e| anyhow!(e))?
     };
-    let groups: Vec<&str> =
-        page.chats.iter().filter(|c| c.kind == Kind::Group).map(|c| c.id.as_str()).collect();
+    let groups: Vec<&str> = page
+        .chats
+        .iter()
+        .filter(|c| c.kind == Kind::Group && !asked.no_recent)
+        .map(|c| c.id.as_str())
+        .collect();
     let mut spoken = spoken(&account, &contact_db, &groups)?;
     let chats: Vec<Value> = page
         .chats

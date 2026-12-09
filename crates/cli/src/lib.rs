@@ -147,8 +147,11 @@ pub fn main(args: impl IntoIterator<Item = OsString>) -> ExitCode {
         } => out_of(out).and_then(|out| {
             world().and_then(|w| file::get(&w, &file::Asked { id, thumbnail, out, account }))
         }),
-        Command::Chats { account: Which { account }, with, query, limit, cursor } => world()
-            .and_then(|w| chats::run(&w, &chats::Asked { account, with, query, limit, cursor })),
+        Command::Chats { account: Which { account }, with, query, no_recent, limit, cursor } => {
+            world().and_then(|w| {
+                chats::run(&w, &chats::Asked { account, with, query, no_recent, limit, cursor })
+            })
+        }
         Command::Contact { id, account: Which { account } } => {
             world().and_then(|w| contacts::one(&w, account.as_deref(), &id))
         }
