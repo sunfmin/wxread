@@ -255,7 +255,7 @@ check = ["test a_cached_image_and_video_are_written_and_what_wechat_does_not_hol
 
 [[promise]]
 name = "every-chat-answers-read-with"
-says = "Every chat answers `read_with`, the command that reads what it holds: `wxread messages --chat <id>` for a direct chat or a group; for a folder, `wxread chats` (each folded group is a chat of its own in the list) or `wxread articles` (official accounts' posts). Asking `wxread messages`, `voice` or `search` for a folder's messages is refused naming that command."
+says = "Every chat answers `read_with`, the command that reads what it holds: `wxread messages --chat <id>` for a direct chat or a group; for a folder, `wxread chats` (each folded group is a chat in the list) or `wxread articles`. Asking `wxread messages`, `voice` or `search` for a folder's messages is refused naming that command."
 source = "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:5"
 check = ["test a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it, a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it"]
 
