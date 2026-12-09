@@ -179,6 +179,66 @@
       "test": "wxread::cli::leave::the_manual_lists_it_apart_from_the_reading_commands",
       "hash": "d9b6f3a9796637eb",
       "reason": "it asserts the manual lists group leave under its own heading, apart from the reading commands; the help test asserts no paragraph is wrapped"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::each_way_the_keys_help_shows_to_supply_the_keys_opens_every_database",
+      "hash": "6ce5817221a1fa12",
+      "reason": "it runs each sh line the keys help shows, through /bin/sh with the binary on PATH, and asserts each opens every database: the help's examples, which no other test runs"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::the_keys_variable_is_read_and_the_flag_comes_before_it",
+      "hash": "d30a692c6ae2f1f5",
+      "reason": "it asserts WXREAD_KEYS is read (from: variable) and that --keys wins over it, with the finding naming the unkeyed databases; the ok-account test passes only --keys"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::it_writes_nothing",
+      "hash": "a54f36e1d59622ae",
+      "reason": "it asserts nothing under the world is written, with keys for two of three databases and with none: a check of the promise nothing-kept-between-runs, which no other doctor test asserts"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::the_data_directory_is_the_flag_else_the_variable_else_under_home",
+      "hash": "2935ca18a9ecf1c9",
+      "reason": "it asserts the data directory comes from --data-dir, else WXREAD_DATA_DIR, else under home, and the fix naming where; the ok-account test uses only the default"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::a_directory_it_may_not_read_is_a_finding_with_the_permission_to_grant",
+      "hash": "18e2af970ba0eaec",
+      "reason": "it asserts an unreadable message dir and data dir are each one finding whose fix is ALLOW_READING; its setup locks directories, which would change what any other test checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::no_data_directory_or_no_account_says_to_log_in",
+      "hash": "1ac0f4fdf174a6c4",
+      "reason": "it asserts a missing data directory and an empty one each say to log in to WeChat; the not-a-directory test names a different finding"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::keys_that_cannot_be_read_name_every_fault",
+      "hash": "965da0ec71c02695",
+      "reason": "it asserts an unreadable keys file and each malformed key are named, every fault at once; the ok-account test has valid keys"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::each_account_is_found_by_its_db_storage",
+      "hash": "eeae0fa2f3e5acdc",
+      "reason": "it asserts accounts are found by db_storage only, sorted, with WeChat's own all_users and a WAL file left out; the ok-account test has one account"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::an_account_whose_every_database_has_a_key_is_ok",
+      "hash": "0ee251757c690174",
+      "reason": "it asserts doctor's whole answer for an account fully keyed, and the shapes of permissions and capture; each_account asserts only ids and counts"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::with_no_keys_it_says_where_it_looked_and_points_at_the_keys_help",
+      "hash": "532498b7ad7e5b37",
+      "reason": "it asserts with no keys where it looked, unkeyed databases and the fix pointing at the keys help; it_writes_nothing asserts only the snapshot"
     }
   ],
   "kept_files": [
