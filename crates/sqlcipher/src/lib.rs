@@ -449,15 +449,10 @@ mod tests {
     }
 
     #[test]
-    fn a_database_decrypts_with_its_own_key() {
-        let db = sealed(&plain(3, 0));
-        assert_ne!(db[..16], plain(3, 0)[..16], "the salt is where the header was");
-        assert_eq!(decrypt(&key(), &db, &[]), Ok(rollback(plain(3, 0))));
-    }
-
-    #[test]
-    fn another_key_or_salt_does_not_open_it() {
+    fn a_database_opens_with_its_own_key_and_no_other_key_or_salt() {
         let db = sealed(&plain(2, 0));
+        assert_ne!(db[..16], plain(2, 0)[..16], "the salt is where the header was");
+        assert_eq!(decrypt(&key(), &db, &[]), Ok(rollback(plain(2, 0))), "its own key and salt");
         assert!(opens(&key(), page(&db, 1)));
         let other = Key { enc_key: [4; 32], salt: None };
         assert_eq!(decrypt(&other, &db, &[]), Err(Refusal::KeyDoesNotOpen));
