@@ -31,21 +31,25 @@ fn what_is_not_silk_decodes_to_nothing() {
     assert_eq!(silk::decode(TONE, 96_000), Err(silk::SilkError::InvalidSampleRate));
 }
 
-/// `tone.silk` with its `k`th packet replaced by one past the range
-/// coder's 1024 bytes, which the decoder takes as lost.
-fn with_packet_lost(k: usize) -> Vec<u8> {
+/// `tone.silk` with its `k`th packet replaced by `replaced`.
+fn with_packet(k: usize, replaced: &[u8]) -> Vec<u8> {
     const HEADER: usize = b"\x02#!SILK_V3".len();
     let mut out = TONE[..HEADER].to_vec();
     let (mut i, mut j) = (HEADER, 0);
     while let Some(&[lo, hi]) = TONE.get(i..i + 2) {
         let n = i16::from_le_bytes([lo, hi]) as usize;
-        let lost = vec![0u8; 1025];
-        let packet = if j == k { &lost[..] } else { &TONE[i + 2..i + 2 + n] };
+        let packet = if j == k { replaced } else { &TONE[i + 2..i + 2 + n] };
         out.extend((packet.len() as i16).to_le_bytes());
         out.extend(packet);
         (i, j) = (i + 2 + n, j + 1);
     }
     out
+}
+
+/// `tone.silk` with its `k`th packet replaced by one past the range
+/// coder's 1024 bytes, which the decoder takes as lost.
+fn with_packet_lost(k: usize) -> Vec<u8> {
+    with_packet(k, &[0u8; 1025])
 }
 
 #[test]
@@ -63,5 +67,16 @@ fn the_voice_carries_on_through_a_lost_packet() {
         let after = rms(&pcm[k * FRAME..k * FRAME + 48]);
         let unlost = rms(&clean[(k + 1) * FRAME..(k + 1) * FRAME + 48]);
         assert!(after > unlost / 5.0, "packet {k}: {after:.0} against {unlost:.0}");
+    }
+}
+
+#[test]
+fn a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on() {
+    const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
+    let clean = silk::decode(TONE, 24_000).unwrap();
+    for short in [&[0u8][..], &[0xff; 8]] {
+        let pcm = silk::decode(&with_packet(20, short), 24_000).unwrap();
+        assert_eq!(pcm.len(), clean.len() - FRAME, "{short:?}: its frame is dropped");
+        assert_eq!(pcm[..20 * FRAME], clean[..20 * FRAME], "{short:?}: what came before is kept");
     }
 }
