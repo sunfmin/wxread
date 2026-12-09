@@ -273,6 +273,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "already deep: its interface is wechat, idle, missing/granted, accounts_open, front_app/give_front and Window (of, look, act, restore), which hide Core Graphics, Accessibility, Vision, CGEvent and the pasteboard; its churn is group leave landing (several groups, --dry-run, telling the chat) and tests of its pure parts. Splitting the Core Foundation helpers or the event posting into files would spread one effect over small modules without narrowing any interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/messages/src/lib.rs",
+      "prod_lines": 224,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "already deep: page, message, read, recent and media_of turn rows into answers behind a few types, and the concepts that grew in it already moved to their own modules (kinds, paging, names, note, media); its churn is message kinds and the watch landing, each touching its one entry. Moving more out would leave pass-through functions"
     }
   ],
   "kept_spans": [
