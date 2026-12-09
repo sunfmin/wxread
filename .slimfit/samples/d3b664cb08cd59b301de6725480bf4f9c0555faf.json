@@ -1,0 +1,29 @@
+{
+  "tip": "d3b664cb08cd59b301de6725480bf4f9c0555faf",
+  "from": "0765ef98d49f6a0748b45175acfde4d31c0710d1",
+  "pool": 28,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/voice.rs:111:5: replace opus -> Result<Vec<i16>, String> with Ok(vec![1])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/voice/src/lib.rs:26:5: replace raw_format -> Option<&'static str> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:95:5: replace decode -> Result<Vec<i16>, String> with Ok(vec![])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/voice/src/lib.rs:99:5: replace no_out -> String with String::new()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/voice.rs:113:30: replace * with / in opus",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

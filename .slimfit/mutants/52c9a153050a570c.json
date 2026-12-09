@@ -1,0 +1,21 @@
+{
+  "tree": "d3b664cb08cd59b301de6725480bf4f9c0555faf+62be3784fe76411f",
+  "picker": "codex:01a258d3-54d7-7c71-87e2-4bb348005053:default",
+  "author": "claude-code:ead8d9b9-317d-5c30-aa34-b656982518c9:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/voice.rs:113:30: replace * with + in opus",
+        "why": "This reduces the decode buffer from 2,880 to 486 samples, which may still pass the 480-sample fixture while breaking longer Opus packets.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/voice/src/lib.rs:151: the_format_is_what_raw_says"
+    ]
+  },
+  "added_lines": 60
+}
