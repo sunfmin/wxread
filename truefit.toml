@@ -480,9 +480,9 @@ check = ["test a_message_database_that_appears_is_read, a_message_database_of_on
 name = "watch-answers-no-message-twice-and-skips-none"
 says = "**No message answered twice, none skipped**: what is past the last answered is, of each chat's table in each database, the rows above the highest `local_id` answered of it, which SQLite's AUTOINCREMENT never reuses."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:21"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test read_in_any_parts_each_row_is_answered_once, a_mark_is_never_lowered, a_checkpoint_between_two_messages_skips_none_and_answers_none_twice, a_message_database_that_appears_is_read"]
+why = "The watch is one thread that only reads: each read takes the rows as they stand and raises the marks after them, so the order it does not choose is WeChat's writer alone (a commit, a frame not yet committed, a checkpoint, a new database). The property splits every table at any row between two reads, and the watch tests read between messages, across checkpoints, mid-commit and as a database appears; a simulation of WeChat's writer would drive the same marks through the same points."
+why_until = "2027-06-30"
 concurrent = true
 
 [[promise]]
