@@ -20,8 +20,7 @@ post's is `TimelineObject/id` (the row's `tid` read as unsigned, the same
 number), the media's is its `media/id`, both in decimal. The image files
 have no extension and are sealed in V2 under the account's image key, as a
 chat's images are (`wxread-media`'s `image`). `YYYY-MM` is the month the
-post was posted, not the month WeChat cached it: files written on October
-9th of a post of September lie under `2026-09`. Its month is taken in the
+post was posted, not the month WeChat cached it. Its month is taken in the
 Mac's own time zone here; no post's month differs between it and UTC, so whether WeChat
 takes it in UTC is not told: a reader looks in every month.
 
