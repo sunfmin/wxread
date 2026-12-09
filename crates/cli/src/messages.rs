@@ -41,9 +41,11 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let account =
         Account::open(world, asked.account.as_deref(), &[CONTACT_DB, MESSAGE_DBS, MEDIA_DB_PATHS])?;
     let contact_db = account.database(CONTACT_DB)?;
-    let page = Store::open(&account, &contact_db)?.page(&chat, range, start, limit)?;
+    let store = Store::open(&account, &contact_db)?;
+    let page = store.page(&chat, range, start, limit)?;
     Ok(json!({
         "account": account.id(),
+        "own_id": store.own(),
         "chat": crate::contacts::chat(&account, &chat)?,
         "messages": page.messages,
         "next": page.next.map(|n| n.text()),

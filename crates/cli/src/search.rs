@@ -108,6 +108,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     }
     Ok(json!({
         "account": account.id(),
+        "own_id": own,
         "query": text,
         "searched": searched,
         "messages": messages,

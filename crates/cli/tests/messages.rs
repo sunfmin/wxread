@@ -375,6 +375,46 @@ fn each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_writte
     );
 }
 
+/// `own_id` is the `sender.id` of what the account sent and of nothing
+/// else, in a direct chat and in a group, as `wxread messages` and `wxread
+/// search` answer them: whether or not its directory's name has WeChat's
+/// suffix, and whether or not the account is a contact of its own.
+#[test]
+fn own_id_is_the_sender_id_of_the_messages_the_account_sent_and_of_no_other() {
+    for (dir, own_contact) in [("wxid_me_1a2b", true), ("wxid_me_1a2b", false), ("wxid_me", true)] {
+        let world = World::new();
+        let mut account = Account::new(&world.data_dir(), dir);
+        account.contacts = vec![Contact("wxid_amy", "Amy", ""), Contact(GROUP, "Hiking", "")];
+        if own_contact {
+            account.contacts.push(Contact("wxid_me", "Me", ""));
+        }
+        account.messages = vec![
+            Said::text("wxid_amy", 1, T, "wxid_me", "walk, mine"),
+            Said::text("wxid_amy", 2, T + 1, "wxid_amy", "walk, hers"),
+            Said::text(GROUP, 3, T + 2, "wxid_me", "walk, mine"),
+            Said::text(GROUP, 4, T + 3, "wxid_amy", "wxid_amy:\nwalk, hers"),
+        ];
+        account.write();
+        let keys = account.all_keys();
+        for (args, sent) in [
+            (["messages", "--chat", "wxid_amy"].as_slice(), ["1"].as_slice()),
+            (&["messages", "--chat", GROUP], &["3"]),
+            (&["search", "walk"], &["3", "1"]),
+        ] {
+            let json = world.run(args, &[("WXREAD_KEYS", &keys)]).ok();
+            assert_eq!(json["own_id"], "wxid_me", "{dir} {own_contact} {args:?}");
+            let messages = json["messages"].as_array().unwrap();
+            assert_eq!(messages.len(), 2 * sent.len(), "{json}");
+            let own: Vec<&Value> = messages
+                .iter()
+                .filter(|m| m["sender"]["id"] == json["own_id"])
+                .map(|m| &m["id"])
+                .collect();
+            assert_eq!(own, sent, "{dir} {own_contact} {args:?}");
+        }
+    }
+}
+
 #[test]
 fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
     let world = World::new();
