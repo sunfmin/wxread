@@ -1,7 +1,4 @@
 {
-  "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md": {
-    "bytes": 6217
-  },
   "docs/leave-group.md": {
     "bytes": 16513,
     "paragraph": 1288

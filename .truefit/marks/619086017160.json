@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "An answer that waited to be whole would never come, since the watch has no end.",
+  "source": "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:7",
+  "why": "why a stream: the reason for the one departure, not a promise to a reader"
+}

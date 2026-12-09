@@ -452,31 +452,31 @@ check = ["test a_key_that_stops_opening_its_database_ends_the_watch_naming_the_f
 [[promise]]
 name = "watch-help-says-it-answers-lines"
 says = "`wxread watch --help` says so in its **What it answers**, and the manual's opening says it of every command but this one (0018)."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:9"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:7"
 check = ["test watch_help_says_it_answers_lines_and_the_opening_says_it_is_the_one_exception"]
 
 [[promise]]
 name = "watch-from-answers-every-message-since-first"
 says = "Given `--from <t>`, it first answers every message sent at or after `t`, in the order below, then watches."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:13"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:12"
 check = ["test from_answers_what_was_sent_since_first"]
 
 [[promise]]
 name = "watch-lays-over-only-the-new-committed-frames"
 says = "When a database's WAL grows, it decrypts and lays over only the frames past those it read, of the same generation, whose checksums hold, through the last that ends a commit, as 0003 does; a frame past the last commit is read when its commit comes."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:14"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:13"
 check = ["test a_wal_grown_lays_only_its_new_commits_over_what_was_read, a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal, a_frame_past_the_last_commit_waits_for_its_commit, a_frame_not_yet_ending_a_commit_waits_for_it"]
 
 [[promise]]
 name = "a-new-message-database-is-read-whole"
 says = "**A new message database** (`message_<n>` appearing) is read whole, every row of it new."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:16"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:14"
 check = ["test a_message_database_that_appears_is_read, a_message_database_of_one_page_is_read_with_its_wal"]
 
 [[promise]]
 name = "watch-answers-no-message-twice-and-skips-none"
 says = "**No message answered twice, none skipped**: what is past the last answered is, of each chat's table in each database, the rows above the highest `local_id` answered of it, which SQLite's AUTOINCREMENT never reuses."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:21"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:19"
 check = ["test read_in_any_parts_each_row_is_answered_once, a_mark_is_never_lowered, a_checkpoint_between_two_messages_skips_none_and_answers_none_twice, a_message_database_that_appears_is_read"]
 why = "The watch is one thread that only reads: each read takes the rows as they stand and raises the marks after them, so the order it does not choose is WeChat's writer alone (a commit, a frame not yet committed, a checkpoint, a new database). The property splits every table at any row between two reads, and the watch tests read between messages, across checkpoints, mid-commit and as a database appears; a simulation of WeChat's writer would drive the same marks through the same points."
 why_until = "2027-06-30"
@@ -485,11 +485,11 @@ concurrent = true
 [[promise]]
 name = "a-watch-key-that-stops-opening-ends-the-watch"
 says = "**A key that stops opening its database**, or a new database the keys do not open, is a failure line naming the database and its fix, `sudo wxread keys`, then supplying the keys again, and the watch exits: never silence, never a watch that goes on answering only some of the chats."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:23"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:21"
 check = ["test a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix, a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix"]
 
 [[promise]]
 name = "watch-touches-nothing-of-wechats"
 says = "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does."
-source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:27"
+source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:22"
 check = ["test it_changes_no_file_but_wechats_and_writes_nothing_decrypted"]
