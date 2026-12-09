@@ -141,7 +141,7 @@ check = ["test each_file_is_written_at_out_answered_missing_or_refused_and_left_
 
 [[promise]]
 name = "a-voice-is-a-wav-or-its-silk-byte-for-byte"
-says = "It is written as a WAV, 16-bit mono PCM at 24 kHz, the rate WeChat records at, which every player plays; `--raw` writes the SILK as WeChat keeps it, byte for byte."
+says = "It writes a WAV, 16-bit mono PCM at 24 kHz, the rate WeChat records at, which every player plays; `--raw` writes the SILK as WeChat keeps it, byte for byte."
 source = "docs/adr/0007-voice-is-decoded-in-process.md:3"
 check = ["test a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written, raw_writes_the_silk_byte_for_byte"]
 
@@ -159,19 +159,19 @@ check = ["test a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothi
 
 [[promise]]
 name = "resign-changes-the-app-only-with-yes"
-says = "**It changes the app only with `--yes`.** Without it, `wxread resign` asks codesign what the app is signed with and answers what it would do: the entitlements it keeps, the one it adds, and the line that does it."
+says = "**It changes the app only with `--yes`.** Without it, it answers what it would do: the entitlements it keeps, the one it adds, and the line that does it."
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:7"
 check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 
 [[promise]]
 name = "resign-keeps-every-entitlement"
-says = "**It keeps every entitlement WeChat has.**"
+says = "**It keeps every entitlement WeChat has**"
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:8"
 check = ["test with_yes_it_adds_get_task_allow_keeps_the_rest_and_a_second_run_changes_nothing, merge_keeps_every_entitlement_and_adds_only_get_task_allow"]
 
 [[promise]]
 name = "resign-adds-only-get-task-allow"
-says = "The entitlements are read with `codesign -d --entitlements - --xml`, and the plist signed with is that one with `<key>com.apple.security.get-task-allow</key><true/>` added to its top dict (or a `false` one turned `true`). Dropping the others, as a bare recipe does, takes away what WeChat relies on (its sandbox, its app group, JIT). The decision is the pure crate `wxread-resign`, checked by Flux (docs/adr/0002); the binary only runs codesign."
+says = "adding `get-task-allow` to them: dropping the others, as a bare recipe does, takes away what WeChat relies on (its sandbox, its app group, JIT)."
 source = "docs/adr/0008-wxread-resign-re-signs-wechat-when-asked.md:8"
 check = ["test merge_keeps_every_entitlement_and_adds_only_get_task_allow, merge_turns_a_false_get_task_allow_true"]
 
@@ -183,7 +183,7 @@ check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 
 [[promise]]
 name = "search-reads-wechats-index-and-says-so"
-says = "`wxread search` finds messages through WeChat's own full-text index of the chats, `message/message_fts.db`, wherever the account has one, and says so in its answer (`\"searched\": \"wechat_index\"`). That index is FTS5 tables (`message_fts_v4_<n>`) declared with WeChat's own tokenizer, `MMFtsTokenizer`, which only WeChat registers: SQLite refuses to open them (`no such tokenizer`), so `MATCH` cannot run outside WeChat."
+says = "`wxread search` finds messages through WeChat's own full-text index of the chats, `message/message_fts.db`, wherever the account has one, and says so (`\"searched\": \"wechat_index\"`)."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:3"
 check = ["test a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index"]
 
@@ -196,7 +196,7 @@ check = ["test without_wechats_index_every_message_is_read_and_the_same_are_foun
 [[promise]]
 name = "an-index-entry-is-answered-only-by-its-row"
 says = "An entry does not name its database, so where two ranges hold its `local_id` each is tried, and only a row whose time and order match the entry is answered; an entry whose message is gone (deleted since) answers nothing."
-source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:5"
+source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:12"
 check = ["test the_index_answers_what_it_covers_newest_first"]
 
 [[promise]]

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Checked against a real account, the two agree but for kinds wxread reads as `unknown`; a channels feed, whose text is only in its `<finderFeed><desc>`, agrees since its link is that description.",
+  "source": "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:11",
+  "why": "a measurement against a real account"
+}
