@@ -123,3 +123,35 @@ fn first_page(file: &Path) -> Option<[u8; PAGE]> {
     }
     Some(page)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wxread_doctor::AccountSeen;
+
+    #[test]
+    fn only_a_database_of_a_whole_first_page_is_a_target_and_it_carries_that_page() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = dir.path().to_str().unwrap().to_string();
+        let mut whole = vec![7u8; PAGE];
+        whole.extend_from_slice(b"past the first page");
+        std::fs::write(dir.path().join("whole.db"), &whole).unwrap();
+        std::fs::write(dir.path().join("short.db"), vec![7u8; PAGE - 1]).unwrap();
+        let accounts = vec![
+            AccountSeen {
+                id: "unlisted_1".into(),
+                db_storage: storage.clone(),
+                databases: Err("macOS refused".into()),
+            },
+            AccountSeen {
+                id: "wxid_a_1".into(),
+                db_storage: storage,
+                databases: Ok(vec!["whole.db".into(), "short.db".into(), "gone.db".into()]),
+            },
+        ];
+        let found = targets(Listing::Accounts(accounts));
+        assert_eq!(found.iter().map(|t| t.path.as_str()).collect::<Vec<_>>(), ["whole.db"]);
+        assert_eq!(found[0].page1, [7u8; PAGE]);
+        assert!(targets(Listing::Missing).is_empty());
+    }
+}
