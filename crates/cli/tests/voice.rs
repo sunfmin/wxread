@@ -16,9 +16,15 @@ const TONE: &[u8] = include_bytes!("../../silk/tests/tone.silk");
 /// 16 kHz mono at 64 kb/s, as libopus (ffmpeg's) encodes them.
 const OPUS_TONE: &[u8] = include_bytes!("tone.opus_raw");
 
-/// The Opus tone, then a packet lost: 1.22 s.
+/// The Opus tone, a packet lost, then the longest packet Opus has, 120 ms:
+/// the tone's last frame (its last packet after the first byte) six times
+/// over. 1.34 s.
 fn opus_tone() -> Vec<u8> {
-    [OPUS_TONE, &[0, 0]].concat()
+    let frame = &OPUS_TONE[OPUS_TONE.len() - 185..];
+    // The tone's own first byte, 0xb8, but for a count of frames after it.
+    let long = [&[0xbb, 6], frame.repeat(6).as_slice()].concat();
+    let len = u16::try_from(long.len()).unwrap().to_le_bytes();
+    [OPUS_TONE, &[0, 0], &len, &long].concat()
 }
 
 const T: i64 = 1_760_000_000;
@@ -52,7 +58,7 @@ fn account(world: &World) -> Account {
         voice(102, 3000, None),
         voice(103, 900, None),
         Said::text("wxid_amy", 104, T + 104, "wxid_amy", "hello"),
-        voice(105, 1220, None),
+        voice(105, 1340, None),
         voice(106, 900, None),
     ];
     account.voices = vec![
@@ -150,10 +156,14 @@ fn an_opus_voice_decodes_to_the_same_wav_and_raw_writes_it_byte_for_byte() {
     let path = out(&world, "amy.wav");
     let json = world.run(&["voice", "105", "--chat", "wxid_amy", "--out", &path], &env).ok();
     let wav = std::fs::read(&path).unwrap();
-    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("wav"), &json!(1220)));
+    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("wav"), &json!(1340)));
     assert_eq!(json["size"], wav.len());
     let pcm: Vec<i16> = wav[44..].as_chunks().0.iter().map(|s| i16::from_le_bytes(*s)).collect();
-    assert_eq!(pcm.len(), 29_280, "61 packets of 20 ms at 24 kHz, the lost one too");
+    assert_eq!(
+        pcm.len(),
+        32_160,
+        "at 24 kHz, 61 packets of 20 ms, the lost one too, and one of 120"
+    );
     assert_eq!(wav, wxread_voice::wav(&pcm, 24_000).unwrap(), "the WAV a SILK voice is written as");
     // The tone itself: 440 rises through zero a second, over the last second.
     let rises = pcm[4_800..28_800].windows(2).filter(|w| w[0] < 0 && w[1] >= 0).count();
@@ -163,7 +173,7 @@ fn an_opus_voice_decodes_to_the_same_wav_and_raw_writes_it_byte_for_byte() {
     let json =
         world.run(&["voice", "105", "--chat", "wxid_amy", "--out", &raw, "--raw"], &env).ok();
     assert_eq!(std::fs::read(&raw).unwrap(), opus_tone());
-    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("opus"), &json!(1220)));
+    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("opus"), &json!(1340)));
     assert_eq!(json["size"], opus_tone().len());
 
     let none = out(&world, "none.wav");
@@ -195,7 +205,7 @@ fn wechats_transcription_is_on_the_message_when_the_account_made_one_and_null_ot
             ),
             (
                 "105",
-                &json!({ "length_ms": 1220, "transcription": null, "file_present": true, "thumbnail_present": null })
+                &json!({ "length_ms": 1340, "transcription": null, "file_present": true, "thumbnail_present": null })
             ),
             (
                 "103",
