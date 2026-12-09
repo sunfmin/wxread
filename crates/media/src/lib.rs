@@ -13,7 +13,7 @@
 //!   `<name>_thumb.jpg`;
 //! - a file: `msg/file/<YYYY-MM>/<name>`, the one of its size when several
 //!   share its name;
-//! - a voice message: its SILK bytes in `message/media_<n>.db`'s
+//! - a voice message: its SILK or Opus bytes in `message/media_<n>.db`'s
 //!   `VoiceInfo`, by the message's server id;
 //! - a sticker: on WeChat's CDN, at its address, checked against its MD5;
 //! - an item of a note sent into a chat: under the note's own directory,
@@ -234,6 +234,10 @@ pub fn is_sticker(bytes: &[u8], md5: &str) -> bool {
     format!("{:x}", md5::compute(bytes)).eq_ignore_ascii_case(md5)
 }
 
+/// What a voice message's sound starts with when it is Opus, in WeChat's
+/// own container of it.
+pub const OPUS_RAW: &[u8] = b"#!OPUS_RAW_V1";
+
 /// What a file is, from its first bytes: a content type,
 /// application/octet-stream for what is not known.
 pub fn content_type(head: &[u8]) -> &'static str {
@@ -255,6 +259,8 @@ pub fn content_type(head: &[u8]) -> &'static str {
         "video/mp4"
     } else if at(0, b"#!SILK") || at(0, b"\x02#!SILK") {
         "audio/silk"
+    } else if at(0, OPUS_RAW) {
+        "audio/opus"
     } else if at(0, b"#!AMR") {
         "audio/amr"
     } else if at(0, b"%PDF") {
@@ -484,6 +490,7 @@ mod tests {
         assert_eq!(content_type(b"wxgf\x01"), "image/wxgf");
         assert_eq!(content_type(b"\0\0\0\x1cftypmp42"), "video/mp4");
         assert_eq!(content_type(b"\x02#!SILK_V3"), "audio/silk");
+        assert_eq!(content_type(b"#!OPUS_RAW_V1\x02\x01\0"), "audio/opus");
         assert_eq!(content_type(b"%PDF-1.7"), "application/pdf");
         assert_eq!(content_type(b"RIFF\0\0\0\0WEBPVP8"), "image/webp");
         assert_eq!(content_type(b""), "application/octet-stream");

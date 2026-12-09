@@ -1,7 +1,7 @@
 //! `wxread voice`: finds one voice message in its chat's message
 //! databases, its sound in the account's media databases, decodes the
-//! SILK in-process (docs/adr/0007-voice-is-decoded-in-process.md) and
-//! writes the file `--out` names: the one file wxread writes.
+//! SILK or Opus in-process (docs/adr/0007-voice-is-decoded-in-process.md)
+//! and writes the file `--out` names: the one file wxread writes.
 
 use std::path::PathBuf;
 
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use wxread_media::Held;
 use wxread_messages::{Chat, Names};
 use wxread_schema::CONTACT_DB;
-use wxread_voice::{Format, SAMPLE_RATE};
+use wxread_voice::SAMPLE_RATE;
 
 use crate::account::Account;
 use crate::media::{self, MEDIA_DB_PATHS};
@@ -32,7 +32,6 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let chat = messages::chat(asked.chat.as_deref())?;
     let id = wxread_voice::message_id(&asked.id).map_err(|e| anyhow!(e))?;
     let out = asked.out.clone().ok_or_else(|| anyhow!(wxread_voice::no_out()))?;
-    let format = Format::of(asked.raw);
     let account =
         Account::open(world, asked.account.as_deref(), &[CONTACT_DB, MESSAGE_DBS, MEDIA_DB_PATHS])?;
     let mut found = false;
@@ -57,21 +56,20 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     if kind != "voice" {
         return Err(anyhow!(wxread_voice::not_a_voice(id, &chat, kind)));
     }
-    let silk = media::voices(&account, Some(&chat), Some(id))?
+    let sound = media::voices(&account, Some(&chat), Some(id))?
         .into_iter()
         .next()
-        .map(|(_, silk)| silk)
+        .map(|(_, sound)| sound)
         .ok_or_else(|| anyhow!(wxread_voice::no_sound(id, &chat, account.id())))?;
-    let pcm = decode(&silk);
-    let bytes = match format {
-        Format::Silk => silk,
-        Format::Wav => {
-            let pcm =
-                pcm.as_ref().map_err(|why| anyhow!(wxread_voice::undecodable(id, &chat, why)))?;
-            wxread_voice::wav(pcm, SAMPLE_RATE).ok_or_else(|| {
-                anyhow!(wxread_voice::undecodable(id, &chat, "longer than a WAV holds"))
-            })?
-        }
+    let pcm = decode(&sound);
+    let (format, bytes) = if asked.raw {
+        (wxread_voice::raw_format(&sound), sound)
+    } else {
+        let undecodable = |why: &str| anyhow!(wxread_voice::undecodable(id, &chat, &sound, why));
+        let pcm = pcm.as_ref().map_err(|why| undecodable(why))?;
+        let wav = wxread_voice::wav(pcm, SAMPLE_RATE)
+            .ok_or_else(|| undecodable("longer than a WAV holds"))?;
+        (Some(wxread_voice::WAV), wav)
     };
     let path = std::path::absolute(&out).unwrap_or(out);
     let shown = path.display().to_string();
@@ -82,7 +80,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
         "chat": crate::contacts::chat(&account, &chat)?,
         "id": id.to_string(),
         "path": shown,
-        "format": format.name(),
+        "format": format,
         "duration_ms": pcm.ok().and_then(|pcm| wxread_voice::duration_ms(pcm.len(), SAMPLE_RATE)),
         "size": bytes.len(),
         "length_ms": message["voice"]["length_ms"],
@@ -90,17 +88,39 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     }))
 }
 
-/// The samples `silk` decodes to at [`SAMPLE_RATE`], or why it does not
+/// The samples `sound` decodes to at [`SAMPLE_RATE`], or why it does not
 /// decode: a decoder that panics on bytes it was not written for is a
 /// failure to decode, not the end of the run.
-fn decode(silk: &[u8]) -> Result<Vec<i16>, String> {
+fn decode(sound: &[u8]) -> Result<Vec<i16>, String> {
     let quiet = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
-    let decoded = std::panic::catch_unwind(|| silk::decode(silk, SAMPLE_RATE));
+    let decoded = std::panic::catch_unwind(|| match wxread_voice::opus_packets(sound) {
+        Some(packets) => opus(&packets),
+        None => silk::decode(sound, SAMPLE_RATE).map_err(|e| e.to_string()),
+    });
     std::panic::set_hook(quiet);
     match decoded {
-        Ok(Ok(pcm)) => Ok(pcm),
-        Ok(Err(e)) => Err(e.to_string()),
+        Ok(decoded) => decoded,
         Err(_) => Err("the decoder failed on it".to_string()),
     }
+}
+
+/// The samples Opus `packets` decode to at [`SAMPLE_RATE`], mono; a lost one
+/// (empty) is concealed for the 20 ms WeChat's packets last.
+fn opus(packets: &[&[u8]]) -> Result<Vec<i16>, String> {
+    const LOST: usize = SAMPLE_RATE as usize / 50;
+    // The longest an Opus packet lasts: 120 ms.
+    let mut frame = [0; LOST * 6];
+    if packets.is_empty() {
+        return Err("it holds no packet".to_string());
+    }
+    let mut decoder =
+        opus_pure::OpusDecoder::new(SAMPLE_RATE as i32, 1).map_err(|e| e.to_string())?;
+    let mut pcm = Vec::new();
+    for packet in packets {
+        let most = if packet.is_empty() { LOST } else { frame.len() };
+        let n = decoder.decode_s16(packet, most, &mut frame).map_err(|e| e.to_string())?;
+        pcm.extend_from_slice(&frame[..n]);
+    }
+    Ok(pcm)
 }

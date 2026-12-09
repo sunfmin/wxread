@@ -99,7 +99,7 @@ pub fn media_dbs(account: &Account) -> anyhow::Result<Vec<String>> {
 }
 
 /// The voice messages of `chat` the media databases hold, or with
-/// `server_id` that one: each one's server id and its SILK bytes.
+/// `server_id` that one: each one's server id and its sound, as WeChat keeps it.
 pub fn voices(
     account: &Account,
     chat: Option<&str>,

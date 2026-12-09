@@ -12,6 +12,15 @@ use crate::synthetic::{Account, Said, Voice, field};
 /// message: the SILK decoder's own reference.
 const TONE: &[u8] = include_bytes!("../../silk/tests/tone.silk");
 
+/// 1.2 s of a 440 Hz tone in WeChat's newer container: 60 packets of 20 ms,
+/// 16 kHz mono at 64 kb/s, as libopus (ffmpeg's) encodes them.
+const OPUS_TONE: &[u8] = include_bytes!("tone.opus_raw");
+
+/// The Opus tone, then a packet lost: 1.22 s.
+fn opus_tone() -> Vec<u8> {
+    [OPUS_TONE, &[0, 0]].concat()
+}
+
 const T: i64 = 1_760_000_000;
 
 /// A voice message of `length_ms` from Amy, server id `id`, its
@@ -34,8 +43,8 @@ fn voice(id: i64, length_ms: u32, heard: Option<&str>) -> Said {
 }
 
 /// Amy's chat: the tone, converted to text; another voice, not converted,
-/// whose sound WeChat does not hold; a third whose sound is not SILK; and
-/// a text.
+/// whose sound WeChat does not hold; a third whose sound is neither SILK nor
+/// Opus; a text; the tone in Opus; and an Opus sound with no packet.
 fn account(world: &World) -> Account {
     let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
     account.messages = vec![
@@ -43,10 +52,14 @@ fn account(world: &World) -> Account {
         voice(102, 3000, None),
         voice(103, 900, None),
         Said::text("wxid_amy", 104, T + 104, "wxid_amy", "hello"),
+        voice(105, 1220, None),
+        voice(106, 900, None),
     ];
     account.voices = vec![
         Voice("wxid_amy", 101, TONE.to_vec()),
         Voice("wxid_amy", 103, b"#!AMR\nnot silk".to_vec()),
+        Voice("wxid_amy", 105, opus_tone()),
+        Voice("wxid_amy", 106, b"#!OPUS_RAW_V1\x02\x01\0".to_vec()),
     ];
     account.write();
     account
@@ -121,11 +134,42 @@ fn raw_writes_the_silk_byte_for_byte() {
     let json =
         world.run(&["voice", "103", "--chat", "wxid_amy", "--out", &path, "--raw"], &env).ok();
     assert_eq!(std::fs::read(&path).unwrap(), b"#!AMR\nnot silk");
-    assert_eq!(json["duration_ms"], Value::Null);
+    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("amr"), &Value::Null));
     let wav = out(&world, "odd.wav");
     let error = world.run(&["voice", "103", "--chat", "wxid_amy", "--out", &wav], &env).error();
     assert!(error.contains("does not decode as SILK") && error.contains("--raw"), "{error}");
     assert!(!std::path::Path::new(&wav).exists(), "nothing written on a refusal");
+}
+
+#[test]
+fn an_opus_voice_decodes_to_the_same_wav_and_raw_writes_it_byte_for_byte() {
+    let world = World::new();
+    let account = account(&world);
+    let keys = account.all_keys();
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    let path = out(&world, "amy.wav");
+    let json = world.run(&["voice", "105", "--chat", "wxid_amy", "--out", &path], &env).ok();
+    let wav = std::fs::read(&path).unwrap();
+    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("wav"), &json!(1220)));
+    assert_eq!(json["size"], wav.len());
+    let pcm: Vec<i16> = wav[44..].as_chunks().0.iter().map(|s| i16::from_le_bytes(*s)).collect();
+    assert_eq!(pcm.len(), 29_280, "61 packets of 20 ms at 24 kHz, the lost one too");
+    assert_eq!(wav, wxread_voice::wav(&pcm, 24_000).unwrap(), "the WAV a SILK voice is written as");
+    // The tone itself: 440 rises through zero a second, over the last second.
+    let rises = pcm[4_800..28_800].windows(2).filter(|w| w[0] < 0 && w[1] >= 0).count();
+    assert!((439..=441).contains(&rises), "{rises} Hz");
+
+    let raw = out(&world, "amy.opus");
+    let json =
+        world.run(&["voice", "105", "--chat", "wxid_amy", "--out", &raw, "--raw"], &env).ok();
+    assert_eq!(std::fs::read(&raw).unwrap(), opus_tone());
+    assert_eq!((&json["format"], &json["duration_ms"]), (&json!("opus"), &json!(1220)));
+    assert_eq!(json["size"], opus_tone().len());
+
+    let none = out(&world, "none.wav");
+    let error = world.run(&["voice", "106", "--chat", "wxid_amy", "--out", &none], &env).error();
+    assert!(error.contains("does not decode as Opus") && error.contains("--raw"), "{error}");
+    assert!(!std::path::Path::new(&none).exists(), "nothing written on a refusal");
 }
 
 #[test]
@@ -145,6 +189,14 @@ fn wechats_transcription_is_on_the_message_when_the_account_made_one_and_null_ot
     assert_eq!(
         voices,
         [
+            (
+                "106",
+                &json!({ "length_ms": 900, "transcription": null, "file_present": true, "thumbnail_present": null })
+            ),
+            (
+                "105",
+                &json!({ "length_ms": 1220, "transcription": null, "file_present": true, "thumbnail_present": null })
+            ),
             (
                 "103",
                 &json!({ "length_ms": 900, "transcription": null, "file_present": true, "thumbnail_present": null })

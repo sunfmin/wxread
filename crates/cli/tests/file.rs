@@ -37,6 +37,7 @@ fn png(n: u8) -> Vec<u8> {
 
 const MP4: &[u8] = b"\0\0\0\x18ftypmp42\0\0\0\0mp42isomthe video";
 const SILK: &[u8] = b"\x02#!SILK_V3 the sound";
+const OPUS: &[u8] = b"#!OPUS_RAW_V1\x02\x01\0 the sound";
 const PDF: &[u8] = b"%PDF-1.7 topo";
 const STICKER: &[u8] = b"GIF89a the sticker";
 
@@ -124,8 +125,9 @@ fn account(world: &World) -> Account {
         said(9111, 34, r#"<msg><voicemsg voicelength="900"/></msg>"#, Vec::new()),
         said(9112, 34, r#"<msg><voicemsg voicelength="900"/></msg>"#, Vec::new()),
         Said::text(GROUP, 9113, T, "wxid_bob", "wxid_bob:\nhello"),
+        said(9114, 34, r#"<msg><voicemsg voicelength="900"/></msg>"#, Vec::new()),
     ];
-    account.voices = vec![Voice(GROUP, 9111, SILK.to_vec())];
+    account.voices = vec![Voice(GROUP, 9111, SILK.to_vec()), Voice(GROUP, 9114, OPUS.to_vec())];
     let img = |month: &str, name: &str| {
         format!("msg/attach/{}/{month}/Img/{name}", wxread_media::chat_dir(GROUP))
     };
@@ -209,6 +211,7 @@ fn each_file_is_written_at_out_answered_missing_or_refused_and_left_nowhere_else
         ("9107", false, PDF.to_vec(), "application/pdf"),
         ("9108", false, STICKER.to_vec(), "image/gif"),
         ("9111", false, SILK.to_vec(), "audio/silk"),
+        ("9114", false, OPUS.to_vec(), "audio/opus"),
     ] {
         let path = at(&format!("{id}-{thumbnail}"));
         let extra: &[&str] = if thumbnail { &["--thumbnail"] } else { &[] };
@@ -284,6 +287,7 @@ fn each_file_is_written_at_out_answered_missing_or_refused_and_left_nowhere_else
             "9107-false",
             "9108-false",
             "9111-false",
+            "9114-false",
             "again.jpg",
             "img4.jpg",
         ]

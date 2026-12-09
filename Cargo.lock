@@ -620,6 +620,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "opus-pure"
+version = "0.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5698f600b1e6ade6b0122e8de6f94c30cb2d15cd74df2e0e34ebaeca3c6ba7f7"
+
+[[package]]
 name = "pbkdf2"
 version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -972,6 +978,7 @@ dependencies = [
  "md5",
  "notify",
  "objc2",
+ "opus-pure",
  "rusqlite",
  "ruzstd",
  "serde_json",
@@ -1176,6 +1183,7 @@ name = "wxread-voice"
 version = "0.1.8"
 dependencies = [
  "proptest",
+ "wxread-media",
 ]
 
 [[package]]

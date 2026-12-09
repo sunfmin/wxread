@@ -118,7 +118,7 @@ pub const MEDIA_DBS: &str = "message/media_";
 /// message's `chat_name_id` being its chat's rowid here.
 pub const MEDIA_NAME2ID: &str = "CREATE TABLE Name2Id(user_name TEXT PRIMARY KEY)";
 
-/// In each media database: each voice message's SILK bytes, `voice_data`,
+/// In each media database: each voice message's sound, `voice_data`,
 /// by its `svr_id`, the message's server id.
 pub const VOICE_INFO: &str = "CREATE TABLE VoiceInfo(chat_name_id INTEGER, create_time INTEGER, local_id INTEGER, svr_id INTEGER, voice_data BLOB, data_index TEXT DEFAULT '0')";
 

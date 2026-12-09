@@ -380,7 +380,7 @@ pub(crate) enum Command {
     ///
     /// **What it writes**
     ///
-    /// The one file `--out` names, and nothing else: the sound decoded from WeChat's SILK inside wxread, with no other tool, as a WAV (16-bit mono PCM at {const:SAMPLE_RATE} Hz), which every player plays; with `--raw`, the SILK exactly as WeChat keeps it. A file already there is replaced.
+    /// The one file `--out` names, and nothing else: the sound decoded from what WeChat keeps, SILK (#!SILK_V3) or, for newer messages, Opus (#!OPUS_RAW_V1), inside wxread, with no other tool, as a WAV (16-bit mono PCM at {const:SAMPLE_RATE} Hz), which every player plays; with `--raw`, the sound exactly as WeChat keeps it. A file already there is replaced.
     ///
     /// **What it answers**
     ///
@@ -388,8 +388,8 @@ pub(crate) enum Command {
     /// - `chat`: the chat read: `{id, display_name}`, as `wxread chats` names it.
     /// - `id`: the message's id, a string.
     /// - `path`: the file written, its absolute path.
-    /// - `format`: "wav", or "silk" with `--raw`.
-    /// - `duration_ms`: how long the sound lasts, in milliseconds, as decoded; null for a `--raw` SILK that does not decode.
+    /// - `format`: "wav"; with `--raw`, what WeChat keeps, by its first bytes: "silk", "opus" (#!OPUS_RAW_V1: Opus packets in WeChat's own container, which players do not open), or another audio format's name; null when they do not say.
+    /// - `duration_ms`: how long the sound lasts, in milliseconds, as decoded; null for a `--raw` sound that does not decode.
     /// - `size`: the bytes written.
     /// - `length_ms`: how long WeChat says the message is, in milliseconds; null when it does not say.
     /// - `transcription`: the text WeChat heard in it, when the account converted it to text in WeChat (转文字); null when it did not, or WeChat heard nothing. `wxread messages` shows it too, as the voice's transcription.
@@ -411,10 +411,10 @@ pub(crate) enum Command {
         /// The chat it is in, its id as `wxread chats` lists it (a wxid, or a group's `<n>@chatroom`); required.
         #[arg(long, value_name = "ID", verbatim_doc_comment)]
         chat: Option<String>,
-        /// The file to write: a WAV, or with `--raw` the SILK as WeChat keeps it; required.
+        /// The file to write: a WAV, or with `--raw` the SILK or Opus as WeChat keeps it; required.
         #[arg(long, value_name = "PATH", verbatim_doc_comment)]
         out: Option<PathBuf>,
-        /// Write the SILK as WeChat keeps it, byte for byte, instead of a WAV.
+        /// Write the SILK or Opus as WeChat keeps it, byte for byte, instead of a WAV.
         #[arg(long, verbatim_doc_comment)]
         raw: bool,
     },
@@ -1004,7 +1004,7 @@ pub(crate) enum FileAction {
     /// - `image`: msg/attach/<md5 of the chat id>/<YYYY-MM>/Img/<name>_h.dat, else <name>.dat; its thumbnail <name>_t.dat. Sealed: the older XOR format, V1, or V2 under the account's image key, which wxread derives from WeChat's kvcomm files (key_<code>_….statistic, under WeChat's Documents/{const:KVCOMM_DIR}) and the account's id, the one that opens the account's first image. Decrypted in memory.
     /// - `video`: msg/video/<YYYY-MM>/<name>.mp4; its thumbnail <name>_thumb.jpg.
     /// - `file`: msg/file/<YYYY-MM>/<stored_as>, the one of the size the message says when several share its name.
-    /// - `voice`: its SILK bytes in message/media_<n>.db.
+    /// - `voice`: its SILK or Opus bytes in message/media_<n>.db.
     /// - `sticker`: fetched from WeChat's CDN at its url, with macOS's own curl, into memory, and checked against its md5.
     ///
     /// A note's item's file (its file_id {const:NOTE_FILE}<message>:<item>): the note's message, by its id, in the message databases, then the file under the note's own directory in the chat's, msg/attach/<md5 of the chat id>/<YYYY-MM>/Rec/<dir> (<dir> named in the message's packed_info_data), by the item's place in the note (0 its first):
@@ -1032,7 +1032,7 @@ pub(crate) enum FileAction {
     /// - `path`: where it was written: `--out`, made absolute.
     /// - `size`: its bytes.
     /// - `sha256`: the SHA-256 of them, in lowercase hex.
-    /// - `content_type`: what its first bytes say it is: image/jpeg, image/png, image/gif, image/wxgf (WeChat's own image format, which few viewers read), video/mp4, audio/silk, application/pdf, …; application/octet-stream for what they do not say.
+    /// - `content_type`: what its first bytes say it is: image/jpeg, image/png, image/gif, image/wxgf (WeChat's own image format, which few viewers read), video/mp4, audio/silk, audio/opus (a voice message's #!OPUS_RAW_V1), application/pdf, …; application/octet-stream for what they do not say.
     ///
     /// When WeChat does not hold the file (it holds only the thumbnail, or cleared it, or never downloaded it), the answer, exit 0:
     ///
@@ -1049,7 +1049,7 @@ pub(crate) enum FileAction {
     /// - A note's own id is not a file's: `wxread file get <its id>` is an error saying to pass one of its items' file_id. A note's video or voice message has none: where WeChat keeps it is not known.
     /// - Images sealed under the account's key need the kvcomm files WeChat for Mac writes on this Mac: with none that opens them, the error says to log in to WeChat for Mac here and run again.
     /// - A sticker is fetched from WeChat's CDN, so it needs the network; one the CDN no longer serves is missing.
-    /// - A voice message is SILK (audio/silk), as WeChat records it: convert it with a SILK decoder to play it elsewhere.
+    /// - A voice message is written as WeChat keeps it, SILK (audio/silk) or Opus in WeChat's own container, #!OPUS_RAW_V1 (audio/opus, not an Ogg .opus file), which players do not open: `wxread voice` writes it as a WAV that plays.
     /// - The keys must open every message database, and for a voice message every message/media_<n>.db, or for a favorite's file favorite/favorite.db, or for a Moment's medium sns/sns.db and contact/contact.db; one missing is an error naming it, fixed by `sudo wxread keys`, then supplying the keys again.
     #[command(verbatim_doc_comment)]
     Get {
