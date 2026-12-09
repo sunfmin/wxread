@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Calling its leave-group function inside its process instead means injecting code into an app the account's chats run through, which WeChat's client can tell, putting the account at risk, and finding the function again in every build.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:14",
+  "why": "why the window rather than WeChat's code: the reason for the decision, which the promises of How keep"
+}

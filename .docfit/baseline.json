@@ -1,8 +1,4 @@
 {
-  "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md": {
-    "bytes": 4839,
-    "paragraph": 774
-  },
   "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md": {
     "bytes": 3964
   },
