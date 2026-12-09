@@ -437,9 +437,6 @@ says = "**What belongs to no command is a topic**, `wxread help <topic>`: how ev
 source = "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:11"
 check = ["test help_shows_a_topic_and_refuses_one_there_is_not"]
 
-# wxread watch (docs/adr/0019) is decided, not built: its promises are
-# kept until its code exists, then each is given its test.
-
 [[promise]]
 name = "watch-reads-only-what-wechat-writes"
 says = "`wxread watch` is one run that stays: it reads each message database once, then only what WeChat writes to it, and answers each new message of any chat of the account as it reads it."
@@ -495,6 +492,4 @@ check = ["test a_key_that_stops_opening_its_database_ends_the_watch_naming_the_f
 name = "watch-touches-nothing-of-wechats"
 says = "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:27"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test it_changes_no_file_but_wechats_and_writes_nothing_decrypted"]
