@@ -214,19 +214,19 @@ check = ["test a_favorites_file_is_written_unsealed_as_the_file_it_is"]
 [[promise]]
 name = "a-favorites-source-is-its-source"
 says = "A favorite's source is read from its `<source>`: in a group `fromusr` is the group and `realchatname` the member who said it; in a direct chat `fromusr` said it, to `tousr`. The row's own columns of the same are read only when the content does not."
-source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:11"
+source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:13"
 check = ["test what_was_said_directly_is_from_its_sayer_in_the_chat_with_the_other"]
 
 [[promise]]
 name = "a-missing-favorite-says-to-open-it"
 says = "WeChat downloads a favorite's file only when it is opened in its Favorites, so most are missing; the fix says to open that favorite."
-source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:13"
+source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:15"
 check = ["test what_wechat_does_not_hold_says_how_to_make_it_fetch_it, a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix"]
 
 [[promise]]
 name = "keys-without-favorites-say-to-open-favorites"
 says = "WeChat may hold the key of `favorite/favorite.db` only once its Favorites has been opened, so keys without it are an error saying to open Favorites and read the keys again."
-source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:15"
+source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:17"
 check = ["test keys_without_the_favorites_databases_name_it_and_how_to_get_it"]
 
 [[promise]]
