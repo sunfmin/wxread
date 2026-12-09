@@ -1,0 +1,16 @@
+{
+  "tree": "044e729ea3eb00edf07fa186de969f92de173c7d+d1fba762150c532c",
+  "picker": "codex:01a25ac5-b304-7502-ab81-0d85bb54d7ec:default",
+  "author": "claude-code:246e498e-18df-511f-aaa7-de4cf329d42d:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/messages.rs:68:5: replace kind_help -> String with \"xyzzy\".into()",
+        "why": "If tests only check that help renders with a nonempty description, this can survive even though it removes the new explanation that recalled content is unavailable.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 1
+}
