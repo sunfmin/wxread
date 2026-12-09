@@ -1,11 +1,4 @@
 {
-  "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md": {
-    "bytes": 3572,
-    "pointers": [
-      "help.txt",
-      "short.txt"
-    ]
-  },
   "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md": {
     "bytes": 6217
   },

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "It is now one Markdown manual that [agent-help](https://github.com/sunfmin/agent-cli/tree/main/crates/agent-help) assembles, as every agent-cli tool's is.",
+  "source": "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md:3",
+  "why": "the context of the decision"
+}
