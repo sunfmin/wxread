@@ -11,7 +11,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use serde_json::{Value, json};
 
 use crate::common::{World, snapshot};
-use crate::synthetic::{Account, Contact, Group, Said};
+use crate::synthetic::{Account, Contact, Group, MEDIA_DB, Said, Voice};
 
 const GROUP: &str = "123@chatroom";
 const AT: i64 = 1_760_000_000;
@@ -240,6 +240,26 @@ fn an_id_that_is_no_group_is_refused_with_its_fix() {
     let answer = world.run(&["group", "leave"], &[]);
     assert_eq!(answer.code, 2);
     assert!(answer.error().contains("not provided: <ID>"));
+}
+
+/// A chat WeChat holds but whose newest messages cannot be read is no
+/// chat without messages: its failure is answered, not a plan of nothing.
+#[test]
+fn newest_messages_that_cannot_be_read_are_refused_not_planned_as_none() {
+    let world = World::new();
+    let mut account = account(&world);
+    account.messages.push(Said {
+        local_type: 34,
+        content: r#"<msg><voicemsg voicelength="3200"/></msg>"#.into(),
+        ..Said::text(GROUP, 3, AT + 120, "wxid_amy", "")
+    });
+    account.voices = vec![Voice(GROUP, 3, b"#!SILK_V3".to_vec())];
+    account.write();
+    let unkeyed: Vec<String> =
+        account.databases().into_iter().filter(|db| db != MEDIA_DB).collect();
+    let keys = account.keys(&unkeyed.iter().map(String::as_str).collect::<Vec<_>>());
+    let error = world.run(&["group", "leave", GROUP], &[("WXREAD_KEYS", &keys)]).error();
+    assert!(error.contains("no key of message/media_0.db"), "{error}");
 }
 
 /// Where a group's notice of the account leaving is looked for once

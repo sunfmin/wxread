@@ -1,0 +1,13 @@
+{
+  "tip": "c0489fe3a6bb61c07e230c644ff5d6a8d4de7eb9",
+  "from": "2e82670fdfc232f74446271c2a347ac07ad49309",
+  "pool": 1,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/silk/src/decode_parameters.rs:99:5: replace decode_parameters -> DecodeParametersOutput with Default::default()",
+        "outcome": "unviable"
+      }
+    ]
+  }
+}

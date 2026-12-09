@@ -1,0 +1,43 @@
+{
+  "tree": "c0489fe3a6bb61c07e230c644ff5d6a8d4de7eb9+6995625926875030",
+  "picker": "codex:01a25b9b-3819-7561-a215-5f02cde6abde:default",
+  "author": "claude-code:643489d0-81ed-5f95-9162-a675f4bde09e:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/leave.rs:240:19: replace match guard e.is::<NoMessages>() with true in target",
+        "why": "The merged plan test covers an empty chat, so it may miss a database read error being treated as an empty chat.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:273:5: replace local_minute -> Option<u32> with None",
+        "why": "The consolidated leave tests check plans and blockers, so they may miss losing the minute used to identify a message without text.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:243:12: replace ^= with |= in mac_key",
+        "why": "Fixture encryption and verification can agree on the same wrong MAC key derivation, allowing the merged test to pass.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/contacts.rs:50: contacts_lists_every_contact_by_id_with_what_wechat_holds",
+      "crates/cli/tests/contacts.rs:115: contact_answers_one_contact_in_full",
+      "crates/cli/tests/contacts.rs:129: group_answers_its_name_notice_owner_and_every_member_named_in_it",
+      "crates/cli/tests/leave.rs:158: with_yes_what_blocks_it_is_refused_before_the_window_is_touched",
+      "crates/cli/tests/leave.rs:170: with_dry_run_what_blocks_it_is_refused_before_the_window_is_touched",
+      "crates/cli/tests/leave.rs:218: groups_shown_alike_are_each_planned_to_be_told_by_their_chats",
+      "crates/cli/tests/leave.rs:235: a_group_of_the_same_name_the_account_has_left_does_not_stop_it",
+      "crates/cli/tests/leave.rs:298: group_still_answers_a_group",
+      "crates/cli/tests/leave.rs:347: it_answers_exactly_the_keys_its_help_names",
+      "crates/sqlcipher/src/lib.rs:452: a_database_decrypts_with_its_own_key",
+      "crates/sqlcipher/src/lib.rs:459: another_key_or_salt_does_not_open_it"
+    ]
+  },
+  "added_lines": 1
+}
