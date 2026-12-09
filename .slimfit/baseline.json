@@ -281,6 +281,14 @@
       "commits_90d": 18,
       "commits_total": 18,
       "reason": "already deep: page, message, read, recent and media_of turn rows into answers behind a few types, and the concepts that grew in it already moved to their own modules (kinds, paging, names, note, media); its churn is message kinds and the watch landing, each touching its one entry. Moving more out would leave pass-through functions"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "prod_lines": 390,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the effect side of group leave: run reads the databases once, asks wxread_leave for the plan, blockers and path, and drives WeChat's window with it; every decision is in the pure leave crate behind Path and run. Its churn is the leave features landing; splitting Session or confirm out would only move effects between small files"
     }
   ],
   "kept_spans": [
