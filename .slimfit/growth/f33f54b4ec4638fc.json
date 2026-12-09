@@ -1,0 +1,10 @@
+{
+  "tree": "63d50efa7918f27a1dba420aa25c8c2fb27ecd0e+d1fba762150c532c",
+  "lines": 62,
+  "serves": "wxread#65: wxread voice writes an MP3 when asked",
+  "considered": "the decoder's panic guard in crates/cli/src/voice.rs (made one quietly() shared by decode and encode), the WAV path (reused for the decoded samples), Which/Span's flattened-args pattern for the new Sound group",
+  "reviewer": "codex:01a258f4-c2fa-72e0-901e-271653838538:default",
+  "author": "claude-code:651eab4b-938c-5725-99b4-43e7c9125f6d:opus",
+  "cut": "In crates/cli/src/command.rs, flatten voice::Asked into Command::Voice and move the existing clap field attributes onto Asked in crates/cli/src/voice.rs, deleting Sound and the field-by-field reconstruction in crates/cli/src/lib.rs. In crates/voice/src/lib.rs, combine the default and explicit WAV cases in written.",
+  "answer": "Combined the WAV cases in written. Kept Sound: every command here declares its options in command.rs, the one manual (ADR 0018), and lib.rs builds each command's plain Asked from them; moving voice's clap fields into voice.rs alone breaks that, and Sound exists because one more field inline in Command::Voice trips clippy's large_unopt_stack_frames on the Subcommand derive."
+}
