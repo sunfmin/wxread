@@ -286,13 +286,13 @@ check = ["test a_message_names_its_chat_and_sender_as_wechat_contacts_does, chat
 [[promise]]
 name = "a-display-name-is-never-null"
 says = "`id` is the contact's id, null when WeChat names someone only by a name (a forward's sender, a quote without its sender's id). `display_name` is the contact's as `wxread contacts` answers it: the account's remark, else (in a group's messages) the name the member set in it, else their own name, else the name the message, post or favorite itself gives; a group with no name of its own by its members' names; `\"\"` for none, never null."
-source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
+source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:7"
 check = ["test a_remarked_contact_is_shown_by_the_remark_in_every_answer, every_person_a_message_names_is_shown_by_the_remark_first"]
 
 [[promise]]
 name = "a-chats-messages-add-the-name-in-the-group"
 says = "Within a chat's messages, `wxread_messages::Names` adds the name in the group, as the glossary's display name says."
-source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:9"
+source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:11"
 check = ["test a_remark_comes_before_the_group_name_and_that_before_the_own_name"]
 
 [[promise]]
