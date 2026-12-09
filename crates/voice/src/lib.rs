@@ -46,12 +46,11 @@ pub enum Written {
 /// written as, or what fixes them: a WAV unless told.
 pub fn written(format: Option<&str>, raw: bool) -> Result<Written, String> {
     match (format, raw) {
-        (None, false) => Ok(Written::Wav),
+        (None | Some(WAV), false) => Ok(Written::Wav),
         (None, true) => Ok(Written::Raw),
         (Some(format), true) => Err(format!(
             "{FORMAT_FLAG} {format} and {RAW_FLAG} were both passed: {RAW_FLAG} writes the sound as WeChat keeps it, undecoded, and {FORMAT_FLAG} what it is decoded to; pass one of them"
         )),
-        (Some(WAV), false) => Ok(Written::Wav),
         (Some(MP3), false) => Ok(Written::Mp3),
         (Some(format), false) => Err(format!(
             "{format} is not a format a voice message is written as: pass {FORMAT_FLAG} {WAV} or {FORMAT_FLAG} {MP3}, or {RAW_FLAG} for the sound as WeChat keeps it"
