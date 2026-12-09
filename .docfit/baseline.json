@@ -1,7 +1,4 @@
 {
-  "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md": {
-    "bytes": 3964
-  },
   "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md": {
     "bytes": 3572,
     "pointers": [

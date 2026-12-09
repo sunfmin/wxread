@@ -414,21 +414,21 @@ check = ["test the_notice_the_account_wrote_after_ok_tells_it_left"]
 [[promise]]
 name = "the-databases-are-read-once-before-the-window"
 says = "Every database is read once a run, before the window is touched; only the chat's newest message and the membership are read again after OK, every 200 ms."
-source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:23"
+source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:22"
 kept = "it drives WeChat's window, the keyboard and the front app, which no test here can; it is run on a real Mac by hand (docs/leave-group.md)"
 kept_until = "2027-05-31"
 
 [[promise]]
 name = "the-window-is-held-for-the-whole-run"
 says = "The window is held for the whole run: the Mac is waited for to be left alone once (1 s, at most 30 s), and the front given back after the last group."
-source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:24"
+source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:23"
 kept = "it drives WeChat's window, the keyboard and the front app, which no test here can; it is run on a real Mac by hand (docs/leave-group.md)"
 kept_until = "2027-05-31"
 
 [[promise]]
 name = "no-wait-sleeps-a-fixed-time"
 says = "Every wait looks at what it waits for (the window, the databases) again until it comes, for a few seconds at most; none sleeps a fixed time."
-source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:25"
+source = "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:24"
 check = ["test every_look_waits_a_few_seconds_at_most"]
 
 [[promise]]

@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "macOS's text recognition reads names wrong in ever new ways (`—` as `一`, a name cut short), and each misreading was found only by a leave stopping on it.",
+  "source": "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md:3",
+  "why": "the context of the decision"
+}
