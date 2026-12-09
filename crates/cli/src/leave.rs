@@ -497,4 +497,13 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn a_message_is_said_at_its_minute_on_this_macs_clock() {
+        let at = |time| json!({ "kind": "text", "text": { "text": "hi" }, "at": time });
+        let (early, later) = (said(&at("2025-07-09T10:00:00Z")), said(&at("2025-07-09T11:01:00Z")));
+        let (early, later) = (early.minute.expect("a minute"), later.minute.expect("a minute"));
+        assert_eq!((later + 1440 - early) % 1440, 61, "{early} then {later}");
+        assert_eq!(said(&json!({ "kind": "text", "at": "not a time" })).minute, None);
+    }
 }

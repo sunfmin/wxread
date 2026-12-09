@@ -461,6 +461,19 @@ mod tests {
         assert_eq!(decrypt(&Key { enc_key: KEY, salt: None }, &db, &[]), Ok(rollback(plain(2, 0))));
     }
 
+    /// The fixtures are sealed by this crate's own `mac_key`, so they agree
+    /// with any derivation: this one is SQLCipher 4's, as Python's
+    /// `hashlib.pbkdf2_hmac("sha512", key, salt XOR 0x3a, 2, 32)` makes it.
+    #[test]
+    fn the_mac_key_is_sqlciphers_derivation_from_the_salt_xor_0x3a() {
+        let expected = [
+            0x4a, 0x60, 0x51, 0xb1, 0xa4, 0xd7, 0xbd, 0xaa, 0x24, 0x94, 0x0c, 0x0e, 0xac, 0x69,
+            0xf9, 0x82, 0x2d, 0xd1, 0x70, 0x84, 0xe0, 0xc0, 0x19, 0x38, 0x60, 0x77, 0x0b, 0xc0,
+            0x67, 0xb2, 0x2f, 0xb4,
+        ];
+        assert_eq!(mac_key(&KEY, &SALT_OF), expected);
+    }
+
     #[test]
     fn less_than_a_page_is_no_database() {
         assert_eq!(decrypt(&key(), &[0; PAGE - 1], &[]), Err(Refusal::Short));
