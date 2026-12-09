@@ -489,9 +489,7 @@ concurrent = true
 name = "a-watch-key-that-stops-opening-ends-the-watch"
 says = "**A key that stops opening its database**, or a new database the keys do not open, is a failure line naming the database and its fix, `sudo wxread keys`, then supplying the keys again, and the watch exits: never silence, never a watch that goes on answering only some of the chats."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:23"
-kept = "wxread watch is decided (docs/adr/0019) and not built yet: its test comes with its code"
-kept_while_absent = ["crates/watch/**", "crates/cli/src/watch.rs", "crates/cli/tests/watch.rs"]
-kept_until = "2027-02-28"
+check = ["test a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix, a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix"]
 
 [[promise]]
 name = "watch-touches-nothing-of-wechats"
