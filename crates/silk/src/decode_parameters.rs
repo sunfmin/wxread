@@ -4,7 +4,7 @@ use crate::nlsf::{NlsfCbKind, nlsf_msvq_decode};
 use crate::nlsf2a::{bwexpander, nlsf2a_stable};
 use crate::pitch::decode_pitch;
 use crate::pulses_codec::decode_pulses;
-use crate::range_coder::{RANGE_CODER_ILLEGAL_SAMPLING_RATE, RANGE_CODER_READ_BEYOND_BUFFER};
+use crate::range_coder::RANGE_CODER_READ_BEYOND_BUFFER;
 use crate::tables_control::{
     DELTA_GAIN_CDF, DELTA_GAIN_CDF_OFFSET, FRAME_TERMINATION_CDF, FRAME_TERMINATION_OFFSET,
     GAIN_CDF, GAIN_CDF_OFFSET, LTP_SCALES_TABLE_Q14, NLSF_INTERPOLATION_FACTOR_CDF,
@@ -97,30 +97,9 @@ pub fn decode_parameters(
     full_decoding: bool,
 ) -> DecodeParametersOutput {
     if dec.n_frames_decoded == 0 {
+        // The CDF's four symbols are the table's four rates: every index
+        // decoded names one.
         let ix = dec.src.decode_symbol(&SAMPLING_RATES_CDF, SAMPLING_RATES_OFFSET);
-        if ix >= SAMPLING_RATES_TABLE.len() {
-            dec.src.error = RANGE_CODER_ILLEGAL_SAMPLING_RATE;
-            return DecodeParametersOutput {
-                header: DecodedHeader {
-                    fs_khz: dec.fs_khz,
-                    sigtype: ctrl.sigtype,
-                    quant_offset_type: ctrl.quant_offset_type,
-                    gains_indices: [0; NB_SUBFR],
-                    seed: ctrl.seed,
-                    vad_flag: dec.vad_flag,
-                    frame_termination: dec.frame_termination,
-                },
-                q: vec![0; dec.frame_length],
-                type_ix: 0,
-                nlsf_indices: Vec::new(),
-                nlsf_interp_coef_q2: 4,
-                lag_index: None,
-                contour_index: None,
-                per_index: None,
-                ltp_gain_indices: [0; NB_SUBFR],
-                ltp_scale_index: None,
-            };
-        }
         dec.set_fs(SAMPLING_RATES_TABLE[ix]);
     }
 

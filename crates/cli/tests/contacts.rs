@@ -47,27 +47,6 @@ fn ids(json: &Value) -> Vec<&str> {
 }
 
 #[test]
-fn contacts_lists_every_contact_by_id_with_what_wechat_holds() {
-    let world = World::new();
-    let account = account(&world);
-    let json = world.run(&["contacts"], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    assert_eq!(
-        json,
-        json!({
-            "account": "wxid_me_1a2b",
-            "contacts": [
-                {"id": "123@chatroom", "display_name": "Weekend hikes", "name": "Hiking", "remark": "Weekend hikes", "alias": null, "signature": null, "kind": "group", "has_avatar": true},
-                {"id": "gh_news", "display_name": "Daily News", "name": "Daily News", "remark": null, "alias": null, "signature": null, "kind": "official_account", "has_avatar": false},
-                {"id": "wxid_amy", "display_name": "Auntie Amy", "name": "Amy", "remark": "Auntie Amy", "alias": "amy88", "signature": "Out walking", "kind": "person", "has_avatar": true},
-                {"id": "wxid_bob", "display_name": "Bob", "name": "Bob", "remark": null, "alias": null, "signature": null, "kind": "person", "has_avatar": false},
-                {"id": "wxid_me_1a2b", "display_name": "Me", "name": "Me", "remark": null, "alias": null, "signature": null, "kind": "person", "has_avatar": false},
-            ],
-            "next": null,
-        })
-    );
-}
-
-#[test]
 fn query_finds_a_contact_by_remark_by_name_and_by_id() {
     let world = World::new();
     let account = account(&world);
@@ -109,51 +88,6 @@ fn paging_with_next_returns_each_contact_once() {
         }
         assert_eq!(paged, whole, "--limit {limit}");
     }
-}
-
-#[test]
-fn contact_answers_one_contact_in_full() {
-    let world = World::new();
-    let account = account(&world);
-    let json = world.run(&["contact", "wxid_amy"], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    assert_eq!(
-        json,
-        json!({
-            "account": "wxid_me_1a2b",
-            "contact": {"id": "wxid_amy", "display_name": "Auntie Amy", "name": "Amy", "remark": "Auntie Amy", "alias": "amy88", "signature": "Out walking", "kind": "person", "has_avatar": true},
-        })
-    );
-}
-
-#[test]
-fn group_answers_its_name_notice_owner_and_every_member_named_in_it() {
-    let world = World::new();
-    let account = account(&world);
-    let json = world.run(&["group", "123@chatroom"], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    assert_eq!(
-        json,
-        json!({
-            "account": "wxid_me_1a2b",
-            "group": {
-                "id": "123@chatroom",
-                "display_name": "Weekend hikes",
-                "name": "Hiking",
-                "remark": "Weekend hikes",
-                "owner": {"id": "wxid_bob", "display_name": "Bobby"},
-                "notice": {
-                    "text": "Sunday 8am at the station",
-                    "by": {"id": "wxid_bob", "display_name": "Bobby"},
-                    "at": "2025-10-09T08:53:20Z",
-                },
-                "members": [
-                    {"id": "wxid_amy", "display_name": "Auntie Amy", "name": "Amy", "name_in_group": "Amy W.", "remark": "Auntie Amy"},
-                    {"id": "wxid_bob", "display_name": "Bobby", "name": "Bob", "name_in_group": "Bobby", "remark": null},
-                    {"id": "wxid_me_1a2b", "display_name": "Me", "name": "Me", "name_in_group": null, "remark": null},
-                    {"id": "wxid_stranger", "display_name": "Sam", "name": "", "name_in_group": "Sam", "remark": null},
-                ],
-            },
-        })
-    );
 }
 
 #[test]
@@ -257,6 +191,9 @@ fn a_limit_or_cursor_that_is_not_one_is_refused_with_its_fix() {
     assert!(error.contains("leave --cursor out"), "{error}");
 }
 
+/// `contacts` lists every contact by id with what WeChat holds, `contact`
+/// answers one contact in full, `group` answers its name, notice, owner
+/// and every member named in it; and none writes a decrypted byte.
 #[test]
 fn no_decrypted_byte_is_written() {
     let world = World::new();
@@ -266,9 +203,57 @@ fn no_decrypted_byte_is_written() {
     std::fs::create_dir(&tmp).unwrap();
     let before = snapshot(&account.dir());
     let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    world.run(&["contacts"], &env).ok();
-    world.run(&["contact", "wxid_amy"], &env).ok();
-    world.run(&["group", "123@chatroom"], &env).ok();
+    let listed = world.run(&["contacts"], &env).ok();
+    let contact = world.run(&["contact", "wxid_amy"], &env).ok();
+    let group = world.run(&["group", "123@chatroom"], &env).ok();
     assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
     assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
+    assert_eq!(
+        listed,
+        json!({
+            "account": "wxid_me_1a2b",
+            "contacts": [
+                {"id": "123@chatroom", "display_name": "Weekend hikes", "name": "Hiking", "remark": "Weekend hikes", "alias": null, "signature": null, "kind": "group", "has_avatar": true},
+                {"id": "gh_news", "display_name": "Daily News", "name": "Daily News", "remark": null, "alias": null, "signature": null, "kind": "official_account", "has_avatar": false},
+                {"id": "wxid_amy", "display_name": "Auntie Amy", "name": "Amy", "remark": "Auntie Amy", "alias": "amy88", "signature": "Out walking", "kind": "person", "has_avatar": true},
+                {"id": "wxid_bob", "display_name": "Bob", "name": "Bob", "remark": null, "alias": null, "signature": null, "kind": "person", "has_avatar": false},
+                {"id": "wxid_me_1a2b", "display_name": "Me", "name": "Me", "remark": null, "alias": null, "signature": null, "kind": "person", "has_avatar": false},
+            ],
+            "next": null,
+        }),
+        "contacts lists every contact"
+    );
+    assert_eq!(
+        contact,
+        json!({
+            "account": "wxid_me_1a2b",
+            "contact": {"id": "wxid_amy", "display_name": "Auntie Amy", "name": "Amy", "remark": "Auntie Amy", "alias": "amy88", "signature": "Out walking", "kind": "person", "has_avatar": true},
+        }),
+        "contact answers one in full"
+    );
+    assert_eq!(
+        group,
+        json!({
+            "account": "wxid_me_1a2b",
+            "group": {
+                "id": "123@chatroom",
+                "display_name": "Weekend hikes",
+                "name": "Hiking",
+                "remark": "Weekend hikes",
+                "owner": {"id": "wxid_bob", "display_name": "Bobby"},
+                "notice": {
+                    "text": "Sunday 8am at the station",
+                    "by": {"id": "wxid_bob", "display_name": "Bobby"},
+                    "at": "2025-10-09T08:53:20Z",
+                },
+                "members": [
+                    {"id": "wxid_amy", "display_name": "Auntie Amy", "name": "Amy", "name_in_group": "Amy W.", "remark": "Auntie Amy"},
+                    {"id": "wxid_bob", "display_name": "Bobby", "name": "Bob", "name_in_group": "Bobby", "remark": null},
+                    {"id": "wxid_me_1a2b", "display_name": "Me", "name": "Me", "name_in_group": null, "remark": null},
+                    {"id": "wxid_stranger", "display_name": "Sam", "name": "", "name_in_group": "Sam", "remark": null},
+                ],
+            },
+        }),
+        "group answers its name, notice, owner and members"
+    );
 }

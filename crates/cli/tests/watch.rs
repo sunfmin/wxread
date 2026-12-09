@@ -353,3 +353,22 @@ fn it_changes_no_file_but_wechats_and_writes_nothing_decrypted() {
         assert!(!plain, "{} holds a decrypted database", path.display());
     }
 }
+
+#[test]
+fn a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix() {
+    let world = World::new();
+    let (account, _live, _) = account(&world, &[]);
+    let keys = account.keys(&[CONTACT_DB, HEAD_IMAGE_DB, SESSION_DB, "message/message_0.db"]);
+    let mut watch = Watch::start(&world, &keys, &[]);
+    watch.next();
+    let _later = Live::new(&account, "message_1", &[said("wxid_bob", 2, "wxid_bob")]);
+    let line = watch.next();
+    let error = line["error"].as_str().unwrap_or_else(|| panic!("{line}"));
+    assert_eq!(line.as_object().unwrap().len(), 1, "{line}");
+    assert!(
+        error.contains("message/message_1.db") && error.contains("sudo wxread keys"),
+        "{error}"
+    );
+    assert_eq!(watch.exit(), 1);
+    assert!(watch.lines.recv_timeout(QUIET).is_err(), "nothing after the failure");
+}

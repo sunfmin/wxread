@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14151,
-      "test_lines": 11203,
-      "tests": 477,
+      "prod_lines": 14127,
+      "test_lines": 11198,
+      "tests": 470,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8164,
-      "uncovered_lines": 1039
+      "covered_lines": 8207,
+      "uncovered_lines": 973
     }
   },
   "loosened": [],
@@ -65,6 +65,180 @@
       "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
       "hash": "e9a934854569a3f8",
       "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::paging_with_next_returns_each_contact_once",
+      "hash": "e1a5345ea691a43f",
+      "reason": "it asserts that paging at limits 1, 2 and 4 returns the whole listing once, which no other test checks; folding it into the query test would let a failing search hide a paging break"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::query_finds_a_contact_by_remark_by_name_and_by_id",
+      "hash": "9ff8f66caf5674d4",
+      "reason": "it asserts which contacts a query finds by remark, name, id prefix, alias and group, case aside, and none for no match; the listing test asserts no search, and a merge would hide which of listing or search broke"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::a_group_with_no_notice_answers_null",
+      "hash": "cfbd3653e6293c2f",
+      "reason": "its account is a lone group with no notice, owner or members: folding it into the shared fixture's group test would change what that one checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::a_command_line_without_an_id_is_refused_pointing_at_the_guide",
+      "hash": "71b094d4882d39bb",
+      "reason": "it asserts the usage error and exit 2 for contact and group without an id, which leave's test does not; it builds no account, so a merge saves nothing"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::what_is_encrypted_decrypts_back",
+      "hash": "b2b9b581fc0bddf4",
+      "reason": "a property over every fill, page count 1 to 4 and IV: what one fixed case cannot assert; its time is its cases"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::any_byte_changed_on_the_first_page_is_refused",
+      "hash": "b60670a2ab64d92f",
+      "reason": "a property that any one byte changed anywhere on page 1 is refused; the other key or salt test changes the key, not the bytes"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::a_wal_grown_lays_only_its_new_commits_over_what_was_read",
+      "hash": "e16daa9dfcce681c",
+      "reason": "it asserts that growth equals a whole read, that a page only an earlier frame holds is not laid again, and that growing with nothing new stays: none of which the waiting-frame test asserts; it is the check of the promise watch-lays-over-only-the-new-committed-frames"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal",
+      "hash": "89f1e8bb4607fe06",
+      "reason": "it asserts a later generation and a bad checksum each end the WAL and a short WAL is none; the committed-frames test asserts only a commit's frames are laid; separate checks of the promise watch-lays-over-only-the-new-committed-frames"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
+      "hash": "5e5f34e511675cd6",
+      "reason": "it asserts at the crate's interface that a frame past the last commit is not laid until its commit; the cli watch test asserts it only through a running watch's lines"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answers_it",
+      "hash": "c09dca859e0cedf8",
+      "reason": "it asserts the start line, oldest-first order within a commit, each chat named, each message as wxread messages answers it and exit 0 when stopped: the check of promise watch-reads-only-what-wechat-writes; the appearing-database test asserts none of these"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_checkpoint_between_two_messages_skips_none_and_answers_none_twice",
+      "hash": "e19d78a7f32b2e22",
+      "reason": "it asserts no message is skipped or answered twice across checkpoints, the promise watch-answers-no-message-twice-and-skips-none; the waiting-frame test runs no checkpoint"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_message_database_that_appears_is_read",
+      "hash": "6e54d1064d639f04",
+      "reason": "it asserts a message database made empty is waited for, then read whole once it holds a page: the promise a-new-message-database-is-read-whole; the waiting-frame test has one database only"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::it_changes_no_file_but_wechats_and_writes_nothing_decrypted",
+      "hash": "3791393c2f59f78d",
+      "reason": "it asserts every file but WeChat's own database, WAL and directory is unchanged and no decrypted database is written, across a checkpoint: the promise watch-touches-nothing-of-wechats; --from's test asserts only lines"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::from_answers_what_was_sent_since_first",
+      "hash": "b54e032be2bae2ee",
+      "reason": "it asserts --from answers every message since t across two databases, oldest first, and the start line's databases: the promise watch-from-answers-every-message-since-first"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_message_database_of_one_page_is_read_with_its_wal",
+      "hash": "062c721795c06172",
+      "reason": "it asserts a database of one page whose rest is all in its WAL is read with it, a setup (a file laid down from elsewhere) the checkpoint test does not build"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_frame_not_yet_ending_a_commit_waits_for_it",
+      "hash": "f727f4fd9681b268",
+      "reason": "it asserts a frame before its commit is answered only once committed (quiet, then the line): part of the promise watch-lays-over-only-the-new-committed-frames; the first test commits every frame"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_key_that_stops_opening_its_database_ends_the_watch_naming_the_fix",
+      "hash": "bea27fb4c5a1bd47",
+      "reason": "it asserts a key that stops opening its database is one error line naming it and sudo wxread keys, then exit 1: the promise a-watch-key-that-stops-opening-ends-the-watch; the unlistable db_storage test names another fault and fix"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::its_help_says_it_cannot_be_undone_what_it_needs_and_that_it_takes_the_window",
+      "hash": "78023e4b92118c39",
+      "reason": "it asserts what group leave's own help says (cannot be undone, the permissions, the window, --dry-run, stdin, its usage) and that -h and a --help after other arguments answer it; the help test asserts file get's help"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::the_manual_lists_it_apart_from_the_reading_commands",
+      "hash": "d9b6f3a9796637eb",
+      "reason": "it asserts the manual lists group leave under its own heading, apart from the reading commands; the help test asserts no paragraph is wrapped"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::each_way_the_keys_help_shows_to_supply_the_keys_opens_every_database",
+      "hash": "6ce5817221a1fa12",
+      "reason": "it runs each sh line the keys help shows, through /bin/sh with the binary on PATH, and asserts each opens every database: the help's examples, which no other test runs"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::the_keys_variable_is_read_and_the_flag_comes_before_it",
+      "hash": "d30a692c6ae2f1f5",
+      "reason": "it asserts WXREAD_KEYS is read (from: variable) and that --keys wins over it, with the finding naming the unkeyed databases; the ok-account test passes only --keys"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::it_writes_nothing",
+      "hash": "a54f36e1d59622ae",
+      "reason": "it asserts nothing under the world is written, with keys for two of three databases and with none: a check of the promise nothing-kept-between-runs, which no other doctor test asserts"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::the_data_directory_is_the_flag_else_the_variable_else_under_home",
+      "hash": "2935ca18a9ecf1c9",
+      "reason": "it asserts the data directory comes from --data-dir, else WXREAD_DATA_DIR, else under home, and the fix naming where; the ok-account test uses only the default"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::a_directory_it_may_not_read_is_a_finding_with_the_permission_to_grant",
+      "hash": "18e2af970ba0eaec",
+      "reason": "it asserts an unreadable message dir and data dir are each one finding whose fix is ALLOW_READING; its setup locks directories, which would change what any other test checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::no_data_directory_or_no_account_says_to_log_in",
+      "hash": "1ac0f4fdf174a6c4",
+      "reason": "it asserts a missing data directory and an empty one each say to log in to WeChat; the not-a-directory test names a different finding"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::keys_that_cannot_be_read_name_every_fault",
+      "hash": "965da0ec71c02695",
+      "reason": "it asserts an unreadable keys file and each malformed key are named, every fault at once; the ok-account test has valid keys"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::each_account_is_found_by_its_db_storage",
+      "hash": "eeae0fa2f3e5acdc",
+      "reason": "it asserts accounts are found by db_storage only, sorted, with WeChat's own all_users and a WAL file left out; the ok-account test has one account"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::an_account_whose_every_database_has_a_key_is_ok",
+      "hash": "0ee251757c690174",
+      "reason": "it asserts doctor's whole answer for an account fully keyed, and the shapes of permissions and capture; each_account asserts only ids and counts"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::doctor::with_no_keys_it_says_where_it_looked_and_points_at_the_keys_help",
+      "hash": "532498b7ad7e5b37",
+      "reason": "it asserts with no keys where it looked, unkeyed databases and the fix pointing at the keys help; it_writes_nothing asserts only the snapshot"
     }
   ],
   "kept_files": [
@@ -91,6 +265,30 @@
       "commits_90d": 24,
       "commits_total": 24,
       "reason": "The effect layer's one entry: help, parse, a dispatch table of one short arm per command into its module, and the one-JSON answer. Tests reach it only through main/manual/commands/screen. Its churn is commands being added (20 of 24 commits are adds and landing-train merges replayed on 2026-10-20); the last change (865a4c6) already gave every command one place to get its world. Folding each command's args into its module's Asked would move the arms, not remove them."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/window.rs",
+      "prod_lines": 698,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "already deep: its interface is wechat, idle, missing/granted, accounts_open, front_app/give_front and Window (of, look, act, restore), which hide Core Graphics, Accessibility, Vision, CGEvent and the pasteboard; its churn is group leave landing (several groups, --dry-run, telling the chat) and tests of its pure parts. Splitting the Core Foundation helpers or the event posting into files would spread one effect over small modules without narrowing any interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/messages/src/lib.rs",
+      "prod_lines": 224,
+      "commits_90d": 18,
+      "commits_total": 18,
+      "reason": "already deep: page, message, read, recent and media_of turn rows into answers behind a few types, and the concepts that grew in it already moved to their own modules (kinds, paging, names, note, media); its churn is message kinds and the watch landing, each touching its one entry. Moving more out would leave pass-through functions"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "prod_lines": 390,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the effect side of group leave: run reads the databases once, asks wxread_leave for the plan, blockers and path, and drives WeChat's window with it; every decision is in the pure leave crate behind Path and run. Its churn is the leave features landing; splitting Session or confirm out would only move effects between small files"
     }
   ],
   "kept_spans": [
@@ -120,12 +318,30 @@
       "function": "run",
       "hash": "4bb1e46d9ca6e437",
       "reason": "run writes the Frida hook and driver to a temp dir, spawns uv (which fetches a pinned Frida) against the running WeChat's pid as root, and streams keys off the child's stdout with a real 10s idle stop and a kill after a 3s grace: a fast test has no WeChat, no root and may not spawn a process, so it could only run these lines, not assert what they decide; what is decided from the driver's output (key_of, attach_error, failure_cause) is tested in capture::tests, and each key's proof is wxread_crack::verify's, tested there"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 346,
+      "end": 412,
+      "function": "Session::start",
+      "hash": "76e3abd7c4119e46",
+      "reason": "Session::start, go, its Drop and watch drive the running WeChat's window through macOS accessibility (front app, idle wait up to IDLE_WAIT_SECONDS, clicks, looks with real patience): a fast test has no WeChat window and may not sleep, so it could only run these lines, not assert what they decide; what each screen decides (the next Move, refusals, identity) is wxread_leave::Path's, tested in that pure crate"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 123,
+      "end": 152,
+      "function": "run (closure)",
+      "hash": "03af9c532c01d894",
+      "reason": "the closure passed to wxread_leave::run starts the Session on WeChat's real window (waiting for the Mac to be idle), drives each group's path in it and confirms the leave by polling the databases every POLL_MILLIS for up to LEFT_WAIT_SECONDS: no fast test has a WeChat window, may sleep or poll, so it could only run these lines; the order, stops and outcomes it feeds are wxread_leave::run's, tested in that pure crate"
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 1039,
-      "test_seconds": 32.611
+      "uncovered_lines": 973,
+      "test_seconds": 33.381
     }
   }
 }

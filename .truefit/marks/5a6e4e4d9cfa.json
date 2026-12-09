@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "WeChat for Mac has no API for leaving a group, and on 4.1.15 Accessibility reaches only its menus and three window buttons, so no control can be pressed by name.",
+  "source": "docs/adr/0015-a-group-is-left-by-driving-wechats-window-only-with-yes.md:14",
+  "why": "why the window rather than WeChat's code: the reason for the decision, which the promises of How keep"
+}
