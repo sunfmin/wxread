@@ -1,16 +1,19 @@
 //! What `wxread voice` decides of a voice message: the message id it was
-//! given, what its sound is kept as and the packets of an Opus one, the WAV
-//! its decoded samples are written as and how long they last, and each
-//! refusal with its fix. The effect crate reads the databases, decodes the
-//! sound (docs/adr/0007-voice-is-decoded-in-process.md,
-//! docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md) and writes
-//! the file; nothing here reads or writes.
+//! given, what its sound is kept as and the packets of an Opus one, what it
+//! is written as (a WAV, an MP3, or as WeChat keeps it), the WAV its decoded
+//! samples are written as and how long they last, and each refusal with its
+//! fix. The effect crate reads the databases, decodes the sound
+//! (docs/adr/0007-voice-is-decoded-in-process.md,
+//! docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md), encodes
+//! an MP3 (docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md) and
+//! writes the file; nothing here reads or writes.
 
 use wxread_media::{OPUS_RAW, content_type};
 
 /// The options of `wxread voice`.
 pub const OUT_FLAG: &str = "--out";
 pub const RAW_FLAG: &str = "--raw";
+pub const FORMAT_FLAG: &str = "--format";
 
 /// The rate a voice message is decoded at, and the WAV plays at: WeChat
 /// records its SILK at 24 kHz, and Opus decodes to any of its rates.
@@ -19,6 +22,42 @@ pub const SAMPLE_RATE: u32 = 24_000;
 /// The format of the decoded sound: 16-bit mono PCM in a WAV, which every
 /// player plays.
 pub const WAV: &str = "wav";
+
+/// The format of the sound encoded for its size: MPEG-2 Audio Layer III,
+/// mono, at [`SAMPLE_RATE`] and [`MP3_KBPS`], which every player plays.
+pub const MP3: &str = "mp3";
+
+/// The bitrate of an MP3, in kb/s: speech stays clear at it, where at 40
+/// kb/s it is heard to lose (docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md).
+pub const MP3_KBPS: u32 = 48;
+
+/// What a voice message is written as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Written {
+    /// Decoded, as a [`WAV`].
+    Wav,
+    /// Decoded, then encoded as an [`MP3`].
+    Mp3,
+    /// As WeChat keeps it, byte for byte.
+    Raw,
+}
+
+/// What `--format` (`format`) and `--raw` (`raw`) ask the sound to be
+/// written as, or what fixes them: a WAV unless told.
+pub fn written(format: Option<&str>, raw: bool) -> Result<Written, String> {
+    match (format, raw) {
+        (None, false) => Ok(Written::Wav),
+        (None, true) => Ok(Written::Raw),
+        (Some(format), true) => Err(format!(
+            "{FORMAT_FLAG} {format} and {RAW_FLAG} were both passed: {RAW_FLAG} writes the sound as WeChat keeps it, undecoded, and {FORMAT_FLAG} what it is decoded to; pass one of them"
+        )),
+        (Some(WAV), false) => Ok(Written::Wav),
+        (Some(MP3), false) => Ok(Written::Mp3),
+        (Some(format), false) => Err(format!(
+            "{format} is not a format a voice message is written as: pass {FORMAT_FLAG} {WAV} or {FORMAT_FLAG} {MP3}, or {RAW_FLAG} for the sound as WeChat keeps it"
+        )),
+    }
+}
 
 /// The format WeChat keeps `sound` in, by its first bytes: "silk", "opus",
 /// or another audio's; None when they do not say.
@@ -97,7 +136,7 @@ pub fn wav(pcm: &[i16], rate: u32) -> Option<Vec<u8>> {
 /// What fixes a run with no `--out`.
 pub fn no_out() -> String {
     format!(
-        "no file to write was named: pass {OUT_FLAG} <path>, where the voice message is written (a WAV; with {RAW_FLAG}, the SILK or Opus as WeChat keeps it)"
+        "no file to write was named: pass {OUT_FLAG} <path>, where the voice message is written (a WAV; with {FORMAT_FLAG} {MP3}, an MP3; with {RAW_FLAG}, the SILK or Opus as WeChat keeps it)"
     )
 }
 
@@ -151,6 +190,20 @@ mod tests {
         for bad in ["", "0", "-3", "abc", "1.5"] {
             assert!(message_id(bad).unwrap_err().contains("wxread messages"), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_voice_is_a_wav_unless_told_and_never_both_raw_and_a_format() {
+        assert_eq!(written(None, false), Ok(Written::Wav));
+        assert_eq!(written(Some("wav"), false), Ok(Written::Wav));
+        assert_eq!(written(Some("mp3"), false), Ok(Written::Mp3));
+        assert_eq!(written(None, true), Ok(Written::Raw));
+        for format in ["mp3", "wav"] {
+            let error = written(Some(format), true).unwrap_err();
+            assert!(error.contains("--raw") && error.contains("pass one of them"), "{error}");
+        }
+        let error = written(Some("ogg"), false).unwrap_err();
+        assert!(error.contains("--format wav or --format mp3"), "{error}");
     }
 
     #[test]

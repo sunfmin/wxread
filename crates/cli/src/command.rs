@@ -386,7 +386,7 @@ pub(crate) enum Command {
     ///
     /// **What it writes**
     ///
-    /// The one file `--out` names, and nothing else: the sound decoded from what WeChat keeps, SILK (#!SILK_V3) or, for newer messages, Opus (#!OPUS_RAW_V1), inside wxread, with no other tool, as a WAV (16-bit mono PCM at {const:SAMPLE_RATE} Hz), which every player plays; with `--raw`, the sound exactly as WeChat keeps it. A file already there is replaced.
+    /// The one file `--out` names, and nothing else: the sound decoded from what WeChat keeps, SILK (#!SILK_V3) or, for newer messages, Opus (#!OPUS_RAW_V1), inside wxread, with no other tool, as a WAV (16-bit mono PCM at {const:SAMPLE_RATE} Hz), which every player plays; with `--format mp3`, encoded inside wxread too as an MP3 (mono, {const:SAMPLE_RATE} Hz, {const:MP3_KBPS} kb/s), about an eighth of the WAV's size, the same message the same bytes each time; with `--raw`, the sound exactly as WeChat keeps it. A file already there is replaced.
     ///
     /// **What it answers**
     ///
@@ -394,8 +394,8 @@ pub(crate) enum Command {
     /// - `chat`: the chat read: `{id, display_name}`, as `wxread chats` names it.
     /// - `id`: the message's id, a string.
     /// - `path`: the file written, its absolute path.
-    /// - `format`: "wav"; with `--raw`, what WeChat keeps, by its first bytes: "silk", "opus" (#!OPUS_RAW_V1: Opus packets in WeChat's own container, which players do not open), or another audio format's name; null when they do not say.
-    /// - `duration_ms`: how long the sound lasts, in milliseconds, as decoded; null for a `--raw` sound that does not decode.
+    /// - `format`: "wav", or "mp3" with `--format mp3`; with `--raw`, what WeChat keeps, by its first bytes: "silk", "opus" (#!OPUS_RAW_V1: Opus packets in WeChat's own container, which players do not open), or another audio format's name; null when they do not say.
+    /// - `duration_ms`: how long the sound lasts, in milliseconds, as decoded: the WAV's length, and the MP3's, which tells a player to trim the frames it pads with; null for a `--raw` sound that does not decode.
     /// - `size`: the bytes written.
     /// - `length_ms`: how long WeChat says the message is, in milliseconds; null when it does not say.
     /// - `transcription`: the text WeChat heard in it, when the account converted it to text in WeChat (转文字); null when it did not, or WeChat heard nothing. `wxread messages` shows it too, as the voice's transcription.
@@ -404,6 +404,7 @@ pub(crate) enum Command {
     ///
     /// - The id is the message's, as `wxread messages` answers it, and only finds it in the chat `--chat` names: an id of another chat, or of a message that is not voice, is an error saying so.
     /// - WeChat keeps the sound of a voice message only once it has it: one not downloaded yet, or one WeChat cleared, is an error whose fix is to play it once in WeChat on this Mac, then run this again.
+    /// - `--format` and `--raw` together are an error: one writes the sound decoded, the other as WeChat keeps it.
     /// - wxread does not transcribe: transcription is WeChat's own, made only where the account chose 转文字 on the message in WeChat.
     /// - The keys must open contact/contact.db, every message database and every media database. One missing, or one that no longer opens its database, is an error naming the database; its fix is `sudo wxread keys`, then supplying the keys again.
     /// - Several accounts logged in is an error naming them: pass `--account`.
@@ -417,12 +418,8 @@ pub(crate) enum Command {
         /// The chat it is in, its id as `wxread chats` lists it (a wxid, or a group's `<n>@chatroom`); required.
         #[arg(long, value_name = "ID", verbatim_doc_comment)]
         chat: Option<String>,
-        /// The file to write: a WAV, or with `--raw` the SILK or Opus as WeChat keeps it; required.
-        #[arg(long, value_name = "PATH", verbatim_doc_comment)]
-        out: Option<PathBuf>,
-        /// Write the SILK or Opus as WeChat keeps it, byte for byte, instead of a WAV.
-        #[arg(long, verbatim_doc_comment)]
-        raw: bool,
+        #[command(flatten)]
+        sound: Sound,
     },
     /// The account's contacts by id; `--query` finds one.
     ///
@@ -1081,6 +1078,20 @@ pub(crate) struct Which {
     pub account: Option<String>,
 }
 
+/// Where `wxread voice` writes a voice message, and as what.
+#[derive(clap::Args)]
+pub(crate) struct Sound {
+    /// The file to write: a WAV, or with `--format mp3` an MP3, or with `--raw` the SILK or Opus as WeChat keeps it; required.
+    #[arg(long, value_name = "PATH", verbatim_doc_comment)]
+    pub out: Option<PathBuf>,
+    /// What the decoded sound is written as: wav (the default), or mp3, smaller.
+    #[arg(long, value_name = "FORMAT", verbatim_doc_comment)]
+    pub format: Option<String>,
+    /// Write the SILK or Opus as WeChat keeps it, byte for byte, instead of a WAV.
+    #[arg(long, verbatim_doc_comment)]
+    pub raw: bool,
+}
+
 /// The times a command reads the messages between.
 #[derive(clap::Args)]
 pub(crate) struct Span {
@@ -1195,6 +1206,7 @@ pub(crate) fn manual() -> Help {
         .constant("MOMENT_VIDEO", wxread_media::MOMENT_VIDEO)
         .constant("KVCOMM_DIR", wxread_media::image::KVCOMM_DIRS[0])
         .constant("SAMPLE_RATE", wxread_voice::SAMPLE_RATE)
+        .constant("MP3_KBPS", wxread_voice::MP3_KBPS)
         .constant(
             "PERMISSIONS",
             wxread_doctor::Permission::ALL.map(wxread_doctor::Permission::name).join(", "),

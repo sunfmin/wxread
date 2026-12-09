@@ -182,6 +182,57 @@ fn an_opus_voice_decodes_to_the_same_wav_and_raw_writes_it_byte_for_byte() {
     assert!(!std::path::Path::new(&none).exists(), "nothing written on a refusal");
 }
 
+/// The frames of `mp3`, each of [`MP3_FRAME`] bytes, as a decoder reads
+/// their headers: MPEG-2 Audio Layer III, no CRC, 48 kb/s, 24 kHz, mono.
+const MP3_HEADER: [u8; 4] = [0xff, 0xf3, 0x64, 0xc0];
+/// 72 bytes a kb/s at 24 kHz: 48 kb/s over 576 samples a frame.
+const MP3_FRAME: usize = 144;
+
+/// Asserts `mp3` is whole frames of 48 kb/s mono at 24 kHz, the first an
+/// Info tag (after the header and a mono MPEG-2 frame's 9 bytes of side
+/// information) that tells a decoder to trim it back to `samples`.
+fn assert_mp3(mp3: &[u8], samples: usize) {
+    assert_eq!(mp3.len() % MP3_FRAME, 0, "whole frames");
+    for (n, frame) in mp3.chunks(MP3_FRAME).enumerate() {
+        assert_eq!(frame[..3], MP3_HEADER[..3], "frame {n}");
+        assert_eq!(frame[3] & 0xc0, 0xc0, "frame {n} is mono");
+    }
+    assert_eq!(&mp3[13..17], b"Info");
+    let frames = mp3.len() / MP3_FRAME - 1;
+    assert!(frames * 576 >= samples, "{frames} frames hold the {samples} samples");
+    assert!(frames * 576 < samples + 576 * 4, "{frames} frames for {samples} samples");
+}
+
+#[test]
+fn format_mp3_writes_a_silk_or_an_opus_voice_as_the_same_mp3_each_time() {
+    let world = World::new();
+    let account = account(&world);
+    let keys = account.all_keys();
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    for (id, ms) in [("101", 1200), ("105", 1340)] {
+        let path = out(&world, &format!("{id}.mp3"));
+        let args = ["voice", id, "--chat", "wxid_amy", "--out", &path, "--format", "mp3"];
+        let json = world.run(&args, &env).ok();
+        let mp3 = std::fs::read(&path).unwrap();
+        assert_eq!(
+            (&json["format"], &json["duration_ms"], &json["size"], &json["path"]),
+            (&json!("mp3"), &json!(ms), &json!(mp3.len()), &json!(path)),
+            "{id}"
+        );
+        assert_mp3(&mp3, ms * 24);
+        let wav = out(&world, &format!("{id}.wav"));
+        world.run(&["voice", id, "--chat", "wxid_amy", "--out", &wav], &env).ok();
+        assert!(mp3.len() * 5 < std::fs::read(&wav).unwrap().len(), "{id}: smaller than its WAV");
+        // Run again, the same bytes: a file named by its sha256 stays named so.
+        world.run(&args, &env).ok();
+        assert_eq!(std::fs::read(&path).unwrap(), mp3, "{id}: the same bytes each run");
+    }
+    let wav = out(&world, "101.wav");
+    world.run(&["voice", "101", "--chat", "wxid_amy", "--out", &wav, "--format", "wav"], &env).ok();
+    let pcm = silk::decode(TONE, 24_000).unwrap();
+    assert_eq!(std::fs::read(&wav).unwrap(), wxread_voice::wav(&pcm, 24_000).unwrap());
+}
+
 #[test]
 fn wechats_transcription_is_on_the_message_when_the_account_made_one_and_null_otherwise() {
     let world = World::new();
@@ -242,6 +293,14 @@ fn each_refusal_names_its_fix_and_writes_nothing() {
     };
     refused(&["voice", "101", "--out", &path], &["no chat was named", "--chat"]);
     refused(&["voice", "101", "--chat", "wxid_amy"], &["--out <path>"]);
+    refused(
+        &["voice", "101", "--chat", "wxid_amy", "--out", &path, "--format", "mp3", "--raw"],
+        &["--format mp3 and --raw were both passed", "pass one of them"],
+    );
+    refused(
+        &["voice", "101", "--chat", "wxid_amy", "--out", &path, "--format", "ogg"],
+        &["ogg is not a format", "--format mp3"],
+    );
     refused(
         &["voice", "abc", "--chat", "wxid_amy", "--out", &path],
         &["abc is not a message id", "wxread messages"],

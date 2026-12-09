@@ -29,3 +29,4 @@
 "docs/moment-cache.md" = "design-note"
 "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md" = "adr"
 "docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md" = "adr"
+"docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md" = "adr"
