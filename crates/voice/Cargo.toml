@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[dependencies]
+wxread-media = { path = "../media" }
+
 [dev-dependencies]
 proptest.workspace = true
 

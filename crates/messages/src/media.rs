@@ -9,7 +9,7 @@
 //!   `<name>` in `packed_info_data` (field 4, its field 8);
 //! - a file: `msg/file/<YYYY-MM>/<name>`, `<name>` in `packed_info_data`
 //!   (field 7, its field 2), else its title;
-//! - a voice message: its SILK in `message/media_<n>.db`, by its chat and
+//! - a voice message: its sound in `message/media_<n>.db`, by its chat and
 //!   the message's server id; and the text WeChat heard in it, once the
 //!   account converted it to text (转文字), in `packed_info_data` (field 5,
 //!   its field 2; its field 1 is 2 once done, 0 while it holds nothing, as

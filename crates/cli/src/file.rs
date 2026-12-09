@@ -95,7 +95,7 @@ fn fetched(
             Media::Voice => Ok(media::voices(account, None, Some(server_id))?
                 .into_iter()
                 .next()
-                .map(|(_, silk)| silk)),
+                .map(|(_, sound)| sound)),
             _ => match media::find(&account.dir(), media, &found.chat_dir, thumbnail) {
                 Some(path) if media.sealed() => media::decrypted(account, &path, key).map(Some),
                 Some(path) => media::read(&path).map(Some),

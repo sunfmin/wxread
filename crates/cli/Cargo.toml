@@ -30,6 +30,8 @@ wxread-voice = { path = "../voice" }
 wxread-watch = { path = "../watch" }
 # WeChat's voice codec, decoded in-process (docs/adr/0007-voice-is-decoded-in-process.md).
 silk = { path = "../silk" }
+# Its newer one (docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md).
+opus-pure = "0.2.6"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 # The manual, assembled from the help written where each fact lives.

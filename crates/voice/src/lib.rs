@@ -1,39 +1,51 @@
 //! What `wxread voice` decides of a voice message: the message id it was
-//! given, the WAV its decoded samples are written as and how long they
-//! last, and each refusal with its fix. The effect crate reads the
-//! databases, decodes the SILK (docs/adr/0007-voice-is-decoded-in-process.md)
-//! and writes the file; nothing here reads or writes.
+//! given, what its sound is kept as and the packets of an Opus one, the WAV
+//! its decoded samples are written as and how long they last, and each
+//! refusal with its fix. The effect crate reads the databases, decodes the
+//! sound (docs/adr/0007-voice-is-decoded-in-process.md,
+//! docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md) and writes
+//! the file; nothing here reads or writes.
+
+use wxread_media::{OPUS_RAW, content_type};
 
 /// The options of `wxread voice`.
 pub const OUT_FLAG: &str = "--out";
 pub const RAW_FLAG: &str = "--raw";
 
-/// The rate the SILK is decoded at, and the WAV plays at: WeChat records
-/// its voice messages at 24 kHz.
+/// The rate a voice message is decoded at, and the WAV plays at: WeChat
+/// records its SILK at 24 kHz, and Opus decodes to any of its rates.
 pub const SAMPLE_RATE: u32 = 24_000;
 
-/// What the file written is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Format {
-    /// The decoded sound: 16-bit mono PCM in a WAV, which every player
-    /// plays.
-    Wav,
-    /// The SILK as WeChat keeps it, byte for byte.
-    Silk,
+/// The format of the decoded sound: 16-bit mono PCM in a WAV, which every
+/// player plays.
+pub const WAV: &str = "wav";
+
+/// The format WeChat keeps `sound` in, by its first bytes: "silk", "opus",
+/// or another audio's; None when they do not say.
+pub fn raw_format(sound: &[u8]) -> Option<&'static str> {
+    content_type(sound).strip_prefix("audio/")
 }
 
-impl Format {
-    /// The format `--raw` asks for.
-    pub fn of(raw: bool) -> Format {
-        if raw { Format::Silk } else { Format::Wav }
-    }
+/// After [`OPUS_RAW`], before the first packet: the rate's index (8, 12, 16,
+/// 24, 48 kHz), the channels and a zero. None is needed to decode: each Opus
+/// packet says its own, and decodes to the rate and channels asked for.
+const OPUS_HEADER: usize = 3;
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Format::Wav => "wav",
-            Format::Silk => "silk",
-        }
+/// The Opus packets of `sound`, each kept after its length (two bytes, the
+/// low one first), an empty one a packet lost; None when `sound` is not
+/// WeChat's Opus. A last packet cut short is left out, as SILK's is.
+pub fn opus_packets(sound: &[u8]) -> Option<Vec<&[u8]>> {
+    let mut rest = sound.strip_prefix(OPUS_RAW)?.get(OPUS_HEADER..).unwrap_or_default();
+    let mut packets = Vec::new();
+    while let Some((len, after)) = rest.split_first_chunk::<2>() {
+        let Some((packet, next)) = after.split_at_checked(usize::from(u16::from_le_bytes(*len)))
+        else {
+            break;
+        };
+        packets.push(packet);
+        rest = next;
     }
+    Some(packets)
 }
 
 /// The server id `text` names a message by, or what fixes it.
@@ -85,7 +97,7 @@ pub fn wav(pcm: &[i16], rate: u32) -> Option<Vec<u8>> {
 /// What fixes a run with no `--out`.
 pub fn no_out() -> String {
     format!(
-        "no file to write was named: pass {OUT_FLAG} <path>, where the voice message is written (a WAV; with {RAW_FLAG}, the SILK as WeChat keeps it)"
+        "no file to write was named: pass {OUT_FLAG} <path>, where the voice message is written (a WAV; with {RAW_FLAG}, the SILK or Opus as WeChat keeps it)"
     )
 }
 
@@ -111,11 +123,12 @@ pub fn no_sound(id: i64, chat: &str, account: &str) -> String {
     )
 }
 
-/// What fixes a voice message `id` of `chat` whose sound is not SILK, or
-/// does not decode: `why` the decoder's reason.
-pub fn undecodable(id: i64, chat: &str, why: &str) -> String {
+/// What fixes a voice message `id` of `chat` whose `sound` is neither SILK
+/// nor Opus, or does not decode: `why` the decoder's reason.
+pub fn undecodable(id: i64, chat: &str, sound: &[u8], why: &str) -> String {
+    let codec = if sound.starts_with(OPUS_RAW) { "Opus" } else { "SILK" };
     format!(
-        "the sound of voice message {id} of chat {chat} does not decode as SILK ({why}): pass {RAW_FLAG} to write it as WeChat keeps it"
+        "the sound of voice message {id} of chat {chat} does not decode as {codec} ({why}): pass {RAW_FLAG} to write it as WeChat keeps it"
     )
 }
 
@@ -148,9 +161,23 @@ mod tests {
     }
 
     #[test]
-    fn the_format_is_what_raw_says() {
-        assert_eq!(Format::of(false).name(), "wav");
-        assert_eq!(Format::of(true).name(), "silk");
+    fn the_raw_format_is_what_the_sounds_first_bytes_say() {
+        assert_eq!(raw_format(b"\x02#!SILK_V3"), Some("silk"));
+        assert_eq!(raw_format(b"#!OPUS_RAW_V1\x02\x01\0"), Some("opus"));
+        assert_eq!(raw_format(b"%PDF"), None);
+    }
+
+    #[test]
+    fn an_opus_sounds_packets_are_read_by_their_lengths() {
+        let long = [7; 0x0102];
+        let sound = [b"#!OPUS_RAW_V1\x02\x01\0\x02\0ab\0\0\x02\x01", &long[..]].concat();
+        let packets = vec![&b"ab"[..], b"", &long];
+        assert_eq!(opus_packets(&sound), Some(packets.clone()));
+        // Cut short: in the last packet, in its length, in the header.
+        assert_eq!(opus_packets(&sound[..sound.len() - 1]), Some(packets[..2].to_vec()));
+        assert_eq!(opus_packets(&sound[..23]), Some(packets[..2].to_vec()));
+        assert_eq!(opus_packets(&sound[..14]), Some(vec![]));
+        assert_eq!(opus_packets(b"\x02#!SILK_V3"), None);
     }
 
     proptest! {

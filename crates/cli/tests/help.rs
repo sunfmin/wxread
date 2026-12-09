@@ -264,6 +264,15 @@ fn chats_help_says_what_query_matches() {
 }
 
 #[test]
+fn voice_and_file_get_help_name_the_opus_wechat_keeps() {
+    for (help, says) in
+        [(help_of("voice"), "\"opus\""), (asked(&["file", "get", "--help"]), "audio/opus")]
+    {
+        assert!(help.contains("#!OPUS_RAW_V1") && help.contains(says), "{says}: {help}");
+    }
+}
+
+#[test]
 fn voice_answers_exactly_the_keys_its_help_names() {
     let world = World::new();
     let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
