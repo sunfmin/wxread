@@ -298,6 +298,7 @@ pub(crate) enum Command {
     /// - A chat and a sender are named as contact/contact.db named them when the watch began: a contact added since is shown by its id until a watch begins again.
     /// - The keys must open contact/contact.db and every message database, those WeChat makes while it runs too. One missing, or one that stops opening its database (WeChat created its databases again: logging out and in, some updates), is the failure line naming the database, whose fix is `sudo wxread keys`, then supplying the keys again: the watch never goes on answering only some of the chats.
     /// - A line is written whole and flushed: a reader parses each line as it parses any other answer, as soon as it is written.
+    /// - No line names the account's own id: a message the account sent is one whose sender.id equals the own_id that `wxread messages` and `wxread search` answer, read once before the watch; never compare with a directory's name, which can carry a suffix no message does.
     /// - Several accounts logged in is an error naming them: pass `--account`.
     #[command(next_help_heading = READING, verbatim_doc_comment)]
     Watch {
@@ -386,7 +387,7 @@ pub(crate) enum Command {
     ///
     /// **What it writes**
     ///
-    /// The one file `--out` names, and nothing else: the sound decoded from what WeChat keeps, SILK (#!SILK_V3) or, for newer messages, Opus (#!OPUS_RAW_V1), inside wxread, with no other tool, as a WAV (16-bit mono PCM at {const:SAMPLE_RATE} Hz), which every player plays; with `--format mp3`, encoded inside wxread too as an MP3 (mono, {const:SAMPLE_RATE} Hz, {const:MP3_KBPS} kb/s), about an eighth of the WAV's size, the same message the same bytes each time; with `--raw`, the sound exactly as WeChat keeps it. A file already there is replaced.
+    /// The one file `--out` names, and nothing else: the sound decoded from what WeChat keeps, SILK (#!SILK_V3) or, for newer messages, Opus (#!OPUS_RAW_V1), inside wxread, with no other tool, as a WAV (16-bit mono PCM at {const:SAMPLE_RATE} Hz), which every player plays; with `--format mp3`, encoded inside wxread too as an MP3 (mono, {const:SAMPLE_RATE} Hz, {const:MP3_KBPS} kb/s), about an eighth of the WAV's size, the same message the same bytes each time: no ID3 tag, only MPEG-2 Layer III frames of 144 bytes each, its first bytes a frame's header (FF F3), the first frame an Info tag (its "Info" at byte 13) that tells a player the samples to trim; with `--raw`, the sound exactly as WeChat keeps it. A file already there is replaced.
     ///
     /// **What it answers**
     ///
@@ -405,6 +406,7 @@ pub(crate) enum Command {
     /// - The id is the message's, as `wxread messages` answers it, and only finds it in the chat `--chat` names: an id of another chat, or of a message that is not voice, is an error saying so.
     /// - WeChat keeps the sound of a voice message only once it has it: one not downloaded yet, or one WeChat cleared, is an error whose fix is to play it once in WeChat on this Mac, then run this again.
     /// - `--format` and `--raw` together are an error: one writes the sound decoded, the other as WeChat keeps it.
+    /// - A sound that does not decode (neither SILK nor Opus, or broken) is an error saying it does not decode as SILK (or as Opus) and why, whose fix is `--raw`, which writes it as WeChat keeps it; with `--raw` it is written, its duration_ms null.
     /// - wxread does not transcribe: transcription is WeChat's own, made only where the account chose 转文字 on the message in WeChat.
     /// - The keys must open contact/contact.db, every message database and every media database. One missing, or one that no longer opens its database, is an error naming the database; its fix is `sudo wxread keys`, then supplying the keys again.
     /// - Several accounts logged in is an error naming them: pass `--account`.
