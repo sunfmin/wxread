@@ -1,0 +1,33 @@
+{
+  "tip": "ebff9c1b6e1e7b4e5f73ce74330725fbfc7ffc4a",
+  "from": "03a92df28556c148ad4133dc3acd04f86f60889a",
+  "pool": 32,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/media/src/lib.rs:199:12: delete ! in Media::copy",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/file.rs:212:5: replace sticker -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:48:5: replace find -> Option<PathBuf> with Some(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/media.rs:95:9: delete match arm Kind::File in locate",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/media/src/lib.rs:227:9: replace Media::pick -> Option<&'a P> with Some(Box::leak(Box::new(Default::default())))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/media/src/lib.rs:232:21: replace == with != in Media::pick",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
