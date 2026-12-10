@@ -419,6 +419,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "the command line's declaration and its manual (ADR 0018): its lines are clap's derive and each command's help as its doc comment, Markdown, where each fact lives; there is no logic to deepen, and its churn is help written as commands change, which belongs beside the option it documents"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/chats/src/lib.rs",
+      "prod_lines": 257,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "the pure crate of wxread chats, already deep: page, holding and matches take the rows the effect crate read and decide every chat's name, kind, members, order, the --with and --query filters and the cursor; the effect crate calls three functions. Its churn is chats' fields (folders, recent senders) added where they are decided, one home each"
     }
   ],
   "kept_spans": [
