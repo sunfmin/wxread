@@ -80,22 +80,38 @@ impl World {
 /// when there is one (so `sudo wxread keys` reads that user's data, not
 /// root's), else this process's own `HOME`.
 fn home() -> Option<PathBuf> {
+    // `sudo wxread keys` reads the invoking user's data, not root's; SUDO_USER
+    // and the password database that resolves it are Unix-only. Off Unix (on
+    // Windows) the home is USERPROFILE, where the data directory sits.
+    #[cfg(unix)]
     if let Some(user) = std::env::var("SUDO_USER").ok().filter(|u| !u.is_empty())
         && let Some(dir) = home_of(&user)
     {
         return Some(dir);
     }
-    std::env::var_os("HOME").filter(|home| !home.is_empty()).map(PathBuf::from)
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .filter(|home| !home.is_empty())
+        .map(PathBuf::from)
 }
 
 /// The home directory of user `name`, for another module (the capture tool is
 /// looked for under the invoking user's home when a root `PATH` drops it).
+/// Only the macOS capture resolves a user this way; off Unix there is no
+/// password database, so there is nothing to look up.
+#[cfg(unix)]
 pub fn home_of_user(name: &str) -> Option<PathBuf> {
     home_of(name)
 }
 
+#[cfg(not(unix))]
+pub fn home_of_user(_name: &str) -> Option<PathBuf> {
+    None
+}
+
 /// The home directory of user `name` from the password database, if it has
 /// one.
+#[cfg(unix)]
 fn home_of(name: &str) -> Option<PathBuf> {
     use std::os::unix::ffi::OsStrExt;
 

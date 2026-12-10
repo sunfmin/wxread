@@ -127,6 +127,7 @@ enum Woken {
 /// SIGINT and SIGTERM held from every thread of the run (each one made
 /// after this inherits it) and waited for in one of their own, which wakes
 /// the watch to stop: a watch stopped ends as an answer does, exit 0.
+#[cfg(unix)]
 fn stops(tx: mpsc::Sender<Woken>) {
     // SAFETY: the set is initialised by sigemptyset before it is read, and
     // pthread_sigmask and sigwait are given it and a signal number to fill.
@@ -144,6 +145,42 @@ fn stops(tx: mpsc::Sender<Woken>) {
         unsafe { libc::sigwait(&set, &mut signal) };
         let _ = tx.send(Woken::Stopped);
     });
+}
+
+/// The same stop on Windows, where it is Ctrl+C and Ctrl+Break (and the
+/// console closing) that the run is asked to end by: a console control
+/// handler wakes the watch to stop, so it too ends exit 0 instead of being
+/// killed. Windows runs the handler on a thread of its own, so it only sends.
+#[cfg(not(unix))]
+fn stops(tx: mpsc::Sender<Woken>) {
+    use std::sync::{Mutex, OnceLock};
+
+    // The handler is a bare C callback with no state of its own, so the sender
+    // reaches it through this static. One watch runs per process.
+    static SENDER: OnceLock<Mutex<Option<mpsc::Sender<Woken>>>> = OnceLock::new();
+    let _ = SENDER.get_or_init(|| Mutex::new(None)).lock().map(|mut s| *s = Some(tx));
+
+    unsafe extern "system" fn handler(_ctrl_type: u32) -> i32 {
+        if let Some(lock) = SENDER.get()
+            && let Ok(guard) = lock.lock()
+            && let Some(tx) = guard.as_ref()
+        {
+            let _ = tx.send(Woken::Stopped);
+            return 1; // handled: do not run the default, which would kill us
+        }
+        0
+    }
+    unsafe extern "system" {
+        fn SetConsoleCtrlHandler(
+            handler: Option<unsafe extern "system" fn(u32) -> i32>,
+            add: i32,
+        ) -> i32;
+    }
+    // SAFETY: a valid handler function pointer, added (1) to this process's
+    // handler list; the call only registers it.
+    unsafe {
+        SetConsoleCtrlHandler(Some(handler), 1);
+    }
 }
 
 /// The message databases under db_storage now that are not among `reads`,
