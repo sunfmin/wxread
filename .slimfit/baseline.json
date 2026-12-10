@@ -263,6 +263,12 @@
       "test": "wxread::cli::voice::a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written",
       "hash": "2ac23458d6f5a5bb",
       "reason": "it asserts the whole answer (transcription, chat, length), WeChat's files untouched, and that home and the WAV alone are in the world's directory; the MP3 test writes several files there, so folding it in would change what that count checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::articles::an_account_with_no_store_of_official_accounts_answers_an_empty_list",
+      "hash": "9561bbf988e6f592",
+      "reason": "its account has no store of official accounts at all, a setup of its own: folded into the test of an official account that sent none, it would change the account that test reads"
     }
   ],
   "kept_files": [
