@@ -1,0 +1,55 @@
+{
+  "tree": "48906a3ad18027f61eb5bcebe259ce9868f39501+d1fba762150c532c",
+  "picker": "codex:01a260d4-f11f-7b83-9f18-dbe6093e3369:default",
+  "author": "claude-code:27461509-531a-5473-8155-dec5aa401e49:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/silk/src/shell_coder.rs:8:5: replace decode_split -> (i32, i32) with (0, 0)",
+        "why": "The corrupt-packet test checks that decoding returns and preserves earlier samples, but it never checks the recovered audio or whether the decoder signals a lost frame.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/search/src/lib.rs:142:60: replace match guard !db.is_empty() && !chat.is_empty() with true in Cursor::parse",
+        "why": "The merged paging test follows server-issued cursors and leaves rejection of an empty database or chat field untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/chats/src/lib.rs:308:40: replace && with || in paged",
+        "why": "The merged recent-activity test compares two unfiltered chat listings, so it can miss a chat admitted when only one paging predicate holds.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/keys/src/lib.rs:127:5: replace salt16 -> Option<[u8; 16]> with None",
+        "why": "The merged refusal test checks missing and stale keys and malformed enc_key values, leaving silent loss of a valid salt as a separate case.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/media.rs:57:9: delete match arm Kind::File in fields",
+        "why": "The merged search test checks the hit ID for MAP.pdf, so it can still pass if the hit loses its file-specific metadata.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/articles.rs:86: it_lists_every_article_newest_first_each_of_a_push_on_its_own",
+      "crates/cli/tests/articles.rs:117: an_official_account_with_none_answers_an_empty_list",
+      "crates/cli/tests/articles.rs:139: paging_with_next_returns_each_article_once",
+      "crates/cli/tests/articles.rs:167: no_decrypted_byte_is_written",
+      "crates/cli/tests/chats.rs:253: with_no_keys_it_names_the_databases_and_the_fix",
+      "crates/cli/tests/chats.rs:272: a_key_that_no_longer_opens_its_database_is_named_with_the_fix",
+      "crates/cli/tests/chats.rs:289: keys_that_do_not_parse_name_every_fault",
+      "crates/cli/tests/chats.rs:470: each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke",
+      "crates/cli/tests/chats.rs:502: no_recent_opens_no_message_database_and_answers_all_else_the_same",
+      "crates/cli/tests/search.rs:144: a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index",
+      "crates/cli/tests/search.rs:322: next_pages_without_repeats"
+    ]
+  },
+  "added_lines": 6
+}
