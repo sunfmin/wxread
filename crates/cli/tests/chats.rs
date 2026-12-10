@@ -250,12 +250,36 @@ fn with_hundreds_of_groups_it_answers_well_under_a_second() {
 }
 
 #[test]
-fn with_no_keys_it_names_the_databases_and_the_fix() {
+fn keys_that_are_missing_stale_or_malformed_are_named_with_the_fix() {
     let world = World::new();
-    account(&world, "wxid_me_1a2b");
+    let account = account(&world, "wxid_me_1a2b");
+    // No keys at all: every database is named.
     let error = world.run(&["chats"], &[]).error();
-    assert!(error.contains(SESSION_DB) && error.contains(CONTACT_DB), "{error}");
-    assert!(error.contains("sudo wxread keys") && error.contains("--keys <file>"), "{error}");
+    assert!(error.contains(SESSION_DB) && error.contains(CONTACT_DB), "no keys: {error}");
+    assert!(
+        error.contains("sudo wxread keys") && error.contains("--keys <file>"),
+        "no keys: {error}"
+    );
+    // A key that no longer opens its database.
+    let other = Account::new(&world.root, "wxid_other_9");
+    let keys = account.keys(&[CONTACT_DB]).replace(
+        &format!("\"{CONTACT_DB}\""),
+        &format!(
+            "\"{SESSION_DB}\": {{\"enc_key\": \"{}\"}}, \"{CONTACT_DB}\"",
+            crate::synthetic::hex(&other.key(SESSION_DB))
+        ),
+    );
+    let error = world.run(&["chats"], &[("WXREAD_KEYS", &keys)]).error();
+    assert!(
+        error.contains(&format!("the key of {SESSION_DB} does not open it")),
+        "stale key: {error}"
+    );
+    assert!(error.contains("sudo wxread keys"), "stale key: {error}");
+    // Keys that do not parse: every fault is named.
+    let bad = r#"{"session/session.db": {"enc_key": "short"}, "contact/contact.db": {}}"#;
+    let error = world.run(&["chats"], &[("WXREAD_KEYS", bad)]).error();
+    assert!(error.contains("the key of session/session.db is not 64 hex digits"), "{error}");
+    assert!(error.contains("the key of contact/contact.db has no enc_key"), "{error}");
 }
 
 #[test]
@@ -266,33 +290,6 @@ fn a_database_the_keys_lack_is_named_with_the_fix() {
     let error = world.run(&["chats"], &[("WXREAD_KEYS", &keys)]).error();
     assert!(error.contains(&format!("no key of {CONTACT_DB}")), "{error}");
     assert!(error.contains("sudo wxread keys"), "{error}");
-}
-
-#[test]
-fn a_key_that_no_longer_opens_its_database_is_named_with_the_fix() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let other = Account::new(&world.root, "wxid_other_9");
-    let keys = account.keys(&[CONTACT_DB]).replace(
-        &format!("\"{CONTACT_DB}\""),
-        &format!(
-            "\"{SESSION_DB}\": {{\"enc_key\": \"{}\"}}, \"{CONTACT_DB}\"",
-            crate::synthetic::hex(&other.key(SESSION_DB))
-        ),
-    );
-    let error = world.run(&["chats"], &[("WXREAD_KEYS", &keys)]).error();
-    assert!(error.contains(&format!("the key of {SESSION_DB} does not open it")), "{error}");
-    assert!(error.contains("sudo wxread keys"), "{error}");
-}
-
-#[test]
-fn keys_that_do_not_parse_name_every_fault() {
-    let world = World::new();
-    account(&world, "wxid_me_1a2b");
-    let bad = r#"{"session/session.db": {"enc_key": "short"}, "contact/contact.db": {}}"#;
-    let error = world.run(&["chats"], &[("WXREAD_KEYS", bad)]).error();
-    assert!(error.contains("the key of session/session.db is not 64 hex digits"), "{error}");
-    assert!(error.contains("the key of contact/contact.db has no enc_key"), "{error}");
 }
 
 #[test]
@@ -467,7 +464,8 @@ fn with_ads(world: &World) -> Account {
 }
 
 #[test]
-fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke() {
+fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke_unless_no_recent()
+ {
     let world = World::new();
     let mut account = with_ads(&world);
     let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
@@ -489,6 +487,20 @@ fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_accou
         (&Value::Null, &Value::Null),
         "only a group's"
     );
+    // --no-recent opens no message database and answers all else the same.
+    let keys = account.keys(&[SESSION_DB, CONTACT_DB]);
+    let error = world.run(&["chats"], &[("WXREAD_KEYS", &keys)]).error();
+    assert!(error.contains("no key of message/message_0.db"), "no message key: {error}");
+    let no_recent = world.run(&["chats", "--no-recent"], &[("WXREAD_KEYS", &keys)]).ok();
+    let mut expected = json.clone();
+    for chat in expected["chats"].as_array_mut().unwrap() {
+        chat["recent"] = Value::Null;
+        chat["account_spoke"] = Value::Null;
+    }
+    assert_eq!(no_recent, expected, "--no-recent");
+    // Nor does a refusal for want of keys ask for a message database's.
+    let error = world.run(&["chats", "--no-recent"], &[]).error();
+    assert!(error.contains(SESSION_DB) && !error.contains("message/"), "{error}");
     // The account is no contact of its own: the message database alone
     // knows its id.
     account.contacts.retain(|c| c.0 != "wxid_me");
@@ -496,25 +508,4 @@ fn each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_accou
     let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
     let hiking = json["chats"].as_array().unwrap().iter().find(|c| c["id"] == "2@chatroom");
     assert_eq!(hiking.unwrap()["account_spoke"], true, "{json}");
-}
-
-#[test]
-fn no_recent_opens_no_message_database_and_answers_all_else_the_same() {
-    let world = World::new();
-    let account = with_ads(&world);
-    let whole = world.run(&["chats"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
-    // With no key of a message database, opening one is an error.
-    let keys = account.keys(&[SESSION_DB, CONTACT_DB]);
-    let error = world.run(&["chats"], &[("WXREAD_KEYS", &keys)]).error();
-    assert!(error.contains("no key of message/message_0.db"), "{error}");
-    let json = world.run(&["chats", "--no-recent"], &[("WXREAD_KEYS", &keys)]).ok();
-    let mut expected = whole;
-    for chat in expected["chats"].as_array_mut().unwrap() {
-        chat["recent"] = Value::Null;
-        chat["account_spoke"] = Value::Null;
-    }
-    assert_eq!(json, expected);
-    // Nor does a refusal for want of keys ask for a message database's.
-    let error = world.run(&["chats", "--no-recent"], &[]).error();
-    assert!(error.contains(SESSION_DB) && !error.contains("message/"), "{error}");
 }
