@@ -336,6 +336,15 @@
       "function": "run (closure)",
       "hash": "03af9c532c01d894",
       "reason": "the closure passed to wxread_leave::run starts the Session on WeChat's real window (waiting for the Mac to be idle), drives each group's path in it and confirms the leave by polling the databases every POLL_MILLIS for up to LEFT_WAIT_SECONDS: no fast test has a WeChat window, may sleep or poll, so it could only run these lines; the order, stops and outcomes it feeds are wxread_leave::run's, tested in that pure crate"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/window.rs",
+      "start": 522,
+      "end": 538,
+      "function": "shot",
+      "hash": "bc6ae73cc7231333",
+      "reason": "shot runs /usr/sbin/screencapture on a real WeChat window and reads its PNG back: a fast test may not spawn a process and has no window to shoot, so it could only run these lines, not assert what they decide; what it decides from the image (shot_of) and the text read (recognize's callers) are tested in window::tests and wxread_leave"
     }
   ],
   "measured": {
