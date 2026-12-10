@@ -42,33 +42,69 @@ pub struct Target {
 pub struct Failure(pub String);
 
 /// `keys` was not run as root, and only root may attach Frida to WeChat.
+///
+/// macOS attaches Frida through the kernel's task port, which only root holds;
+/// Windows attaches as the user who owns the target process, so there the same
+/// name carries the "run as WeChat's own user" sense and no elevation is asked.
+#[cfg(not(target_os = "windows"))]
 pub const NOT_ROOT: &str = "wxread keys captures the keys from the running WeChat with Frida, which only root may attach to: run `sudo wxread keys`";
+#[cfg(target_os = "windows")]
+pub const NOT_ROOT: &str = "wxread keys captures the keys from the running WeChat with Frida: run it as the same Windows user WeChat is running as, with no elevation needed";
 /// No WeChat process was found to capture from.
+#[cfg(not(target_os = "windows"))]
 pub const NOT_RUNNING: &str = "WeChat is not running, so there is nothing to capture keys from: open the re-signed WeChat copy and log in (`wxread keys --help` says how), then run `sudo wxread keys`";
+#[cfg(target_os = "windows")]
+pub const NOT_RUNNING: &str = "WeChat is not running, so there is nothing to capture keys from: open WeChat and log in, then run `wxread keys`";
 /// WeChat was attached and hooked, but it decrypted no page while the capture
 /// ran, so no key was seen.
+#[cfg(not(target_os = "windows"))]
 pub const NOTHING_CAPTURED: &str = "WeChat is running but no database key was captured: while `sudo wxread keys` runs, open chats, use search and open files in WeChat so it decrypts its databases; then run `sudo wxread keys` again";
+#[cfg(target_os = "windows")]
+pub const NOTHING_CAPTURED: &str = "WeChat is running but no database key was captured: while `wxread keys` runs, open chats, use search and open files in WeChat so it decrypts its databases; then run `wxread keys` again";
 
 /// The capture tool `name` (uv, which runs Frida) is not installed; `install`
 /// is the command that installs it.
+#[cfg(not(target_os = "windows"))]
 pub fn tool_missing(name: &str, install: &str) -> Failure {
     Failure(format!(
         "wxread keys runs Frida through {name}, and {name} is not installed: install it (`{install}`), then run `sudo wxread keys`"
     ))
 }
+#[cfg(target_os = "windows")]
+pub fn tool_missing(name: &str, install: &str) -> Failure {
+    Failure(format!(
+        "wxread keys runs Frida through {name}, and {name} is not installed: install it (`{install}`), then run `wxread keys`"
+    ))
+}
 
-/// Frida could not attach to WeChat, for `cause`: almost always because the
-/// running WeChat is a signed build without `get-task-allow`.
+/// Frida could not attach to WeChat, for `cause`. On macOS this is almost
+/// always a signed build without `get-task-allow`, so the fix is to capture
+/// from a re-signed copy; on Windows attach is to the user's own process and
+/// needs no re-signing, so the fix is simply to run as WeChat's own user.
+#[cfg(not(target_os = "windows"))]
 pub fn attach_refused(cause: &str) -> Failure {
     Failure(format!(
         "Frida could not attach to WeChat ({cause}): it is a signed build without get-task-allow, so capture from a re-signed copy — clone WeChat.app, `wxread resign --app <copy> --yes`, open the copy and log in, then `sudo wxread keys` (`wxread keys --help` has the steps)"
     ))
 }
+#[cfg(target_os = "windows")]
+pub fn attach_refused(cause: &str) -> Failure {
+    Failure(format!(
+        "Frida could not attach to WeChat ({cause}): run `wxread keys` as the same Windows user WeChat is running as, with WeChat open and logged in"
+    ))
+}
 
 /// Frida or uv ran but ended in an error that is not a refused attach.
+#[cfg(not(target_os = "windows"))]
 pub fn capture_failed(why: &str) -> Failure {
     Failure(format!(
         "Frida could not capture WeChat's keys ({why}): `wxread keys --help` says what the capture needs, then run `sudo wxread keys` again"
+    ))
+}
+#[cfg(target_os = "windows")]
+pub fn capture_failed(why: &str) -> Failure {
+    Failure(format!(
+        "Frida could not capture WeChat's keys ({why}): `wxread keys --help` says what the capture needs, then run `wxread keys` again"
     ))
 }
 

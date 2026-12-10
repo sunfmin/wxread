@@ -13,9 +13,14 @@ pub const KEYS_VAR: &str = "WXREAD_KEYS";
 /// The option and variable that name WeChat's data directory.
 pub const DATA_DIR_FLAG: &str = "--data-dir";
 pub const DATA_DIR_VAR: &str = "WXREAD_DATA_DIR";
-/// Where WeChat for Mac 4.x keeps its accounts, under the home directory.
+/// Where WeChat 4.x keeps its accounts, under the home directory: on macOS
+/// deep under the app's container, on Windows directly under the profile
+/// (`%USERPROFILE%\xwechat_files`).
+#[cfg(target_os = "macos")]
 pub const DATA_DIR_UNDER_HOME: &str =
     "Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files";
+#[cfg(not(target_os = "macos"))]
+pub const DATA_DIR_UNDER_HOME: &str = "xwechat_files";
 /// The directory of an account that holds its databases.
 pub const DB_STORAGE: &str = "db_storage";
 
