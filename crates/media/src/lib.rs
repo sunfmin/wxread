@@ -12,7 +12,8 @@
 //! - a video: `msg/video/<YYYY-MM>/<name>.mp4`, its thumbnail
 //!   `<name>_thumb.jpg`;
 //! - a file: `msg/file/<YYYY-MM>/<name>`, the one of its size when several
-//!   share its name;
+//!   share its name; else a copy WeChat renamed `<stem>(<n>)<.ext>` when a
+//!   file of its name was there, the one of its size and MD5 ([`Media::copy`]);
 //! - a voice message: its SILK or Opus bytes in `message/media_<n>.db`'s
 //!   `VoiceInfo`, by the message's server id;
 //! - a sticker: on WeChat's CDN, at its address, checked against its MD5;
@@ -59,11 +60,12 @@ pub enum Media {
     Video {
         name: Option<String>,
     },
-    /// `name` the one it is stored as, `size` its bytes when the message
-    /// says.
+    /// `name` the one it is stored as, `size` its bytes and `md5` theirs
+    /// when the message says.
     File {
         name: Option<String>,
         size: Option<u64>,
+        md5: Option<String>,
     },
     Sticker {
         md5: Option<String>,
@@ -185,18 +187,67 @@ impl Media {
         matches!(self, Media::Image { .. } | Media::NoteImage { .. } | Media::MomentImage { .. })
     }
 
-    /// Of the files found, each with its size, the one to take: a file's of
-    /// the size the message says, else the first.
-    pub fn pick<'a, P>(&self, found: &'a [(P, u64)]) -> Option<&'a P> {
-        let size = match self {
-            Media::File { size, .. } => *size,
-            _ => None,
+    /// Whether `entry`, a name in a month of its shelf, is a copy WeChat
+    /// made of its file under a name of its own: `<stem>(<n>)<.ext>`, `n` a
+    /// positive number, when its name is `<stem><.ext>` (`report (1).docx`
+    /// copied as `report (1)(1).docx`), as WeChat for Mac 4.x names a file
+    /// it downloads beside one of its name. Only a file's are.
+    pub fn copy(&self, entry: &str) -> bool {
+        let Media::File { name: Some(name), .. } = self else {
+            return false;
         };
-        found
-            .iter()
-            .find(|(_, s)| size.is_some_and(|want| *s == want))
-            .or(found.first())
-            .map(|(p, _)| p)
+        if !is_one_name(name) {
+            return false;
+        }
+        let (stem, ext) = match name.rfind('.') {
+            Some(dot) if dot > 0 => name.split_at(dot),
+            _ => (name.as_str(), ""),
+        };
+        let Some(n) = entry.strip_prefix(stem).and_then(|rest| rest.strip_suffix(ext)) else {
+            return false;
+        };
+        let Some(n) = n.strip_prefix('(').and_then(|n| n.strip_suffix(')')) else {
+            return false;
+        };
+        !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) && n.bytes().any(|b| b != b'0')
+    }
+
+    /// Of the files found under its names, each with its size, and of the
+    /// copies WeChat renamed ([`Media::copy`]), each with its size, the
+    /// one to take, `bytes_of` reading one's bytes: a file's of the
+    /// size the message says; else a copy of that size whose MD5 is the one
+    /// the message says, or the only copy of that size when it says none,
+    /// so a copy of another file is never taken; else the first found.
+    pub fn pick<'a, P>(
+        &self,
+        found: &'a [(P, u64)],
+        copies: &'a [(P, u64)],
+        bytes_of: impl Fn(&P) -> Option<Vec<u8>>,
+    ) -> Option<&'a P> {
+        let (size, md5) = match self {
+            Media::File { size, md5, .. } => (*size, md5.as_deref()),
+            _ => (None, None),
+        };
+        for (p, s) in found {
+            if size == Some(*s) {
+                return Some(p);
+            }
+        }
+        let mut copy = None;
+        for (p, s) in copies {
+            if size.is_some_and(|want| *s != want) {
+                continue;
+            }
+            match md5 {
+                Some(md5) if bytes_of(p).is_some_and(|b| has_md5(&b, md5)) => return Some(p),
+                Some(_) => {}
+                // Of its size alone, the only one: none when two are, or
+                // when the message says no size either.
+                None if size.is_none() || copy.is_some() => return found.first().map(|(p, _)| p),
+                None => copy = Some(p),
+            }
+        }
+        copy.or(found.first().map(|(p, _)| p))
     }
 }
 
@@ -228,9 +279,9 @@ pub fn chat_dir(chat: &str) -> String {
     format!("{:x}", md5::compute(chat.as_bytes()))
 }
 
-/// Whether a sticker's bytes are the ones whose MD5 `md5` its message
-/// names.
-pub fn is_sticker(bytes: &[u8], md5: &str) -> bool {
+/// Whether `bytes` are the ones whose MD5 `md5` (hex, either case) a
+/// message names: a sticker's, a file's.
+pub fn has_md5(bytes: &[u8], md5: &str) -> bool {
     format!("{:x}", md5::compute(bytes)).eq_ignore_ascii_case(md5)
 }
 
@@ -396,7 +447,7 @@ mod tests {
             (video.shelf("x"), video.names(true)),
             (Some("msg/video".into()), vec!["v9_thumb.jpg".into()])
         );
-        let file = Media::File { name: Some("topo(1).pdf".into()), size: Some(3) };
+        let file = Media::File { name: Some("topo(1).pdf".into()), size: Some(3), md5: None };
         assert_eq!(
             (file.shelf("x"), file.names(false)),
             (Some("msg/file".into()), vec!["topo(1).pdf".into()])
@@ -471,17 +522,67 @@ mod tests {
     #[test]
     fn a_files_name_never_leads_out_of_its_month() {
         for name in ["../../db_storage/x", "a/b", "..", "", "."] {
-            let file = Media::File { name: Some(name.into()), size: None };
+            let file = Media::File { name: Some(name.into()), size: None, md5: None };
             assert!(file.names(false).is_empty(), "{name}");
         }
     }
 
     #[test]
     fn a_file_of_the_size_its_message_says_is_taken_first() {
-        let file = Media::File { name: Some("a".into()), size: Some(5) };
-        assert_eq!(file.pick(&[("new", 9), ("old", 5)]), Some(&"old"));
-        assert_eq!(file.pick(&[("new", 9)]), Some(&"new"));
-        assert_eq!(Media::Video { name: None }.pick::<&str>(&[]), None);
+        let file = Media::File { name: Some("a".into()), size: Some(5), md5: None };
+        let none = |_: &&str| None::<Vec<u8>>;
+        assert_eq!(file.pick(&[("new", 9), ("old", 5)], &[], none), Some(&"old"));
+        assert_eq!(file.pick(&[("new", 9)], &[], none), Some(&"new"));
+        assert_eq!(Media::Video { name: None }.pick::<&str>(&[], &[], none), None);
+    }
+
+    #[test]
+    fn a_copy_wechat_renamed_is_its_name_with_a_number_before_its_extension() {
+        let file = |name: &str| Media::File { name: Some(name.into()), size: None, md5: None };
+        let report = file("report (1).docx");
+        for copy in ["report (1)(1).docx", "report (1)(12).docx"] {
+            assert!(report.copy(copy), "{copy}");
+        }
+        for other in [
+            "report (1).docx",
+            "report (1)().docx",
+            "report (1)(0).docx",
+            "report (1)(x).docx",
+            "report (1)(1).doc",
+            "report(1).docx",
+            "report (1) (1).docx",
+        ] {
+            assert!(!report.copy(other), "{other}");
+        }
+        assert!(file("Makefile").copy("Makefile(2)") && file(".env").copy(".env(1)"));
+        assert!(file("a.tar.gz").copy("a.tar(1).gz"));
+        assert!(!file("..").copy("..(1)") && !Media::Video { name: Some("v".into()) }.copy("v(1)"));
+        assert!(!Media::File { name: None, size: None, md5: None }.copy("(1)"));
+    }
+
+    #[test]
+    fn a_copy_is_taken_only_when_its_size_and_md5_are_the_ones_its_message_says() {
+        let bytes_of = |p: &&str| Some(p.as_bytes().to_vec());
+        let ours = format!("{:x}", md5::compute("ours")).to_uppercase();
+        let file = |size, md5: Option<&str>| Media::File {
+            name: Some("a.pdf".into()),
+            size,
+            md5: md5.map(str::to_string),
+        };
+        let copies = [("theirs", 4), ("ours", 4), ("big", 9)];
+        // Its own name of its size first; a copy before one of another size.
+        let with = file(Some(4), Some(&ours));
+        assert_eq!(with.pick(&[("own", 4)], &copies, bytes_of), Some(&"own"));
+        assert_eq!(with.pick(&[("own", 7)], &copies, bytes_of), Some(&"ours"));
+        assert_eq!(file(None, Some(&ours)).pick(&[], &copies, bytes_of), Some(&"ours"));
+        // No copy whose MD5 is the message's: none taken.
+        let other = file(Some(4), Some("0123"));
+        assert_eq!(other.pick(&[], &copies, bytes_of), None);
+        assert_eq!(other.pick(&[("own", 7)], &copies, bytes_of), Some(&"own"));
+        // No MD5: the only copy of its size, never one of two.
+        assert_eq!(file(Some(9), None).pick(&[], &copies, bytes_of), Some(&"big"));
+        assert_eq!(file(Some(4), None).pick(&[], &copies, bytes_of), None);
+        assert_eq!(file(None, None).pick(&[], &copies, bytes_of), None);
     }
 
     #[test]
@@ -497,9 +598,9 @@ mod tests {
     }
 
     #[test]
-    fn a_sticker_is_checked_against_its_md5() {
-        assert!(is_sticker(b"hi", "49F68A5C8493EC2C0BF489821C21FC3B"));
-        assert!(!is_sticker(b"ho", "49f68a5c8493ec2c0bf489821c21fc3b"));
+    fn bytes_are_checked_against_the_md5_their_message_names() {
+        assert!(has_md5(b"hi", "49F68A5C8493EC2C0BF489821C21FC3B"));
+        assert!(!has_md5(b"ho", "49f68a5c8493ec2c0bf489821c21fc3b"));
     }
 
     #[test]

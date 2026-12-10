@@ -1008,7 +1008,7 @@ pub(crate) enum FileAction {
     ///
     /// - `image`: msg/attach/<md5 of the chat id>/<YYYY-MM>/Img/<name>_h.dat, else <name>.dat; its thumbnail <name>_t.dat. Sealed: the older XOR format, V1, or V2 under the account's image key, which wxread derives from WeChat's kvcomm files (key_<code>_….statistic, under WeChat's Documents/{const:KVCOMM_DIR}) and the account's id, the one that opens the account's first image. Decrypted in memory.
     /// - `video`: msg/video/<YYYY-MM>/<name>.mp4; its thumbnail <name>_thumb.jpg.
-    /// - `file`: msg/file/<YYYY-MM>/<stored_as>, the one of the size the message says when several share its name.
+    /// - `file`: msg/file/<YYYY-MM>/<stored_as>, the one of the size the message says when several share its name; else the copy WeChat renamed <stem>(<n>)<.ext> (report (1)(1).docx for report (1).docx) when it downloaded the file beside one of its name, taken only when its size and MD5 are the ones the message says (of its size alone, the only one, when the message says no MD5).
     /// - `voice`: its SILK or Opus bytes in message/media_<n>.db.
     /// - `sticker`: fetched from WeChat's CDN at its url, with macOS's own curl, into memory, and checked against its md5.
     ///

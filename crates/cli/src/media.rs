@@ -47,18 +47,23 @@ fn months(dir: &Path) -> Vec<PathBuf> {
 pub fn find(dir: &Path, media: &Media, chat_dir: &str, thumbnail: bool) -> Option<PathBuf> {
     let shelf = dir.join(media.shelf(chat_dir)?);
     let names = media.names(thumbnail);
-    let mut found = Vec::new();
+    let sized = |path: PathBuf| {
+        std::fs::metadata(&path).ok().filter(|m| m.is_file()).map(|m| (path, m.len()))
+    };
+    let (mut found, mut copies) = (Vec::new(), Vec::new());
     for month in months(&shelf) {
-        for name in &names {
-            let path = month.join(name);
-            if let Ok(meta) = std::fs::metadata(&path)
-                && meta.is_file()
-            {
-                found.push((path, meta.len()));
-            }
+        found.extend(names.iter().filter_map(|name| sized(month.join(name))));
+        if thumbnail {
+            continue;
         }
+        let entries = std::fs::read_dir(&month).into_iter().flatten().flatten();
+        copies.extend(
+            entries
+                .filter(|e| e.file_name().to_str().is_some_and(|n| media.copy(n)))
+                .filter_map(|e| sized(e.path())),
+        );
     }
-    media.pick(&found).cloned()
+    media.pick(&found, &copies, |p| std::fs::read(p).ok()).cloned()
 }
 
 /// Whether WeChat holds `media`'s file and thumbnail, a message of the

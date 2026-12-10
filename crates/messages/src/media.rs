@@ -8,7 +8,8 @@
 //! - a video: `msg/video/<YYYY-MM>/<name>.mp4` and `<name>_thumb.jpg`,
 //!   `<name>` in `packed_info_data` (field 4, its field 8);
 //! - a file: `msg/file/<YYYY-MM>/<name>`, `<name>` in `packed_info_data`
-//!   (field 7, its field 2), else its title;
+//!   (field 7, its field 2), else its title; or a copy WeChat renamed
+//!   `<stem>(<n>)<.ext>`, checked against its size and its `<md5>`;
 //! - a voice message: its sound in `message/media_<n>.db`, by its chat and
 //!   the message's server id; and the text WeChat heard in it, once the
 //!   account converted it to text (转文字), in `packed_info_data` (field 5,
@@ -60,6 +61,7 @@ pub fn fields(kind: Kind, content: &str, packed: &[u8]) -> Map<String, Value> {
                 "stored_as": proto::text(packed, &[7, 2]).or(title.clone()),
                 "size": read("totallen", None).and_then(|n| n.parse::<u64>().ok()),
                 "extension": read("fileext", None),
+                "md5": read("md5", None).map(|m| m.to_ascii_lowercase()),
             })
         }
         Kind::Voice => json!({
@@ -93,6 +95,7 @@ pub fn locate(kind: Kind, fields: &Map<String, Value>) -> Option<Media> {
         Kind::File => Some(Media::File {
             name: text("stored_as"),
             size: fields.get("size").and_then(Value::as_u64),
+            md5: text("md5"),
         }),
         Kind::Sticker => Some(Media::Sticker { md5: text("md5"), url: text("url") }),
         Kind::Voice => Some(Media::Voice),
@@ -137,7 +140,7 @@ mod tests {
         let xml = "<msg><appmsg><title>topo.pdf</title><type>6</type><appattach><totallen>2048</totallen></appattach></appmsg></msg>";
         assert_eq!(
             locate(Kind::File, &fields(Kind::File, xml, &[])),
-            Some(Media::File { name: Some("topo.pdf".into()), size: Some(2048) })
+            Some(Media::File { name: Some("topo.pdf".into()), size: Some(2048), md5: None })
         );
         let voice = fields(Kind::Voice, "<msg/>", &[]);
         assert_eq!(locate(Kind::Voice, &voice), Some(Media::Voice));
@@ -166,10 +169,10 @@ mod tests {
 
     #[test]
     fn a_file_has_its_name_size_and_where_it_is_kept() {
-        let xml = "<msg><appmsg><title>topo.pdf</title><type>6</type><appattach><totallen>2048</totallen><fileext>pdf</fileext></appattach></appmsg></msg>";
+        let xml = "<msg><appmsg><title>topo.pdf</title><type>6</type><appattach><totallen>2048</totallen><fileext>pdf</fileext></appattach><md5>F278EF</md5></appmsg></msg>";
         assert_eq!(
             Value::Object(fields(Kind::File, xml, &[])),
-            json!({ "name": "topo.pdf", "stored_as": "topo.pdf", "size": 2048, "extension": "pdf" })
+            json!({ "name": "topo.pdf", "stored_as": "topo.pdf", "size": 2048, "extension": "pdf", "md5": "f278ef" })
         );
         let packed = bytes_field(7, &bytes_field(2, b"topo(1).pdf"));
         assert_eq!(fields(Kind::File, xml, &packed)["stored_as"], "topo(1).pdf");

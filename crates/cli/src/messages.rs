@@ -90,7 +90,7 @@ pub(crate) fn kind_help(kind: wxread_messages::Kind) -> String {
         Kind::GroupNotice => "`{text, by, at}`: the group's notice (群公告) posted into its chat: its text; who posted it; when it was posted (RFC 3339, UTC). `wxread group <id>` answers the notice it has now.".into(),
         Kind::Image => "`{name, md5, file_present, thumbnail_present}`: name finds its file, `msg/attach/<md5 of the chat id>/<YYYY-MM>/Img/<name>.dat` under the account's directory, sealed.".into(),
         Kind::Video => "`{name, seconds, md5, file_present, thumbnail_present}`: name finds `msg/video/<YYYY-MM>/<name>.mp4` and `<name>_thumb.jpg`.".into(),
-        Kind::File => "`{name, stored_as, size, extension, file_present, thumbnail_present}`: stored_as finds `msg/file/<YYYY-MM>/<stored_as>`; size in bytes.".into(),
+        Kind::File => "`{name, stored_as, size, extension, md5, file_present, thumbnail_present}`: stored_as finds `msg/file/<YYYY-MM>/<stored_as>`, else the copy WeChat renamed `<stem>(<n>)<.ext>` when it downloaded it beside one of its name, of its size and md5; size in bytes, md5 that of its bytes.".into(),
         Kind::Sticker => "`{md5, url, file_present, thumbnail_present}`: url its address on WeChat's CDN, md5 that of its bytes.".into(),
         Kind::Voice => format!(
             "`{{length_ms, transcription, file_present, thumbnail_present}}`: transcription the text WeChat heard in it, when the account converted it to text in WeChat (转文字); its sound is in {MEDIA_DB_PATHS}, by the message's id; `wxread voice <id> --chat <chat> --out <path>` writes it as a file that plays."
