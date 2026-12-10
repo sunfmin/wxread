@@ -162,3 +162,21 @@ pub fn nlsf2a_stable(a_q12: &mut [i16], nlsf_q15: &[i32]) {
     }
     a_q12.fill(0);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_filter_past_16_bits_is_widened_until_it_fits_not_clipped() {
+        // Ten frequencies bunched low, 400 apart: the filter's third
+        // coefficient comes out past 16 bits, so the poles are pulled in
+        // (its bandwidth widened) until it fits, as the reference decoder
+        // does, rather than clipped to 32 767, which would bend the filter.
+        let nlsf: Vec<i32> = (1..=10).map(|k| 1000 + k * 400).collect();
+        let mut a_q12 = [0i16; 10];
+        nlsf2a_stable(&mut a_q12, &nlsf);
+        assert_eq!(a_q12, [16_410, -29_925, 32_668, -23_662, 11_872, -4_183, 1_019, -167, 14, -2]);
+        assert!(!lpc_inverse_pred_gain(&a_q12).0, "the widened filter is stable");
+    }
+}

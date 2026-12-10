@@ -83,10 +83,30 @@ fn titles(json: &Value) -> Vec<String> {
 }
 
 #[test]
-fn it_lists_every_article_newest_first_each_of_a_push_on_its_own() {
+fn official_account_picks_one_official_account_s_articles() {
     let world = World::new();
     let account = account(&world, "wxid_me_1a2b");
-    let json = world.run(&["articles"], &[("WXREAD_KEYS", &keys(&account))]).ok();
+    let env = [("WXREAD_KEYS", keys(&account))];
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let json = world.run(&["articles", "--official-account", "gh_crag"], &env).ok();
+    assert_eq!(titles(&json), ["Route of the week", "Gear review", "Knots"]);
+    // One that sent none, or that the account does not know, has none.
+    for id in ["gh_quiet", "gh_nobody"] {
+        let json = world.run(&["articles", "--official-account", id], &env).ok();
+        assert_eq!(json, json!({"account": "wxid_me_1a2b", "articles": [], "next": null}), "{id}");
+    }
+}
+
+#[test]
+fn it_lists_every_article_newest_first_a_page_at_a_time_writing_no_decrypted_byte() {
+    let world = World::new();
+    let account = account(&world, "wxid_me_1a2b");
+    let keys = keys(&account);
+    let tmp = world.root.join("tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let before = snapshot(&account.dir());
+    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
+    let json = world.run(&["articles"], &env).ok();
     assert_eq!(
         json,
         json!({
@@ -99,49 +119,11 @@ fn it_lists_every_article_newest_first_each_of_a_push_on_its_own() {
                 article("gh_stranger", "Stranger Press", "2025-10-09T08:54:10Z", &PRESS),
             ],
             "next": null,
-        })
+        }),
+        "each article of a push on its own, newest first"
     );
-}
-
-#[test]
-fn official_account_picks_one_official_account_s_articles() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let env = [("WXREAD_KEYS", keys(&account))];
-    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    let json = world.run(&["articles", "--official-account", "gh_crag"], &env).ok();
-    assert_eq!(titles(&json), ["Route of the week", "Gear review", "Knots"]);
-}
-
-#[test]
-fn an_official_account_with_none_answers_an_empty_list() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    for id in ["gh_quiet", "gh_nobody"] {
-        let json = world
-            .run(&["articles", "--official-account", id], &[("WXREAD_KEYS", &keys(&account))])
-            .ok();
-        assert_eq!(json, json!({"account": "wxid_me_1a2b", "articles": [], "next": null}), "{id}");
-    }
-}
-
-#[test]
-fn an_account_with_no_store_of_official_accounts_answers_an_empty_list() {
-    let world = World::new();
-    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
-    account.contacts = vec![Contact("gh_crag", "Crag News", "")];
-    account.write();
-    let json = world.run(&["articles"], &[("WXREAD_KEYS", &keys(&account))]).ok();
-    assert_eq!(json, json!({"account": "wxid_me_1a2b", "articles": [], "next": null}));
-}
-
-#[test]
-fn paging_with_next_returns_each_article_once() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let keys = keys(&account);
-    let env = [("WXREAD_KEYS", keys.as_str())];
-    let whole = world.run(&["articles"], &env).ok()["articles"].clone();
+    // Paging with next returns each article once.
+    let whole = json["articles"].clone();
     for limit in ["1", "2", "3"] {
         let mut paged = Vec::new();
         let mut cursor: Option<String> = None;
@@ -161,21 +143,19 @@ fn paging_with_next_returns_each_article_once() {
         }
         assert_eq!(Value::Array(paged), whole, "--limit {limit}");
     }
+    // No decrypted byte is written, whole or paged.
+    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
+    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
 
 #[test]
-fn no_decrypted_byte_is_written() {
+fn an_account_with_no_store_of_official_accounts_answers_an_empty_list() {
     let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let keys = keys(&account);
-    let tmp = world.root.join("tmp");
-    std::fs::create_dir(&tmp).unwrap();
-    let before = snapshot(&account.dir());
-    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    world.run(&["articles"], &env).ok();
-    world.run(&["articles", "--limit", "1"], &env).ok();
-    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
-    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
+    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
+    account.contacts = vec![Contact("gh_crag", "Crag News", "")];
+    account.write();
+    let json = world.run(&["articles"], &[("WXREAD_KEYS", &keys(&account))]).ok();
+    assert_eq!(json, json!({"account": "wxid_me_1a2b", "articles": [], "next": null}));
 }
 
 #[test]

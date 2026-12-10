@@ -190,7 +190,7 @@ const MP3_FRAME: usize = 144;
 
 /// Asserts `mp3` is whole frames of 48 kb/s mono at 24 kHz, the first an
 /// Info tag (after the header and a mono MPEG-2 frame's 9 bytes of side
-/// information) that tells a decoder to trim it back to `samples`.
+/// information), naming LAME, that tells a decoder to trim it back to `samples`.
 fn assert_mp3(mp3: &[u8], samples: usize) {
     assert_eq!(mp3.len() % MP3_FRAME, 0, "whole frames");
     for (n, frame) in mp3.chunks(MP3_FRAME).enumerate() {
@@ -198,6 +198,9 @@ fn assert_mp3(mp3: &[u8], samples: usize) {
         assert_eq!(frame[3] & 0xc0, 0xc0, "frame {n} is mono");
     }
     assert_eq!(&mp3[13..17], b"Info");
+    // Named LAME, as chelys writes it: FFmpeg and the players built on it
+    // trim only for encoders they know.
+    assert!(mp3[..MP3_FRAME].windows(4).any(|w| w == b"LAME"), "the Info tag names LAME");
     let frames = mp3.len() / MP3_FRAME - 1;
     assert!(frames * 576 >= samples, "{frames} frames hold the {samples} samples");
     assert!(frames * 576 < samples + 576 * 4, "{frames} frames for {samples} samples");
