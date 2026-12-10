@@ -143,7 +143,8 @@ mod windows {
         let mut pid = None;
         let mut ok = unsafe { Process32FirstW(h, &mut e) };
         while ok != 0 {
-            if name_is(&e.sz_exe_file, "Weixin.exe") && loads_module(e.th32_process_id, "Weixin.dll")
+            if name_is(&e.sz_exe_file, "Weixin.exe")
+                && loads_module(e.th32_process_id, "Weixin.dll")
             {
                 pid = Some(e.th32_process_id as i32);
                 break;
