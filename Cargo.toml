@@ -27,3 +27,13 @@ z3 = "4.15.3"
 # lines, and what is built and linked shrinks.
 [profile.dev.package."*"]
 debug = false
+
+# The MP3 encoder and the Opus decoder built optimized in a debug build too:
+# unoptimized, encoding a second of voice takes a test a quarter of a second
+# of CPU, and the code under test is wxread's, not theirs.
+[profile.dev.package.chelys-mp3]
+opt-level = 3
+[profile.dev.package.chelys-core]
+opt-level = 3
+[profile.dev.package.opus-pure]
+opt-level = 3

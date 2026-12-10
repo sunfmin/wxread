@@ -47,7 +47,7 @@ check = ["test no_decrypted_byte_is_written, each_kind_is_read_as_its_kind_with_
 name = "a-stale-key-is-refused-naming-its-fix"
 says = "A key that no longer opens its database is refused before anything is read, naming the database and the fix (`sudo wxread keys`, then supply them again), never read as garbage."
 source = "docs/adr/0003-databases-are-read-in-memory.md:10"
-check = ["test a_key_that_no_longer_opens_its_database_is_named_with_the_fix"]
+check = ["test keys_that_are_missing_stale_or_malformed_are_named_with_the_fix"]
 
 [[promise]]
 name = "a-message-is-its-kind-with-its-content"
@@ -185,7 +185,7 @@ check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 name = "search-reads-wechats-index-and-says-so"
 says = "`wxread search` finds messages through WeChat's own full-text index of the chats, `message/message_fts.db`, wherever the account has one, and says so (`\"searched\": \"wechat_index\"`)."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:3"
-check = ["test a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index"]
+check = ["test a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time"]
 
 [[promise]]
 name = "search-finds-each-message-once"
@@ -361,7 +361,7 @@ check = ["test a_group_the_account_is_not_in_is_answered_as_nothing_to_leave, th
 name = "chats-answers-who-sent-most"
 says = "`wxread chats` answers of each group who sent the most of its newest messages, how many, and whether the account ever spoke in it: enough for an agent to suggest groups that are only ads."
 source = "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md:10"
-check = ["test each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke"]
+check = ["test each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke_unless_no_recent"]
 
 [[promise]]
 name = "only-yes-leaves"
@@ -493,3 +493,9 @@ name = "watch-touches-nothing-of-wechats"
 says = "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:22"
 check = ["test it_changes_no_file_but_wechats_and_writes_nothing_decrypted"]
+
+[[promise]]
+name = "an-mp3-names-lame-as-its-encoder"
+says = "The tag names LAME as its encoder, as chelys writes it, since FFmpeg and the players built on it trim only for encoders they know."
+source = "docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md:13"
+check = ["test format_mp3_writes_a_silk_or_an_opus_voice_as_the_same_mp3_each_time"]

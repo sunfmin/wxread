@@ -1,0 +1,6 @@
+{
+  "kind": "model-owed",
+  "mark": "not",
+  "summary": "2 promises of what runs at once or out of order are held by cheaper checks, and the repo has no model: a-group-that-cannot-be-left-refuses-the-run, watch-answers-no-message-twice-and-skips-none",
+  "why": "No order wxread does not choose can break either. a-group-that-cannot-be-left-refuses-the-run is decided once, by one pure function over what one run read, before any step touches the window: nothing of it runs at once or out of order. watch-answers-no-message-twice-and-skips-none is kept by one reading thread that raises each table's mark past the highest local_id it answered, which AUTOINCREMENT never reuses; the only order it does not choose is WeChat's writer appending rows, and the property test splits every table at every row between two reads, while the watch tests read mid-commit, across a checkpoint and as a database appears: a model of that writer would walk the same marks through the same points."
+}

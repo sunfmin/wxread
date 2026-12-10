@@ -141,7 +141,8 @@ fn search(world: &World, account: &Account, args: &[&str]) -> Value {
 const CRAG: [&str; 7] = ["9008", "9007", "9006", "9005", "9003", "9002", "9001"];
 
 #[test]
-fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index() {
+fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time()
+ {
     let world = World::new();
     let account = account(&world, true);
     // No decrypted byte is written: not in the account's directory, not in
@@ -197,6 +198,34 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
     assert_eq!(ids(&search(&world, &account, &["MAP.pdf"])), ["9003"]);
     assert_eq!(ids(&search(&world, &account, &["rules"])), ["9007"]);
     nothing_matches(&world, &account);
+    // Paging with next answers each match once, in the same order.
+    for chat in [None, Some(GROUP)] {
+        let whole = {
+            let mut args = vec!["crag"];
+            args.extend(chat.map(|c| ["--chat", c]).into_iter().flatten());
+            ids(&search(&world, &account, &args))
+        };
+        for limit in ["1", "2", "3"] {
+            let mut paged = Vec::new();
+            let mut cursor: Option<String> = None;
+            loop {
+                let mut args = vec!["crag", "--limit", limit];
+                args.extend(chat.map(|c| ["--chat", c]).into_iter().flatten());
+                if let Some(c) = &cursor {
+                    args.extend(["--cursor", c.as_str()]);
+                }
+                let json = search(&world, &account, &args);
+                let page = ids(&json);
+                assert!(page.len() <= limit.parse().unwrap(), "{json}");
+                paged.extend(page);
+                match json["next"].as_str() {
+                    Some(next) => cursor = Some(next.to_string()),
+                    None => break,
+                }
+            }
+            assert_eq!(paged, whole, "--limit {limit}, --chat {chat:?}");
+        }
+    }
 }
 
 /// A query matching nothing answers an empty list and no next page.
@@ -316,39 +345,6 @@ fn chat_from_and_to_narrow_it() {
         ]),
         ["9003", "9002"]
     );
-}
-
-#[test]
-fn next_pages_without_repeats() {
-    let world = World::new();
-    let account = account(&world, true);
-    for chat in [None, Some(GROUP)] {
-        let whole = {
-            let mut args = vec!["crag"];
-            args.extend(chat.map(|c| ["--chat", c]).into_iter().flatten());
-            ids(&search(&world, &account, &args))
-        };
-        for limit in ["1", "2", "3"] {
-            let mut paged = Vec::new();
-            let mut cursor: Option<String> = None;
-            loop {
-                let mut args = vec!["crag", "--limit", limit];
-                args.extend(chat.map(|c| ["--chat", c]).into_iter().flatten());
-                if let Some(c) = &cursor {
-                    args.extend(["--cursor", c.as_str()]);
-                }
-                let json = search(&world, &account, &args);
-                let page = ids(&json);
-                assert!(page.len() <= limit.parse().unwrap(), "{json}");
-                paged.extend(page);
-                match json["next"].as_str() {
-                    Some(next) => cursor = Some(next.to_string()),
-                    None => break,
-                }
-            }
-            assert_eq!(paged, whole, "--limit {limit}, --chat {chat:?}");
-        }
-    }
 }
 
 #[test]
