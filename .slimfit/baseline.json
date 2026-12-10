@@ -269,6 +269,90 @@
       "test": "wxread::cli::articles::an_account_with_no_store_of_official_accounts_answers_an_empty_list",
       "hash": "9561bbf988e6f592",
       "reason": "its account has no store of official accounts at all, a setup of its own: folded into the test of an official account that sent none, it would change the account that test reads"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::contacts_contact_and_group_answer_exactly_the_keys_their_help_names",
+      "hash": "af0f43ff90a5b82e",
+      "reason": "it asserts the keys contacts, contact and group answer equal those their help names; contacts::no_decrypted_byte_is_written asserts no file is written and nothing of the help"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::moments_answers_exactly_the_keys_its_help_names",
+      "hash": "27353dc35eaafc62",
+      "reason": "it asserts the keys moments answers equal those its help names; the moments listing test asserts the values and nothing of the help"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::the_manual_and_the_screen_are_what_the_binary_answers",
+      "hash": "d23c7446ed069099",
+      "reason": "it asserts --help, help and -h print the assembled manual and screen, -h within 24 lines, with its labels and headings; the options test asserts only four names in them"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::watch_help_says_it_answers_lines_and_the_opening_says_it_is_the_one_exception",
+      "hash": "f147d91eaf30c6aa",
+      "reason": "it asserts watch's help and the manual's opening name watch as the one-line-a-message exception; the chats query test asserts chats' help, another passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::chats_help_says_what_query_matches",
+      "hash": "295866a8020a1046",
+      "reason": "it asserts chats --help names what --query matches; the find-a-chat test asserts Run first and --with, another passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::the_manual_says_how_to_find_a_chat_with_someone",
+      "hash": "cea005fd0ebfbaed",
+      "reason": "it asserts the Run first part and chats --help name --with and --query to find a chat with someone; the per-command test asserts each part is in the manual, not what any says"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::no_paragraph_of_the_manual_is_wrapped",
+      "hash": "b108e5359f396cf9",
+      "reason": "it asserts no paragraph of the manual is wrapped across lines; leave's manual test asserts where leave is listed, not the manual's lines"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::keys_help_points_at_resign_when_macos_refuses",
+      "hash": "62ba85d310402151",
+      "reason": "it asserts keys --help points at resign and resign --help's sections; the file get test asserts another command's passage, no shared setup to pay once"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::voice_and_file_get_help_name_the_opus_wechat_keeps",
+      "hash": "467ebf189cb1acf5",
+      "reason": "it asserts voice and file get help name the Opus WeChat keeps; the file get test asserts the Moment file names, another passage of another help"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::messages_and_search_help_say_what_a_solitaire_is",
+      "hash": "154ddf5292959312",
+      "reason": "it asserts messages and search help say what a solitaire is; the file get test asserts another command's passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::keys_help_names_the_key_size_the_code_reads",
+      "hash": "f888973ac87cad88",
+      "reason": "it asserts keys --help quotes the key size the code reads; the file get test asserts another command's passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::search_help_says_whitespace_does_not_decide_a_match",
+      "hash": "3481916609eeca0e",
+      "reason": "it asserts search --help says whitespace does not decide a match; the file get test asserts another command's passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::file_get_help_names_the_moment_copies_the_code_reads",
+      "hash": "ea60eb0da11f8034",
+      "reason": "it asserts file get --help quotes the Moment file names the code reads; the chats query test asserts another command's passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
+      "hash": "e130b4694a8429fc",
+      "reason": "it asserts messages --help names --oldest-first and says so under Trips you up; the file get test asserts another command's passage"
     }
   ],
   "kept_files": [
