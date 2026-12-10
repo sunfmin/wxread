@@ -411,6 +411,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "the pure crate of wxread favorites, already deep: from the rows the effect crate reads it decides each favorite's kind, fields, source, tags, page and cursor, and where each item's file lies and each refusal's fix; the effect crate calls about a dozen functions and reads no XML itself. Its churn is new kinds and fields of WeChat's favitem landing where they are decided, one home each; splitting it would spread the one concept (a favorite) over modules that share its XML"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/command.rs",
+      "prod_lines": 380,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "the command line's declaration and its manual (ADR 0018): its lines are clap's derive and each command's help as its doc comment, Markdown, where each fact lives; there is no logic to deepen, and its churn is help written as commands change, which belongs beside the option it documents"
     }
   ],
   "kept_spans": [
