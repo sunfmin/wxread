@@ -13,7 +13,11 @@ use clap::{CommandFactory, Parser, Subcommand};
 const SETTING_UP: &str = "Setting up, run by you or an agent";
 const READING: &str = "Reading the account, run by you or an agent";
 const GETTING_FILES: &str = "Getting a media message's, a favorite's or a Moment's file, or an avatar, run by you or an agent";
+#[cfg(not(target_os = "windows"))]
 const GETTING_KEYS: &str = "Getting the keys, run by the person whose Mac it is, with sudo";
+#[cfg(target_os = "windows")]
+const GETTING_KEYS: &str =
+    "Getting the keys, run by the person whose Windows it is, as WeChat's own user";
 const LETTING_KEYS_READ: &str = "Letting keys read WeChat, run by the person whose Mac it is, once";
 const LEAVING: &str = "Leaving a group, which cannot be undone, run by the person whose Mac it is (or an agent they told to), only with --yes";
 
@@ -721,46 +725,153 @@ pub(crate) enum Command {
         #[command(flatten)]
         account: Which,
     },
-    /// Capture every database key from the running WeChat, with Frida (sudo).
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "Capture every database key from the running WeChat, with Frida (sudo)."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "Capture every database key from the running WeChat, with Frida (no elevation)."
+    )]
     ///
     /// The keys of every database of the logged-in account, captured from the running WeChat as it decrypts its databases.
     ///
     /// **When to run it**
     ///
-    /// Once, before any command reads a chat, and again when doctor names a database the keys no longer open. Run it as `sudo wxread keys`: it attaches Frida to WeChat, which only root may do.
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "Once, before any command reads a chat, and again when doctor names a database the keys no longer open. Run it as `sudo wxread keys`: it attaches Frida to WeChat, which only root may do."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "Once, before any command reads a chat, and again when doctor names a database the keys no longer open. Run `wxread keys` as the same Windows user WeChat runs as: it attaches Frida to that process, which needs no elevation."
+    )]
     ///
     /// **How a key is captured**
     ///
-    /// WeChat for Mac 4.x keeps no database key anywhere a memory scan can find it: the raw {const:KEY_BYTES}-byte key exists only for the instant WeChat hands it to CommonCrypto to decrypt a page. So keys attaches Frida to the running WeChat and hooks those calls, and for every page WeChat decrypts while it runs, captures the key and checks it against a database's first-page HMAC before reporting it — so every key it answers opens its database.
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "WeChat for Mac 4.x keeps no database key anywhere a memory scan can find it: the raw {const:KEY_BYTES}-byte key exists only for the instant WeChat hands it to CommonCrypto to decrypt a page. So keys attaches Frida to the running WeChat and hooks those calls, and for every page WeChat decrypts while it runs, captures the key and checks it against a database's first-page HMAC before reporting it — so every key it answers opens its database."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "WeChat for Windows 4.2.1 keeps no database key anywhere a memory scan can find it: the raw {const:KEY_BYTES}-byte key exists only for the instant WeChat hands it to its crypto, which is statically linked into Weixin.dll with the symbols stripped. So keys attaches Frida to the running WeChat and hooks that AES key-setup call — found by the byte signature of its entry, not a build offset, so a WeChat update that does not rewrite it keeps working — and for every page WeChat decrypts while it runs, captures the key and checks it against a database's first-page HMAC before reporting it, so every key it answers opens its database."
+    )]
     ///
     /// Two things follow, and both matter:
     ///
-    /// - WeChat must be a build Frida can attach to: one that carries get-task-allow. A WeChat installed from Tencent does not, so capture from a re-signed COPY (below) — the installed app is never touched.
-    /// - A key is captured only while its database is being decrypted. So, while `sudo wxread keys` runs ({const:KEYS_SECONDS} seconds unless `--seconds` says otherwise), USE WeChat: open several chats and scroll up, type in search, open the contact list, favorites and files. A database nothing touches is not captured; `wxread doctor` then names the ones still unkeyed, and you run `sudo wxread keys` again, using the parts that hold them.
-    /// - The one moment that decrypts every database at once is LOGGING IN: a fresh login, and the migration of a phone's history onto the Mac, opens all of them. So the surest single capture is to start the capture at the login screen and log in while it runs: run the copy, leave it at the QR screen, start `sudo wxread keys --seconds 300`, and only then scan the code and log in. Give `--seconds` enough to cover the login and migration.
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- WeChat must be a build Frida can attach to: one that carries get-task-allow. A WeChat installed from Tencent does not, so capture from a re-signed COPY (below) — the installed app is never touched."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "- WeChat must be running, logged in (or at the QR screen), as the same Windows user you run keys as. Nothing is re-signed and nothing is elevated: Frida attaches to that process as its owner. Do NOT quit WeChat while keys runs — killing the process drops what Frida attached to."
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- A key is captured only while its database is being decrypted. So, while `sudo wxread keys` runs ({const:KEYS_SECONDS} seconds unless `--seconds` says otherwise), USE WeChat: open several chats and scroll up, type in search, open the contact list, favorites and files. A database nothing touches is not captured; `wxread doctor` then names the ones still unkeyed, and you run `sudo wxread keys` again, using the parts that hold them."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "- A key is captured only while its database is being decrypted. So, while `wxread keys` runs ({const:KEYS_SECONDS} seconds unless `--seconds` says otherwise), USE WeChat: open several chats and scroll up, type in search, open the contact list, favorites and files. A database nothing touches is not captured; `wxread doctor` then names the ones still unkeyed, and you run `wxread keys` again, using the parts that hold them."
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- The one moment that decrypts every database at once is LOGGING IN: a fresh login, and the migration of a phone's history onto the Mac, opens all of them. So the surest single capture is to start the capture at the login screen and log in while it runs: run the copy, leave it at the QR screen, start `sudo wxread keys --seconds 300`, and only then scan the code and log in. Give `--seconds` enough to cover the login and migration."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "- The one moment that decrypts every database at once is LOGGING IN. So the surest single capture is to catch a login (see the step-by-step below): with WeChat at the QR screen, start the capture, then scan and log in while it runs. The login decrypts every database and keys catches them all. This is the one reliable way for an agent to get every key in a single run."
+    )]
     ///
     /// As it captures, keys prints each database it keys to stderr as that key is seen ("captured message/message_0.db (3 so far)"), so a long capture counts up as it runs; the keys themselves are the one JSON object on stdout, still printed once at the end. It does not run out the whole window: once the keys stop coming (nothing new for about {const:CAPTURE_IDLE_SECONDS} seconds), the burst is over and it stops and prints what it has. So `--seconds` is a cap, not a wait — set it long enough to cover a slow phone migration; a quick login ends in well under it.
     ///
     /// **What it needs**
     ///
     /// - uv, which keys runs Frida through (it supplies a pinned {const:FRIDA_SPEC}). If it is missing, keys says so and names `{const:UV_INSTALL}`. The first capture downloads Frida through uv; later ones use it from uv's cache.
-    /// - The app running wxread granted Full Disk Access.
-    /// - A running WeChat with get-task-allow: the re-signed copy.
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- The app running wxread granted Full Disk Access."
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- A running WeChat with get-task-allow: the re-signed copy."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "- A running WeChat you are the same Windows user as, logged in or at the QR screen. Nothing is re-signed; no Full Disk Access and no elevation are needed."
+    )]
     ///
-    /// **Do it with a copy, never the installed app**
-    ///
-    /// Re-signing the WeChat in /Applications would strip its genuine signature and can stop it updating. So clone it and work on the clone; the real app keeps running untouched:
-    ///
-    /// ```sh
-    /// cp -c -R /Applications/WeChat.app /tmp/WeChat-copy.app   # APFS clone, ~1s
-    /// wxread resign --app /tmp/WeChat-copy.app --yes           # add get-task-allow
-    /// pkill -x WeChat                                          # quit the real one
-    /// open -n /tmp/WeChat-copy.app                             # run the copy (QR screen)
-    /// sudo wxread keys --seconds 300                           # start capturing, THEN
-    ///                                                          # log in while it runs
-    /// ```
-    ///
-    /// Start the capture at the copy's login screen and log in while it runs: the login decrypts every database at once (see above). The copy shares the account's data by bundle id, so it logs in to the same account and opens the same chats. Afterwards quit it and reopen /Applications/WeChat.app. Delete the copy when done. `wxread resign --help` says the rest.
+    #[cfg_attr(not(target_os = "windows"), doc = "**Do it with a copy, never the installed app**")]
+    #[cfg_attr(not(target_os = "windows"), doc = "")]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "Re-signing the WeChat in /Applications would strip its genuine signature and can stop it updating. So clone it and work on the clone; the real app keeps running untouched:"
+    )]
+    #[cfg_attr(not(target_os = "windows"), doc = "")]
+    #[cfg_attr(not(target_os = "windows"), doc = "```sh")]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "cp -c -R /Applications/WeChat.app /tmp/WeChat-copy.app   # APFS clone, ~1s"
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "wxread resign --app /tmp/WeChat-copy.app --yes           # add get-task-allow"
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "pkill -x WeChat                                          # quit the real one"
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "open -n /tmp/WeChat-copy.app                             # run the copy (QR screen)"
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "sudo wxread keys --seconds 300                           # start capturing, THEN"
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "                                                         # log in while it runs"
+    )]
+    #[cfg_attr(not(target_os = "windows"), doc = "```")]
+    #[cfg_attr(not(target_os = "windows"), doc = "")]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "Start the capture at the copy's login screen and log in while it runs: the login decrypts every database at once (see above). The copy shares the account's data by bundle id, so it logs in to the same account and opens the same chats. Afterwards quit it and reopen /Applications/WeChat.app. Delete the copy when done. `wxread resign --help` says the rest."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "**Do it at the login screen — every key in one capture**"
+    )]
+    #[cfg_attr(target_os = "windows", doc = "")]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "WeChat for Windows needs no re-signing and no elevation, so catching a login is the whole flow. Step by step, for a person or an agent:"
+    )]
+    #[cfg_attr(target_os = "windows", doc = "")]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "1. In WeChat, log out (its menu, 退出登录 / Log Out) so it returns to the QR login screen. Leave WeChat RUNNING — do not quit it, or Frida loses what it attached to."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "2. Start `wxread keys --seconds 300`. It attaches and waits; with WeChat logged out no database key is coming yet, so it will not stop early."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "3. Scan the QR code with the phone and log in. WeChat decrypts every database at once; keys captures and proves each, counting up on stderr."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "4. About {const:CAPTURE_IDLE_SECONDS} seconds after the last key it stops and prints them all."
+    )]
+    #[cfg_attr(target_os = "windows", doc = "")]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "Give `--seconds` enough to cover logging in. A plain quit-and-reopen is less reliable: killing WeChat drops the attach, and a reopen usually auto-logs-in with no QR step to start the capture before."
+    )]
     ///
     /// **What it answers**
     ///
@@ -786,14 +897,41 @@ pub(crate) enum Command {
     /// WXREAD_KEYS="$(cat <file>)" wxread doctor
     /// ```
     ///
-    /// A key stays valid until WeChat creates its databases again (logging out and in, some updates); `wxread doctor` then names each database the keys no longer open, and `sudo wxread keys` captures them again.
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "A key stays valid until WeChat creates its databases again (logging out and in, some updates); `wxread doctor` then names each database the keys no longer open, and `sudo wxread keys` captures them again."
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "A key stays valid until WeChat creates its databases again (logging out and in, some updates); `wxread doctor` then names each database the keys no longer open, and `wxread keys` captures them again."
+    )]
     ///
     /// **Trips you up**
     ///
-    /// - Run it with sudo, or it refuses: only root may attach Frida to WeChat.
-    /// - "Frida could not attach" means the WeChat running has no get-task-allow: run the re-signed copy, not the installed app.
-    /// - "no database key was captured" means nothing was decrypted while it ran: browse WeChat during the window, and run it again.
-    /// - Under sudo it reads the databases of the user who ran sudo, not root's; pass `--data-dir <dir>` to read another.
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- Run it with sudo, or it refuses: only root may attach Frida to WeChat."
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = r#"- "Frida could not attach" means the WeChat running has no get-task-allow: run the re-signed copy, not the installed app."#
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = r#"- "Frida could not attach" means keys could not open WeChat's process: run it as the same Windows user WeChat runs as, with WeChat running. No elevation is needed."#
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = r#"- "no database key was captured" means nothing was decrypted while it ran: browse WeChat during the window, and run it again."#
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = r#"- "no database key was captured" means nothing was decrypted while it ran: log in (the surest), or browse WeChat, during the window, and run it again."#
+    )]
+    #[cfg_attr(
+        not(target_os = "windows"),
+        doc = "- Under sudo it reads the databases of the user who ran sudo, not root's; pass `--data-dir <dir>` to read another."
+    )]
     /// - `--seconds` caps how long to capture. It stops early once the keys stop coming, so this is a ceiling, not a wait — raise it (e.g. `--seconds 300`) only to cover a slow first-login migration.
     #[command(next_help_heading = GETTING_KEYS, verbatim_doc_comment)]
     Keys {

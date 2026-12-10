@@ -1,0 +1,10 @@
+{
+  "tree": "568205ed00b2724cd823b0f2dcaa3a0e63f3c6f5+d1fba762150c532c",
+  "lines": 120,
+  "serves": "wxread#75",
+  "considered": "deleting main's release.yml instead of changing proving's README test; the growth is main's Windows capture and release workflow brought into proving, plus proving's landings since main's base, none of it new code of this issue",
+  "reviewer": "codex:01a2610c-c81a-7a32-aba8-1f462c7f1e47:default",
+  "author": "claude-code:1caab4a2-9529-52bb-bb5c-1671e548ae02:opus",
+  "cut": ".github/workflows/release.yml: use Bash’s `time` for the Cargo build and trim the header comments that repeat the triggers, build matrix, and release notes. crates/cli/src/watch.rs: store the sender directly in `OnceLock<mpsc::Sender<Woken>>` for the single watch per process and read it directly from the callback, removing the mutex and nested option.",
+  "answer": "not cut: both are main's own code as the owner merged it (#95 for watch.rs, #98 for release.yml); this issue only brings main into proving with format and gate fixes and must not change what that code does, so a refactor of either is a change of its own"
+}
