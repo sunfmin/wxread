@@ -1,0 +1,29 @@
+{
+  "tip": "48906a3ad18027f61eb5bcebe259ce9868f39501",
+  "from": "eba156ae30b3d60e97dba34821275fa18a363bd9",
+  "pool": 8,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/silk/src/shell_coder.rs:8:5: replace decode_split -> (i32, i32) with (-1, 1)",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/shell_coder.rs:8:5: replace decode_split -> (i32, i32) with (1, 0)",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/shell_coder.rs:8:5: replace decode_split -> (i32, i32) with (1, 1)",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/shell_coder.rs:8:5: replace decode_split -> (i32, i32) with (0, -1)",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/shell_coder.rs:8:5: replace decode_split -> (i32, i32) with (-1, -1)",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
