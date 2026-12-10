@@ -185,7 +185,7 @@ check = ["test without_yes_it_says_what_it_would_do_and_changes_nothing"]
 name = "search-reads-wechats-index-and-says-so"
 says = "`wxread search` finds messages through WeChat's own full-text index of the chats, `message/message_fts.db`, wherever the account has one, and says so (`\"searched\": \"wechat_index\"`)."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:3"
-check = ["test a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index"]
+check = ["test a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time"]
 
 [[promise]]
 name = "search-finds-each-message-once"
