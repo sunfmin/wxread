@@ -493,3 +493,9 @@ name = "watch-touches-nothing-of-wechats"
 says = "It sends nothing, marks nothing read and touches nothing of WeChat's: it reads files, as every reading command does."
 source = "docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md:22"
 check = ["test it_changes_no_file_but_wechats_and_writes_nothing_decrypted"]
+
+[[promise]]
+name = "an-mp3-names-lame-as-its-encoder"
+says = "The tag names LAME as its encoder, as chelys writes it, since FFmpeg and the players built on it trim only for encoders they know."
+source = "docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md:13"
+check = ["test format_mp3_writes_a_silk_or_an_opus_voice_as_the_same_mp3_each_time"]

@@ -1,0 +1,5 @@
+{
+  "mark": "not",
+  "sentence": "The container is read by the pure crate `wxread-voice`; the effect crate only hands its packets to the decoder.",
+  "source": "docs/adr/0020-an-opus-voice-message-is-decoded-by-opus-pure.md:11"
+}
