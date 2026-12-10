@@ -91,7 +91,7 @@ mod windows {
         sz_exe_path: [u16; 260],
     }
 
-    extern "system" {
+    unsafe extern "system" {
         fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> *mut c_void;
         fn Process32FirstW(h: *mut c_void, e: *mut ProcessEntry32W) -> i32;
         fn Process32NextW(h: *mut c_void, e: *mut ProcessEntry32W) -> i32;
