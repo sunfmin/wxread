@@ -255,8 +255,10 @@ fn a_build_refuses_what_is_not_cargos_version_tag() {
 fn the_readme_gives_the_one_way_a_release_is_made() {
     assert!(README.contains("[`packaging/release.sh`](packaging/release.sh)"), "{README}");
     assert!(README.contains("[`[cut]`](factorium.toml)"), "{README}");
-    let workflows = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows");
-    assert!(!workflows.join("release.yml").exists(), "no release workflow of this repo's own");
+    let workflow = ".github/workflows/release.yml";
+    assert!(README.contains(&format!("[`{workflow}`]({workflow})")), "{README}");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert!(root.join(workflow).exists(), "the README's {workflow} is there");
 }
 
 #[test]
