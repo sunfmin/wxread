@@ -103,3 +103,15 @@ fn the_frame_after_a_lost_packet_fades_in_from_the_concealed_level() {
     let first = rms(&pcm[48 * FRAME..48 * FRAME + 48]);
     assert!((45.0..=51.0).contains(&first), "packet 48: starts at {first:.1}");
 }
+
+#[test]
+fn a_voice_asked_for_at_another_rate_is_resampled_to_it() {
+    // tone.silk is coded at 24 kHz: asked for at 16 kHz, its 1.2 s are
+    // 19 200 samples, and still a 440 Hz tone (it rises through zero 440
+    // times a second, over its last second, give or take the swell's quiet
+    // troughs).
+    let pcm = silk::decode(TONE, 16_000).unwrap();
+    assert_eq!(pcm.len(), 19_200, "1.2 s at 16 kHz");
+    let rises = pcm[3_200..].windows(2).filter(|w| w[0] < 0 && w[1] >= 0).count();
+    assert!((437..=443).contains(&rises), "{rises} Hz");
+}
