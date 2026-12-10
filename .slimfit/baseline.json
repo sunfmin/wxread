@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14172,
-      "test_lines": 11341,
-      "tests": 477,
+      "prod_lines": 14176,
+      "test_lines": 11383,
+      "tests": 475,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8246,
-      "uncovered_lines": 973
+      "covered_lines": 8393,
+      "uncovered_lines": 829
     }
   },
   "loosened": [],
@@ -17,12 +17,6 @@
       "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix",
       "hash": "6581acd70f866703",
       "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::next_pages_without_repeats",
-      "hash": "86aadc625ef1fcf2",
-      "reason": "No assertion of it maps onto chat_from_and_to_narrow_it: it checks that --limit/--cursor pages join into the whole answer, with and without --chat; the setup is shared but almost all its time is its ~25 search runs, which a merge would not save, and folding paging into the filter test would hide which behaviour failed."
     },
     {
       "suite": "rust",
@@ -487,8 +481,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 973,
-      "test_seconds": 31.132
+      "uncovered_lines": 829,
+      "test_seconds": 40.646
     }
   }
 }
