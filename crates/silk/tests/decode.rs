@@ -80,3 +80,26 @@ fn a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on() {
         assert_eq!(pcm[..20 * FRAME], clean[..20 * FRAME], "{short:?}: what came before is kept");
     }
 }
+
+#[test]
+fn the_frame_after_a_lost_packet_fades_in_from_the_concealed_level() {
+    const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
+    let rms =
+        |s: &[i16]| (s.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
+    // Where the voice swells through the loss, the frame concealed in the
+    // lost packet's place is quieter than the one after it, which starts at
+    // the concealed level, scaled by the square root of the two energies'
+    // ratio, and ramps to its own by its end: its first 2 ms are a few
+    // hundredths of its last (about a quarter, were it not faded in).
+    for k in [30, 46, 47] {
+        let pcm = silk::decode(&with_packet_lost(k), 24_000).unwrap();
+        let after = &pcm[k * FRAME..(k + 1) * FRAME];
+        let (first, last) = (rms(&after[..48]), rms(&after[FRAME - 48..]));
+        assert!(first < last / 10.0, "packet {k}: starts at {first:.0}, ends at {last:.0}");
+    }
+    // The square root the gain starts at, as this decoder works it out in
+    // fixed point (a root's fraction read wrong starts it a fifth lower).
+    let pcm = silk::decode(&with_packet_lost(48), 24_000).unwrap();
+    let first = rms(&pcm[48 * FRAME..48 * FRAME + 48]);
+    assert!((45.0..=51.0).contains(&first), "packet 48: starts at {first:.1}");
+}
