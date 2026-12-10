@@ -1,0 +1,27 @@
+{
+  "tree": "ebff9c1b6e1e7b4e5f73ce74330725fbfc7ffc4a+d1fba762150c532c",
+  "picker": "codex:01a25d7d-e95a-7c03-9e63-d06b473b3983:default",
+  "author": "claude-code:91e8e11a-a01b-5ca4-9d2e-839403777858:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/file.rs:220:12: delete ! in sticker",
+        "why": "The renamed-file tests exercise the shared MD5 helper through file lookup, leaving open whether sticker downloads reject bytes with the wrong digest.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/messages.rs:68:5: replace kind_help -> String with \"xyzzy\".into()",
+        "why": "The message tests assert the JSON fields, so they can pass even if the help text omits the MD5 field and renamed-copy lookup.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/media/src/lib.rs:500: a_sticker_is_checked_against_its_md5"
+    ]
+  },
+  "added_lines": 66
+}
