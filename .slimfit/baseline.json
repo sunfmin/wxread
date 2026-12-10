@@ -239,6 +239,30 @@
       "test": "wxread::cli::doctor::with_no_keys_it_says_where_it_looked_and_points_at_the_keys_help",
       "hash": "532498b7ad7e5b37",
       "reason": "it asserts with no keys where it looked, unkeyed databases and the fix pointing at the keys help; it_writes_nothing asserts only the snapshot"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::voice::format_mp3_writes_a_silk_or_an_opus_voice_as_the_same_mp3_each_time",
+      "hash": "1611f12d79719198",
+      "reason": "it asserts the MP3 written (whole frames of 48 kb/s mono, the Info tag, smaller than the WAV, the same bytes each run); help::voice_answers_exactly_the_keys_its_help_names asserts only the keys of the answer, none of the file"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::voice::each_refusal_names_its_fix_and_writes_nothing",
+      "hash": "7ad24d0b6c23a0de",
+      "reason": "it asserts each refusal's words and fix, and that nothing is written; the WAV test asserts a success and none of these: folded in, a failure would not tell a broken refusal from a broken decode"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::voice::raw_writes_the_silk_byte_for_byte",
+      "hash": "eb1f53f2c18651e3",
+      "reason": "it asserts --raw writes the SILK byte for byte, the format and duration it answers, and a sound not SILK written raw yet refused as a WAV; the WAV test asserts none of these"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::voice::a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written",
+      "hash": "2ac23458d6f5a5bb",
+      "reason": "it asserts the whole answer (transcription, chat, length), WeChat's files untouched, and that home and the WAV alone are in the world's directory; the MP3 test writes several files there, so folding it in would change what that count checks"
     }
   ],
   "kept_files": [
