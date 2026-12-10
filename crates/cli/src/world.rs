@@ -165,3 +165,16 @@ pub(crate) fn databases(storage: &Path) -> Result<Vec<String>, String> {
     found.sort();
     Ok(found)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_users_home_is_the_password_databases() {
+        // macOS gives root its home under /var, whoever runs the test.
+        assert_eq!(home_of_user("root"), Some(PathBuf::from("/var/root")));
+        assert_eq!(home_of_user("no-such-user-wxread"), None);
+        assert_eq!(home_of_user("ro\0ot"), None, "a name no C string holds");
+    }
+}
