@@ -46,7 +46,7 @@ fn program_name(pid: i32) -> Option<String> {
 
 /// On Windows the key capture attaches to the running Weixin.exe that has
 /// loaded Weixin.dll — the one process the SQLCipher codec runs in, not its
-/// GPU/network helpers (docs/adr/0007-keys-from-the-crypto-call-on-windows.md).
+/// GPU/network helpers (docs/adr/0022-keys-from-the-crypto-call-on-windows.md).
 #[cfg(target_os = "windows")]
 pub fn find_wechat() -> Option<i32> {
     windows::find_wechat()

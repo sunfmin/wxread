@@ -1,5 +1,5 @@
 // The Frida hook `wxread keys` runs inside the running WeChat for Windows
-// (docs/adr/0007-keys-from-the-crypto-call-on-windows.md).
+// (docs/adr/0022-keys-from-the-crypto-call-on-windows.md).
 //
 // WeChat for Windows links SQLCipher and its crypto (BoringSSL) statically
 // into Weixin.dll with the symbols stripped, and does not keep a database's

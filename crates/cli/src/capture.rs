@@ -1,6 +1,6 @@
 //! Capturing WeChat's database keys with Frida (macOS:
 //! docs/adr/0005-keys-from-the-crypto-call.md; Windows:
-//! docs/adr/0007-keys-from-the-crypto-call-on-windows.md). This is the one
+//! docs/adr/0022-keys-from-the-crypto-call-on-windows.md). This is the one
 //! module that builds the capture command line. It writes the hook and the
 //! driver to a temporary directory, runs the driver through `uv` (which
 //! supplies a pinned Frida), and reads the keys the driver prints; it keeps
@@ -82,7 +82,7 @@ pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Fai
 }
 
 /// On Windows no re-signing or root is needed: Frida attaches to the running
-/// Weixin.exe as the same user (docs/adr/0007-keys-from-the-crypto-call-on-windows.md).
+/// Weixin.exe as the same user (docs/adr/0022-keys-from-the-crypto-call-on-windows.md).
 #[cfg(target_os = "windows")]
 pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Failure> {
     let Some(pid) = crate::memory::find_wechat() else {
