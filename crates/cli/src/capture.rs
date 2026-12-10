@@ -66,9 +66,14 @@ pub fn readiness() -> serde_json::Value {
 /// `seconds` pass, handing each one to `on_key` the moment it is seen (so the
 /// caller can prove and report it live), as candidates for
 /// [`wxread_crack::verify`]; or the one line saying why the capture could not
-/// run. `on_key` is called once per distinct key, never twice for the same.
+/// run. `on_key` is called once per distinct key, never twice for the same,
+/// and returns whether that key opened a database not opened before: the
+/// capture ends once no such key has come for [`IDLE_STOP`], so a logged-in
+/// WeChat's constant background crypto (which opens nothing) neither starts
+/// nor resets that timer and never ends the capture in the quiet gap before a
+/// login.
 #[cfg(target_os = "macos")]
-pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Failure> {
+pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN]) -> bool) -> Result<(), Failure> {
     if unsafe { libc::geteuid() } != 0 {
         return Err(Failure(wxread_crack::NOT_ROOT.to_string()));
     }
@@ -84,7 +89,7 @@ pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Fai
 /// On Windows no re-signing or root is needed: Frida attaches to the running
 /// Weixin.exe as the same user (docs/adr/0022-keys-from-the-crypto-call-on-windows.md).
 #[cfg(target_os = "windows")]
-pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Failure> {
+pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN]) -> bool) -> Result<(), Failure> {
     let Some(pid) = crate::memory::find_wechat() else {
         return Err(Failure(wxread_crack::NOT_RUNNING.to_string()));
     };
@@ -96,7 +101,7 @@ pub fn probe(seconds: u64, on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Fai
 
 /// On any other OS there is no WeChat to capture from.
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub fn probe(_seconds: u64, _on_key: impl FnMut(&[u8; KEY_LEN])) -> Result<(), Failure> {
+pub fn probe(_seconds: u64, _on_key: impl FnMut(&[u8; KEY_LEN]) -> bool) -> Result<(), Failure> {
     Err(wxread_crack::capture_failed(
         "wxread keys captures from WeChat for Mac or Windows, and this is neither build",
     ))
@@ -110,7 +115,7 @@ fn run(
     uv: &std::path::Path,
     pid: i32,
     seconds: u64,
-    mut on_key: impl FnMut(&[u8; KEY_LEN]),
+    mut on_key: impl FnMut(&[u8; KEY_LEN]) -> bool,
 ) -> Result<(), Failure> {
     use std::process::{Command, Stdio};
 
@@ -186,29 +191,44 @@ fn run(
 
     let mut seen: Vec<[u8; KEY_LEN]> = Vec::new();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    // When the last key that opened a database arrived, or `None` until one
+    // has. The burst is over once no such key has come for `IDLE_STOP`; a
+    // logged-in WeChat streams AES keys that open nothing (TLS and the like),
+    // and they must neither start nor reset this timer, or the capture would
+    // end in the quiet gap before a login rather than wait for it. Until a
+    // database is keyed the capture waits the whole window.
+    let mut last_keyed: Option<std::time::Instant> = None;
     loop {
         let now = std::time::Instant::now();
         let Some(left) = deadline.checked_duration_since(now) else {
             break; // the whole window has passed
         };
-        // Wait for the next key, but no longer than the idle window once at
-        // least one key is in: a quiet stretch that long means the burst is
-        // over, so stop early instead of running out the window.
-        let wait = if seen.is_empty() { left } else { left.min(IDLE_STOP) };
+        // A database has been keyed and nothing new has opened one for the idle
+        // stretch: the burst is over, so stop instead of running out the window.
+        if let Some(keyed) = last_keyed
+            && now.duration_since(keyed) >= IDLE_STOP
+        {
+            break;
+        }
+        // Wait for the next key, but wake to re-check the idle stretch: the
+        // whole remaining window until a database is keyed, then whatever is
+        // left of the idle stretch after the last one that was.
+        let wait = match last_keyed {
+            None => left,
+            Some(keyed) => left.min(IDLE_STOP.saturating_sub(now.duration_since(keyed))),
+        };
         match rx.recv_timeout(wait) {
             Ok(key) => {
                 if !seen.contains(&key) {
                     seen.push(key);
-                    on_key(&key);
+                    if on_key(&key) {
+                        last_keyed = Some(std::time::Instant::now());
+                    }
                 }
             }
-            // Nothing for the whole wait: the burst is over (we have keys), or
-            // the window ran out. Either way, stop.
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                if !seen.is_empty() {
-                    break;
-                }
-            }
+            // Timed out: loop back, where the idle check decides whether the
+            // quiet stretch since the last database key means the burst is over.
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             // The driver closed stdout: it has exited, so we are done.
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
         }

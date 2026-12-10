@@ -40,12 +40,15 @@ pub fn run(data_dir: Option<PathBuf>, seconds: Option<String>) -> anyhow::Result
     let mut reported: BTreeSet<String> = BTreeSet::new();
     let watch = |key: &[u8; wxread_crack::KEY_LEN]| {
         candidates.push(*key);
+        let mut keyed = false;
         for db in current_targets(&data_dir) {
             if !reported.contains(&db.path) && wxread_crack::prove(key, &db).is_some() {
                 reported.insert(db.path.clone());
                 eprintln!("wxread keys: captured {} ({} so far)", db.path, reported.len());
+                keyed = true;
             }
         }
+        keyed
     };
     if let Err(wxread_crack::Failure(line)) = capture::probe(seconds, watch) {
         return Err(anyhow::anyhow!("{line}"));
