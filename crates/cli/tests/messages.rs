@@ -195,7 +195,7 @@ fn every_kind() -> Vec<(Said, &'static str, Value)> {
         (
             file,
             "file",
-            json!({ "name": "topo.pdf", "stored_as": "topo(1).pdf", "size": 4096, "extension": "pdf", "file_present": false, "thumbnail_present": null }),
+            json!({ "name": "topo.pdf", "stored_as": "topo(1).pdf", "size": 4096, "extension": "pdf", "md5": null, "file_present": false, "thumbnail_present": null }),
         ),
         (
             group(18, 47, r#"<msg><emoji md5="ABC" cdnurl="https://cdn.example/s"/></msg>"#),

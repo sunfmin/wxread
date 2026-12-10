@@ -819,7 +819,7 @@ fn a_message_names_its_file_or_its_kind_when_it_carries_none() {
     r.sender = None;
     assert_eq!(
         media_of(&chat("1@chatroom"), &r),
-        Ok(Media::File { name: Some("a.pdf".into()), size: None })
+        Ok(Media::File { name: Some("a.pdf".into()), size: None, md5: None })
     );
 }
 

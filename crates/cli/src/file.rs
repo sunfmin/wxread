@@ -217,7 +217,7 @@ fn sticker(id: &str, md5: Option<&str>, url: Option<&str>, out: &Path) -> anyhow
         return Ok(missing(true));
     };
     if let Some(md5) = md5
-        && !wxread_media::is_sticker(&bytes, md5)
+        && !wxread_media::has_md5(&bytes, md5)
     {
         return Err(anyhow!(
             "what WeChat's CDN served at {url} is not sticker {id}: its MD5 is not {md5}, the one its message names. Run this again later; nothing was written to {}",

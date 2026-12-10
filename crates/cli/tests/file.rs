@@ -469,3 +469,53 @@ fn a_notes_item_is_written_by_its_file_id_or_answered_missing() {
     assert!(error.contains("leave --thumbnail out"), "{error}");
     assert!(!out(&world, "refused").exists() && !out(&world, "t").exists());
 }
+
+/// A file WeChat downloaded beside one of its name, which it renamed
+/// `<stem>(<n>)<.ext>`: found by its size and MD5, and only so.
+#[test]
+fn a_file_wechat_renamed_is_found_by_its_size_and_md5() {
+    let world = World::new();
+    let mut account = account(&world);
+    const DOCX: &[u8] = b"PK\x03\x04 the report";
+    let md5 = format!("{:x}", md5::compute(DOCX));
+    let file = |id: i64, title: &str, md5: &str| {
+        let xml = format!(
+            "<msg><appmsg><title>{title}</title><type>6</type><appattach><totallen>{}</totallen><fileext>docx</fileext></appattach><md5>{md5}</md5></appmsg></msg>",
+            DOCX.len()
+        );
+        said(id, 49 | 6 << 32, &xml, Vec::new())
+    };
+    account.messages.extend([
+        file(9130, "report (1).docx", &md5.to_uppercase()),
+        file(9131, "other.docx", &md5),
+        file(9132, "plan.docx", "0123456789abcdef0123456789abcdef"),
+    ]);
+    account.files.extend([
+        ("msg/file/2026-12/report (1)(1).docx".into(), DOCX.to_vec()),
+        ("msg/file/2026-12/other(2).docx".into(), DOCX.to_vec()),
+        // Of its name and size, but not its MD5: another file.
+        ("msg/file/2026-12/plan(1).docx".into(), DOCX.to_vec()),
+    ]);
+    account.write();
+    let keys = account.all_keys();
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    let json = world.run(&["messages", "--chat", GROUP], &env).ok();
+    let present = |id: &str| {
+        let m = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == id).unwrap();
+        m["file"]["file_present"].clone()
+    };
+    assert_eq!(
+        [present("9130"), present("9131"), present("9132")],
+        [json!(true), json!(true), json!(false)]
+    );
+    let out = world.root.join("report.docx");
+    let get = |id: &str| world.run(&["file", "get", id, "--out", out.to_str().unwrap()], &env).ok();
+    let json = get("9130");
+    assert_eq!(json, written(&out, DOCX, "application/zip"));
+    assert_eq!(json.get("missing"), None);
+    assert_eq!(std::fs::read(&out).unwrap(), DOCX);
+    std::fs::remove_file(&out).unwrap();
+    let json = get("9132");
+    assert_eq!(json["missing"], true, "{json}");
+    assert!(!out.exists(), "nothing is written for a file of another MD5");
+}
