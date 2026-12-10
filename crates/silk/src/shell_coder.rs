@@ -1,4 +1,4 @@
-use crate::range_coder::RangeCoderState;
+use crate::range_coder::{RANGE_CODER_CDF_OUT_OF_RANGE, RangeCoderState};
 use crate::tables_pulses::{
     SHELL_CODE_TABLE_OFFSETS, SHELL_CODE_TABLE0, SHELL_CODE_TABLE1, SHELL_CODE_TABLE2,
     SHELL_CODE_TABLE3, SHELL_CODEC_FRAME_LENGTH,
@@ -8,7 +8,13 @@ fn decode_split(src: &mut RangeCoderState, p: i32, shell_table: &[u16]) -> (i32,
     if p > 0 {
         let cdf_middle = (p >> 1) as usize;
         let off = SHELL_CODE_TABLE_OFFSETS[p as usize] as usize;
-        let p_child1 = src.decode_symbol(&shell_table[off..], cdf_middle) as i32;
+        // Only a corrupt packet splits more pulses than the table has a CDF
+        // for (the C decoder reads past the table there): its frame is lost.
+        let Some(cdf) = shell_table.get(off..) else {
+            src.error = RANGE_CODER_CDF_OUT_OF_RANGE;
+            return (0, 0);
+        };
+        let p_child1 = src.decode_symbol(cdf, cdf_middle) as i32;
         let p_child2 = p - p_child1;
         (p_child1, p_child2)
     } else {
