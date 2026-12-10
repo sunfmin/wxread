@@ -49,3 +49,7 @@ decisions in [docs/adr](docs/adr).
 
 factorium cuts it, through [`[cut]`](factorium.toml);
 [`packaging/release.sh`](packaging/release.sh) says how.
+
+The tag the cut pushes also runs [`release.yml`](.github/workflows/release.yml),
+which builds wxread for macOS, Linux and Windows, arm64 and x86_64, and
+publishes the archives as this repository's GitHub release.
