@@ -355,6 +355,12 @@
       "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
       "hash": "e130b4694a8429fc",
       "reason": "it asserts messages --help names --oldest-first and says so under Trips you up; the file get test asserts another command's passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
+      "hash": "ae54c2567041c252",
+      "reason": "Its assertions (index-path fields, nothing written, words, link titles and file names alone, paging per chat) have no counterpart in chat_from_and_to_narrow_it, which checks only --chat/--from/--to; a merge would save one account's setup and put two behaviours under one name."
     }
   ],
   "kept_files": [
