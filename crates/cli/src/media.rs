@@ -12,7 +12,9 @@ use anyhow::anyhow;
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use wxread_media::image::{self, ImageKey, KVCOMM_DIRS, RADIUM};
+use wxread_media::image::{
+    self, APPDATA_KVCOMM_DIRS, APPDATA_RADIUMS, ImageKey, KVCOMM_DIRS, RADIUM,
+};
 use wxread_media::{Held, Media, OUT_FLAG};
 use wxread_schema::MEDIA_DBS;
 
@@ -27,7 +29,8 @@ const CURL: &str = "/usr/bin/curl";
 const HTTP_ERROR: i32 = 22;
 
 /// The directories under `dir`, the newest name first: its months
-/// (`2026-10`), or under `msg/attach` its chats.
+/// (`2026-10`), under `msg/attach` its chats, or whatever names they have
+/// (a radium's 32 hex digits on Windows).
 fn months(dir: &Path) -> Vec<PathBuf> {
     let mut all: Vec<PathBuf> = std::fs::read_dir(dir)
         .into_iter()
@@ -148,10 +151,7 @@ pub fn image_key(account: &Account) -> Option<ImageKey> {
         files.sort();
         files.into_iter().find_map(|p| std::fs::read(p).ok().filter(|d| image::needs_key(d)))
     })?;
-    let documents = account.documents();
-    let mut dirs: Vec<PathBuf> = KVCOMM_DIRS.iter().map(|d| documents.join(d)).collect();
-    dirs.extend(months(&documents.join(RADIUM)).into_iter().map(|m| m.join("kvcomm")));
-    let codes: BTreeSet<u32> = dirs
+    let codes: BTreeSet<u32> = kvcomm_dirs(account)
         .iter()
         .flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten())
         .filter_map(|e| image::kvcomm_code(e.file_name().to_str()?))
@@ -159,6 +159,38 @@ pub fn image_key(account: &Account) -> Option<ImageKey> {
     let codes: Vec<u32> = codes.into_iter().collect();
     let own = wxread_messages::names::account_id(account.id(), |_| true);
     image::image_key(&codes, &[own.as_str(), account.id()], &sample)
+}
+
+/// `rel`, its parts parted by `/`, under `root`: each part joined on its
+/// own, so the path has this platform's separators throughout.
+fn under(root: &Path, rel: &str) -> PathBuf {
+    rel.split('/').fold(root.to_path_buf(), |path, part| path.join(part))
+}
+
+/// The directories WeChat's kvcomm files may be in: under its Documents,
+/// where WeChat for Mac keeps them, and under `%APPDATA%` when it is set,
+/// where WeChat for Windows does.
+fn kvcomm_dirs(account: &Account) -> Vec<PathBuf> {
+    let documents = account.documents();
+    let mut dirs: Vec<PathBuf> = KVCOMM_DIRS.iter().map(|d| under(&documents, d)).collect();
+    dirs.extend(months(&under(&documents, RADIUM)).into_iter().map(|m| m.join("kvcomm")));
+    if let Some(appdata) = account.appdata() {
+        dirs.extend(APPDATA_KVCOMM_DIRS.iter().map(|d| under(appdata, d)));
+        for radium in APPDATA_RADIUMS {
+            dirs.extend(months(&under(appdata, radium)).into_iter().map(|m| m.join("kvcomm")));
+        }
+    }
+    dirs
+}
+
+/// Where a refusal says the kvcomm files are looked for, and whether it is
+/// WeChat for Windows's place: under `%APPDATA%` when it is set, else under
+/// Documents.
+fn kvcomm_place(account: &Account) -> (PathBuf, bool) {
+    match account.appdata() {
+        Some(appdata) => (under(appdata, APPDATA_KVCOMM_DIRS[0]), true),
+        None => (under(&account.documents(), KVCOMM_DIRS[0]), false),
+    }
 }
 
 /// An image `.dat` at `path`, decrypted in memory, `key` finding the
@@ -207,10 +239,8 @@ fn key_of(
     }
     let found = *key.get_or_insert_with(|| image_key(account));
     let found = found.ok_or_else(|| {
-        anyhow!(wxread_media::no_image_key(
-            account.id(),
-            &account.documents().display().to_string()
-        ))
+        let (place, windows) = kvcomm_place(account);
+        anyhow!(wxread_media::no_image_key(account.id(), &place.display().to_string(), windows))
     })?;
     Ok(Some(found))
 }

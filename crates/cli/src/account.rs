@@ -21,6 +21,7 @@ pub struct Account {
     storage: PathBuf,
     databases: Result<Vec<String>, String>,
     keys: Keys,
+    appdata: Option<PathBuf>,
 }
 
 impl Account {
@@ -37,6 +38,7 @@ impl Account {
             storage: PathBuf::from(&seen.db_storage),
             databases: seen.databases.clone(),
             keys,
+            appdata: world.appdata(),
         })
     }
 
@@ -56,6 +58,12 @@ impl Account {
     pub fn documents(&self) -> PathBuf {
         let dir = self.dir();
         dir.parent().and_then(|d| d.parent()).map_or(dir.clone(), PathBuf::from)
+    }
+
+    /// `%APPDATA%`, which WeChat for Windows keeps its kvcomm files under:
+    /// None where it is not set, as on a Mac.
+    pub fn appdata(&self) -> Option<&std::path::Path> {
+        self.appdata.as_deref()
     }
 
     /// Whether the keys supplied hold one of database `path`.

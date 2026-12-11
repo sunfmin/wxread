@@ -310,6 +310,58 @@ fn an_image_no_kvcomm_key_opens_says_to_log_in_to_wechat_here() {
     run.get("9102", &out(&world, "y"), &[]).ok();
 }
 
+/// A radium directory WeChat for Windows names by 32 hex digits, not by month.
+const RADIUM_ID: &str = "d8445049d85de43c565be4274561d0e8";
+
+/// WeChat for Windows keeps its kvcomm files under %APPDATA%, not under
+/// Documents: a code there, in net/kvcomm or in a radium directory named by
+/// hex, opens the images; with none there, the refusal names %APPDATA%'s
+/// directory and says to log in to WeChat on this PC.
+#[test]
+fn an_image_opens_under_a_kvcomm_code_wechat_for_windows_keeps_under_appdata() {
+    let world = World::new();
+    let account = account(&world);
+    std::fs::remove_dir_all(account.documents().join("app_data")).unwrap();
+    let keys = account.all_keys();
+    let appdata = world.root.join("AppData").join("Roaming");
+    let get = |name: &str| {
+        let path = out(&world, name);
+        let args = ["file", "get", "9101", "--out", path.to_str().unwrap()];
+        (
+            path.clone(),
+            world.run(&args, &[("WXREAD_KEYS", &keys), ("APPDATA", appdata.to_str().unwrap())]),
+        )
+    };
+    let kvcomm = |dir: &Path, code: u32| {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(
+            dir.join(format!("key_{code}_4065599796_1_1796994580_2061_3600_input.statistic")),
+            b"",
+        )
+        .unwrap();
+        // The report files beside them hold no code.
+        std::fs::write(dir.join(format!("key_reportnow_{code}_1_600_input.monitor")), b"").unwrap();
+    };
+
+    let (_, refused) = get("none.jpg");
+    let error = refused.error();
+    let place = appdata.join("Tencent").join("xwechat").join("net").join("kvcomm");
+    assert!(error.contains(&place.display().to_string()), "{error}");
+    assert!(error.contains("log in to WeChat on this PC"), "{error}");
+
+    let radium = appdata.join("Tencent/xwechat/radium/ilink").join(RADIUM_ID).join("kvcomm");
+    kvcomm(&radium, CODE);
+    let (path, answer) = get("radium.jpg");
+    assert_eq!(answer.ok(), written(&path, &jpeg(1, 3000), "image/jpeg"));
+    std::fs::remove_dir_all(appdata.join("Tencent")).unwrap();
+
+    kvcomm(&place, 111);
+    kvcomm(&place, CODE);
+    let (path, answer) = get("net.jpg");
+    assert_eq!(answer.ok(), written(&path, &jpeg(1, 3000), "image/jpeg"));
+    assert_eq!(std::fs::read(&path).unwrap(), jpeg(1, 3000));
+}
+
 #[test]
 fn avatar_writes_the_image_wechat_holds_or_answers_it_missing() {
     let world = World::new();

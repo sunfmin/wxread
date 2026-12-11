@@ -1158,7 +1158,7 @@ pub(crate) enum FileAction {
     ///
     /// The message, by its id, in the account's message databases (message/message_<n>.db and message/biz_message_<n>.db), then its file where WeChat for Mac keeps it under the account's directory (the one above db_storage):
     ///
-    /// - `image`: msg/attach/<md5 of the chat id>/<YYYY-MM>/Img/<name>_h.dat, else <name>.dat; its thumbnail <name>_t.dat. Sealed: the older XOR format, V1, or V2 under the account's image key, which wxread derives from WeChat's kvcomm files (key_<code>_….statistic, under WeChat's Documents/{const:KVCOMM_DIR}) and the account's id, the one that opens the account's first image. Decrypted in memory.
+    /// - `image`: msg/attach/<md5 of the chat id>/<YYYY-MM>/Img/<name>_h.dat, else <name>.dat; its thumbnail <name>_t.dat. Sealed: the older XOR format, V1, or V2 under the account's image key, which wxread derives from WeChat's kvcomm files (key_<code>_….statistic, under WeChat's Documents/{const:KVCOMM_DIR}, or on Windows under %APPDATA%/{const:APPDATA_KVCOMM_DIR}) and the account's id, the one that opens the account's first image. Decrypted in memory.
     /// - `video`: msg/video/<YYYY-MM>/<name>.mp4; its thumbnail <name>_thumb.jpg.
     /// - `file`: msg/file/<YYYY-MM>/<stored_as>, the one of the size the message says when several share its name; else the copy WeChat renamed <stem>(<n>)<.ext> (report (1)(1).docx for report (1).docx) when it downloaded the file beside one of its name, taken only when its size and MD5 are the ones the message says (of its size alone, the only one, when the message says no MD5).
     /// - `voice`: its SILK or Opus bytes in message/media_<n>.db.
@@ -1204,7 +1204,7 @@ pub(crate) enum FileAction {
     /// - A message that carries no file (a text, a link, …) is an error naming its kind; so is a favorite's item that carries none, and a Moment's medium of kind other.
     /// - A note's body (extension htm), a favorite's or one sent into a chat, is HTML WeChat wrote without a header, so its content_type is application/octet-stream.
     /// - A note's own id is not a file's: `wxread file get <its id>` is an error saying to pass one of its items' file_id. A note's video or voice message has none: where WeChat keeps it is not known.
-    /// - Images sealed under the account's key need the kvcomm files WeChat for Mac writes on this Mac: with none that opens them, the error says to log in to WeChat for Mac here and run again.
+    /// - Images sealed under the account's key need the kvcomm files WeChat writes on this computer (WeChat for Mac under its Documents, WeChat for Windows under %APPDATA%): with none that opens them, the error says to log in to WeChat here and run again.
     /// - A sticker is fetched from WeChat's CDN, so it needs the network; one the CDN no longer serves is missing.
     /// - A voice message is written as WeChat keeps it, SILK (audio/silk) or Opus in WeChat's own container, #!OPUS_RAW_V1 (audio/opus, not an Ogg .opus file), which players do not open: `wxread voice` writes it as a WAV that plays.
     /// - The keys must open every message database, and for a voice message every message/media_<n>.db, or for a favorite's file favorite/favorite.db, or for a Moment's medium sns/sns.db and contact/contact.db; one missing is an error naming it, fixed by `sudo wxread keys`, then supplying the keys again.
@@ -1359,6 +1359,7 @@ pub(crate) fn manual() -> Help {
         )
         .constant("MOMENT_VIDEO", wxread_media::MOMENT_VIDEO)
         .constant("KVCOMM_DIR", wxread_media::image::KVCOMM_DIRS[0])
+        .constant("APPDATA_KVCOMM_DIR", wxread_media::image::APPDATA_KVCOMM_DIRS[0])
         .constant("SAMPLE_RATE", wxread_voice::SAMPLE_RATE)
         .constant("MP3_KBPS", wxread_voice::MP3_KBPS)
         .constant(

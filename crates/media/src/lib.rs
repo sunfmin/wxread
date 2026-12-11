@@ -406,11 +406,17 @@ pub fn no_such_message(id: &str, account: &str) -> String {
     )
 }
 
-/// What fixes an image no key derived from the kvcomm files opens.
-pub fn no_image_key(account: &str, documents: &str) -> String {
+/// What fixes an image no key derived from the kvcomm files opens, `place`
+/// the directory they are looked for in first, `windows` whether it is WeChat
+/// for Windows's (under `%APPDATA%`) rather than WeChat for Mac's.
+pub fn no_image_key(account: &str, place: &str, windows: bool) -> String {
+    let fix = if windows {
+        "log in to WeChat on this PC, which writes them"
+    } else {
+        "log in to WeChat for Mac on this Mac, which writes them"
+    };
     format!(
-        "account {account}'s images are sealed under a key derived from WeChat's kvcomm files (key_<code>_….statistic, under {documents}/{}), and none derived from those there opens them: log in to WeChat for Mac on this Mac, which writes them, then run this again",
-        image::KVCOMM_DIRS[0]
+        "account {account}'s images are sealed under a key derived from WeChat's kvcomm files (key_<code>_….statistic, under {place}), and none derived from those there opens them: {fix}, then run this again"
     )
 }
 

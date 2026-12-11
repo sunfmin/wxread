@@ -11,13 +11,17 @@ use wxread_doctor::{
     Listing, Seen, Source,
 };
 
+/// The variable Windows names the roaming application data directory by.
+const APPDATA_VAR: &str = "APPDATA";
+
 /// What a command reads: the data directory and the keys, each with where
-/// it was named.
+/// it was named, and where WeChat for Windows keeps its kvcomm files.
 pub struct World {
     data_dir: PathBuf,
     data_dir_from: Source,
     keys_file: Option<PathBuf>,
     keys_var: Option<String>,
+    appdata: Option<PathBuf>,
 }
 
 impl World {
@@ -38,7 +42,19 @@ impl World {
                 ),
             },
         };
-        Ok(World { data_dir, data_dir_from, keys_file, keys_var: var(KEYS_VAR) })
+        Ok(World {
+            data_dir,
+            data_dir_from,
+            keys_file,
+            keys_var: var(KEYS_VAR),
+            appdata: var(APPDATA_VAR).map(PathBuf::from),
+        })
+    }
+
+    /// `%APPDATA%`, the roaming application data WeChat for Windows keeps
+    /// its kvcomm files under: None where it is not set, as on a Mac.
+    pub fn appdata(&self) -> Option<PathBuf> {
+        self.appdata.clone()
     }
 
     /// The data directory, and what named it.

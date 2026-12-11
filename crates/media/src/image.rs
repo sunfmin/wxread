@@ -31,6 +31,15 @@ pub const KVCOMM_DIRS: [&str; 4] = [
 /// Under Documents, a directory of months whose each `kvcomm` holds them
 /// too.
 pub const RADIUM: &str = "app_data/radium/ilink";
+/// The directories under `%APPDATA%` (the roaming one) WeChat for Windows
+/// keeps them in, which is not under Documents at all: 4.x's under
+/// Tencent/xwechat, 3.x's under Tencent/WeChat.
+pub const APPDATA_KVCOMM_DIRS: [&str; 3] =
+    ["Tencent/xwechat/net/kvcomm", "Tencent/xwechat/ilink/kvcomm", "Tencent/WeChat/1/kvcomm"];
+/// Under `%APPDATA%`, directories of directories (named by 32 hex digits,
+/// not by month, on Windows) whose each `kvcomm` holds them too.
+pub const APPDATA_RADIUMS: [&str; 2] =
+    ["Tencent/xwechat/radium/ilink", "Tencent/WeChat/radium/ilink"];
 
 /// A V2 or V1 header's length, and what it starts with.
 const HEADER: usize = 15;
