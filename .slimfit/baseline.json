@@ -538,6 +538,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "The thin effect layer of file get and avatar over wxread-media: each source (message, note item, Moment, favorite, sticker, avatar) is one function writing through one missing/fetched pair; its churn is new sources, and nothing is passed through."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/chats.rs",
+      "prod_lines": 171,
+      "commits_90d": 12,
+      "commits_total": 12,
+      "reason": "The thin effect layer of wxread chats over the pure wxread-chats crate: it reads rows and rooms and hands them over; its churn is new flags (--with, --query, --no-recent) the pure crate decides."
     }
   ],
   "kept_spans": [
