@@ -27,6 +27,10 @@ truefit contract
 ./adr-numbers-test.sh >/dev/null
 ./adr-numbers.sh
 
+# What release.yml runs to publish a tag's release: it ends published, never
+# a draft, whatever a failed cut left.
+./packaging/publish-release-test.sh >/dev/null
+
 # The gate's reading of Flux's summaries is itself tested.
 ./flux-summary-test.sh >/dev/null
 
