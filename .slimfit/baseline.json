@@ -361,6 +361,18 @@
       "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
       "hash": "ae54c2567041c252",
       "reason": "Its assertions (index-path fields, nothing written, words, link titles and file names alone, paging per chat) have no counterpart in chat_from_and_to_narrow_it, which checks only --chat/--from/--to; a merge would save one account's setup and put two behaviours under one name."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::it_lists_every_chat_newest_first_the_wals_included_each_page_once_writing_nothing",
+      "hash": "f2b2b79f91b295c1",
+      "reason": "Its account differs from with_groups' (sessions with WALs, a stranger, unread counts) and its assertions (whole listing, paging, nothing written) are not in the --with test; folding would change the fixture the other checks."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it",
+      "hash": "4b90e86779e72874",
+      "reason": "Its fixture holds WeChat's folders, which the help test's one-session account lacks; the help test checks only key names, not folder kinds, names, read_with or --query."
     }
   ],
   "kept_files": [
