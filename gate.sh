@@ -31,6 +31,10 @@ truefit contract
 # a draft, whatever a failed cut left.
 ./packaging/publish-release-test.sh >/dev/null
 
+# A cut that fails takes back the tag it pushed and that tag's release, so a
+# retry starts from neither.
+./packaging/release-test.sh >/dev/null
+
 # The gate's reading of Flux's summaries is itself tested.
 ./flux-summary-test.sh >/dev/null
 
