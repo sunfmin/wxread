@@ -1,5 +1,5 @@
 use crate::decoder::{CNG_BUF_MASK_MAX, DecoderControl, DecoderState, NB_SUBFR};
-use crate::math::{rshift_round, sat16, silk_rand, smlawb, smlawt, smulwb, smulww};
+use crate::math::{rshift_round, sat16, silk_rand, smlawb, smulwb, smulww};
 use crate::nlsf2a::nlsf2a_stable;
 
 const NO_VOICE_ACTIVITY: i32 = 0;
@@ -28,6 +28,8 @@ fn lpc_synthesis_filter(
     out: &mut [i16],
     order: usize,
 ) {
+    // The SDK's SMLAWT reads the odd coefficient from the top half of a
+    // packed pair: with the pair unpacked, it is SMLAWB on that coefficient.
     let order_half = order >> 1;
     for k in 0..in_sig.len() {
         let mut sa = state[order - 1];
@@ -37,14 +39,14 @@ fn lpc_synthesis_filter(
             let sb = state[order - 1 - idx];
             state[order - 1 - idx] = sa;
             out32_q10 = smlawb(out32_q10, sa, a_q12[j << 1] as i32);
-            out32_q10 = smlawt(out32_q10, sb, a_q12[(j << 1) + 1] as i32);
+            out32_q10 = smlawb(out32_q10, sb, a_q12[(j << 1) + 1] as i32);
             sa = state[order - 2 - idx];
             state[order - 2 - idx] = sb;
         }
         let sb = state[0];
         state[0] = sa;
         out32_q10 = smlawb(out32_q10, sa, a_q12[order - 2] as i32);
-        out32_q10 = smlawt(out32_q10, sb, a_q12[order - 1] as i32);
+        out32_q10 = smlawb(out32_q10, sb, a_q12[order - 1] as i32);
         out32_q10 = add_sat32(out32_q10, smulwb(gain_q26, in_sig[k] as i32));
         let out32 = rshift_round(out32_q10, 10);
         out[k] = sat16(out32);

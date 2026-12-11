@@ -85,26 +85,45 @@ fn a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on() {
 fn a_packet_the_range_coder_reads_past_its_tables_is_dropped_and_the_voice_carries_on() {
     const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
     let clean = silk::decode(TONE, 24_000).unwrap();
-    // 3000 packets of random bytes, 10 to 99 long (xorshift64): before the
-    // fix 89 of them panicked the decoder, the first in its shell coder.
+    // Each random packet in place of packet 1, the voice cut after 3: before
+    // the fix 89 of them panicked the decoder, the first in its shell coder.
+    let mut failed = Vec::new();
+    for (seed, packet) in random_packets().take(3000).enumerate() {
+        let voice = first_packets(&with_packet(1, &packet), 3);
+        match std::panic::catch_unwind(|| silk::decode(&voice, 24_000)) {
+            Ok(Ok(pcm)) if pcm[..FRAME] == clean[..FRAME] => {}
+            outcome => failed.push((seed, outcome.map_err(|_| "panicked").map(|r| r.err()))),
+        }
+    }
+    assert!(failed.is_empty(), "{} of 3000: {:?}", failed.len(), &failed[..failed.len().min(5)]);
+}
+
+#[test]
+fn a_corrupt_packet_early_in_a_voice_is_dropped_and_the_voice_carries_on() {
+    const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
+    let clean = silk::decode(&first_packets(TONE, 3), 24_000).unwrap();
+    // Seed 277's packet reads as one frame, then the range coder fails on
+    // the next: that frame is lost, and concealing it while the decoder is
+    // fresh (packet 1, not 14 or 20) overflowed comfort noise's filter.
+    let packet = random_packets().nth(277).unwrap();
+    let pcm = silk::decode(&first_packets(&with_packet(1, &packet), 3), 24_000).unwrap();
+    assert_eq!(pcm.len(), clean.len(), "packet 1's lost frame is dropped, the rest kept");
+    assert_eq!(pcm[..FRAME], clean[..FRAME], "frame 0 is kept");
+}
+
+/// Packets of random bytes, 10 to 99 long, from xorshift64.
+fn random_packets() -> impl Iterator<Item = Vec<u8>> {
     let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
-    let mut next = || {
+    let mut next = move || {
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
         x
     };
-    let mut failed = Vec::new();
-    for seed in 0..3000 {
+    std::iter::repeat_with(move || {
         let len = 10 + (next() % 90) as usize;
-        let packet: Vec<u8> = (0..len).map(|_| next() as u8).collect();
-        let voice = first_packets(&with_packet(20, &packet), 22);
-        match std::panic::catch_unwind(|| silk::decode(&voice, 24_000)) {
-            Ok(Ok(pcm)) if pcm[..20 * FRAME] == clean[..20 * FRAME] => {}
-            outcome => failed.push((seed, outcome.map_err(|_| "panicked").map(|r| r.err()))),
-        }
-    }
-    assert!(failed.is_empty(), "{} of 3000: {:?}", failed.len(), &failed[..failed.len().min(5)]);
+        (0..len).map(|_| next() as u8).collect()
+    })
 }
 
 /// `voice` cut after its first `n` packets.
