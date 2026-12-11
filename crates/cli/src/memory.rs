@@ -52,6 +52,13 @@ pub fn find_wechat() -> Option<i32> {
     windows::find_wechat()
 }
 
+/// The size of each main window of the running Weixin.exe, in logical
+/// pixels, for telling which screen WeChat is on.
+#[cfg(target_os = "windows")]
+pub fn wechat_window_sizes() -> Vec<(u32, u32)> {
+    windows::wechat_window_sizes()
+}
+
 /// Toolhelp32 process and module enumeration, to find the Weixin.exe that has
 /// Weixin.dll loaded. Raw FFI into kernel32, like the macOS side's libc.
 #[cfg(target_os = "windows")]
@@ -133,26 +140,133 @@ mod windows {
         found
     }
 
-    pub fn find_wechat() -> Option<i32> {
+    /// Every running Weixin.exe, by pid: the one with Weixin.dll and its
+    /// helpers.
+    fn weixin_pids() -> Vec<u32> {
         let h = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
         if invalid(h) {
-            return None;
+            return Vec::new();
         }
         let mut e: ProcessEntry32W = unsafe { std::mem::zeroed() };
         e.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
-        let mut pid = None;
+        let mut pids = Vec::new();
         let mut ok = unsafe { Process32FirstW(h, &mut e) };
         while ok != 0 {
-            if name_is(&e.sz_exe_file, "Weixin.exe")
-                && loads_module(e.th32_process_id, "Weixin.dll")
-            {
-                pid = Some(e.th32_process_id as i32);
-                break;
+            if name_is(&e.sz_exe_file, "Weixin.exe") {
+                pids.push(e.th32_process_id);
             }
             ok = unsafe { Process32NextW(h, &mut e) };
         }
         unsafe { CloseHandle(h) };
-        pid
+        pids
+    }
+
+    pub fn find_wechat() -> Option<i32> {
+        weixin_pids().into_iter().find(|&pid| loads_module(pid, "Weixin.dll")).map(|pid| pid as i32)
+    }
+
+    #[repr(C)]
+    #[derive(Default, Clone, Copy)]
+    struct Rect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct WindowPlacement {
+        length: u32,
+        flags: u32,
+        show_cmd: u32,
+        pt_min_position: [i32; 2],
+        pt_max_position: [i32; 2],
+        rc_normal_position: Rect,
+    }
+
+    const GW_OWNER: u32 = 4;
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_EX_TOOLWINDOW: isize = 0x80;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn EnumWindows(
+            callback: unsafe extern "system" fn(*mut c_void, isize) -> i32,
+            param: isize,
+        ) -> i32;
+        fn GetWindowThreadProcessId(hwnd: *mut c_void, pid: *mut u32) -> u32;
+        fn IsWindowVisible(hwnd: *mut c_void) -> i32;
+        fn IsIconic(hwnd: *mut c_void) -> i32;
+        fn GetWindow(hwnd: *mut c_void, cmd: u32) -> *mut c_void;
+        fn GetWindowLongPtrW(hwnd: *mut c_void, index: i32) -> isize;
+        fn GetWindowRect(hwnd: *mut c_void, rect: *mut Rect) -> i32;
+        fn GetWindowPlacement(hwnd: *mut c_void, placement: *mut WindowPlacement) -> i32;
+    }
+
+    /// What one walk of the top-level windows collects: the pids it looks
+    /// for, and the size of each main window of theirs.
+    struct Walk {
+        pids: Vec<u32>,
+        sizes: Vec<(u32, u32)>,
+    }
+
+    /// The size of every main window of Weixin.exe: top-level, shown, owned
+    /// by no other window and not a tool window. A minimized one is measured
+    /// as it would be restored. Sizes are what Windows tells this process,
+    /// which never declares itself DPI-aware: logical pixels, the ones
+    /// [`wxread_crack::WechatState`] knows (a DPI-aware caller would be told
+    /// physical ones, which do not match them).
+    pub fn wechat_window_sizes() -> Vec<(u32, u32)> {
+        let mut walk = Walk { pids: weixin_pids(), sizes: Vec::new() };
+        if walk.pids.is_empty() {
+            return Vec::new();
+        }
+        unsafe { EnumWindows(each_window, &mut walk as *mut Walk as isize) };
+        walk.sizes
+    }
+
+    unsafe extern "system" fn each_window(hwnd: *mut c_void, param: isize) -> i32 {
+        let walk = unsafe { &mut *(param as *mut Walk) };
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+        if walk.pids.contains(&pid)
+            && let Some(size) = unsafe { main_window_size(hwnd) }
+        {
+            walk.sizes.push(size);
+        }
+        1
+    }
+
+    /// The size of `hwnd` when it is a main window, as restored.
+    unsafe fn main_window_size(hwnd: *mut c_void) -> Option<(u32, u32)> {
+        unsafe {
+            if IsWindowVisible(hwnd) == 0
+                || !GetWindow(hwnd, GW_OWNER).is_null()
+                || GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW != 0
+            {
+                return None;
+            }
+            let rect = if IsIconic(hwnd) != 0 {
+                let mut placement = WindowPlacement {
+                    length: std::mem::size_of::<WindowPlacement>() as u32,
+                    ..Default::default()
+                };
+                if GetWindowPlacement(hwnd, &mut placement) == 0 {
+                    return None;
+                }
+                placement.rc_normal_position
+            } else {
+                let mut rect = Rect::default();
+                if GetWindowRect(hwnd, &mut rect) == 0 {
+                    return None;
+                }
+                rect
+            };
+            let width = u32::try_from(rect.right - rect.left).ok()?;
+            let height = u32::try_from(rect.bottom - rect.top).ok()?;
+            Some((width, height))
+        }
     }
 }
 

@@ -330,6 +330,28 @@ fn judge_keys(seen: &KeysSeen, findings: &mut Vec<Finding>) -> (Option<Keys>, Ke
     }
 }
 
+/// The databases of the captured account the keys leave unkeyed, as each
+/// account's `unkeyed` in [`diagnose`]'s report names them: of every account
+/// the keys open at least one database of, the paths of those they do not.
+/// An account they open none of is another account, whose keys a capture of
+/// this one never holds, and is left out.
+pub fn unkeyed(listing: &Listing, keys: &Keys) -> Vec<String> {
+    let Listing::Accounts(accounts) = listing else {
+        return Vec::new();
+    };
+    let mut unkeyed = Vec::new();
+    for account in accounts {
+        let Ok(databases) = &account.databases else {
+            continue;
+        };
+        let missing: Vec<&String> = databases.iter().filter(|p| keys.get(p).is_none()).collect();
+        if missing.len() < databases.len() {
+            unkeyed.extend(missing.into_iter().cloned());
+        }
+    }
+    unkeyed
+}
+
 fn judge_account(
     account: &AccountSeen,
     keys: Option<&Keys>,
@@ -430,6 +452,25 @@ mod tests {
             report.findings[0].problem,
             "account a_1 has 1 of 2 databases with no key: c.db"
         );
+    }
+
+    #[test]
+    fn unkeyed_is_doctors_list_for_the_account_the_keys_are_of() {
+        let listing = Listing::Accounts(vec![
+            account("a_1", &["m.db", "c.db", "s.db"]),
+            account("other_2", &["x.db"]),
+            AccountSeen {
+                id: "unlisted_3".into(),
+                db_storage: "/x".into(),
+                databases: Err("refused".into()),
+            },
+        ]);
+        let KeysSeen::Text { text, .. } = keys_of(&["m.db"]) else { unreachable!() };
+        let keys = Keys::parse(&text).unwrap();
+        assert_eq!(unkeyed(&listing, &keys), ["c.db", "s.db"]);
+        let report = diagnose(&seen(listing.clone(), keys_of(&["m.db"])));
+        assert_eq!(report.accounts[0].unkeyed, unkeyed(&listing, &keys));
+        assert!(unkeyed(&Listing::Missing, &keys).is_empty());
     }
 
     #[test]

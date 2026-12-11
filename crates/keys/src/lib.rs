@@ -4,7 +4,8 @@
 //! `{"enc_key": <64 hex digits>, "salt": <32 hex digits>}`. WeChat for Mac
 //! 4.x keys each database apart, so a database is opened only by its own
 //! entry. Entries whose name starts with `_` are a tool's own notes, and
-//! passed over.
+//! passed over, as are [`NOTES`], the notes `wxread keys` answers beside the
+//! keys.
 
 use std::collections::BTreeMap;
 
@@ -16,6 +17,13 @@ use serde_json::{Value, json};
 pub const KEY_BYTES: usize = 32;
 pub const KEY_HEX: usize = KEY_BYTES * 2;
 pub const SALT_HEX: usize = 32;
+
+/// The fields `wxread keys` answers beside the keys, on Windows: the screen
+/// WeChat was on as the capture started, and the databases it left
+/// unkeyed. Reading the answer back passes over them.
+pub const WECHAT_STATE: &str = "wechat_state";
+pub const UNKEYED: &str = "unkeyed";
+pub const NOTES: [&str; 2] = [WECHAT_STATE, UNKEYED];
 
 /// One database's key, and the salt its first page starts with when the
 /// keys say it.
@@ -73,7 +81,7 @@ impl Keys {
         };
         let mut keys = BTreeMap::new();
         let mut faults = Vec::new();
-        for (path, entry) in all.into_iter().filter(|(path, _)| !path.starts_with('_')) {
+        for (path, entry) in all.into_iter().filter(|(path, _)| !is_note(path)) {
             match entry_key(&entry) {
                 Ok(key) => {
                     keys.insert(path.replace('\\', "/"), key);
@@ -97,6 +105,11 @@ impl Keys {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
+}
+
+/// Whether an entry of the keys is a note rather than a database's key.
+fn is_note(name: &str) -> bool {
+    name.starts_with('_') || NOTES.contains(&name)
 }
 
 /// The key one entry holds, or what is wrong with it.
@@ -181,7 +194,7 @@ mod tests {
         let text = format!(
             r#"{{"message\\message_0.db": {{"enc_key": "{KEY}", "salt": "000102030405060708090a0b0c0d0e0f"}},
                 "contact/contact.db": {{"enc_key": "{KEY}"}},
-                "_db_dir": "/somewhere"}}"#
+                "_db_dir": "/somewhere", "wechat_state": "qr", "unkeyed": ["a.db"]}}"#
         );
         let keys = Keys::parse(&text).unwrap();
         assert_eq!(keys.len(), 2);
