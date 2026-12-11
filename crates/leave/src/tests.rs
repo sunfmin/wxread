@@ -752,6 +752,18 @@ fn a_line_cut_short_or_misread_is_found_in_its_messages_text() {
     assert!(identify::shows(&notice, &fold("莫干")));
 }
 
+#[test]
+fn an_emoji_code_is_not_looked_for_but_a_long_or_open_bracket_is_text() {
+    // `[握手]` is drawn as an emoji: the line shows the text without it.
+    assert!(identify::shows(&said("Amy", None, "[握手][握手]好"), &fold("好")));
+    // A message that is only emoji is found as one with no text: by its sender.
+    assert!(identify::shows(&said("Amy", None, "[握手]"), &fold("Amy")));
+    // A bracket too long for an emoji's code, or never closed, is text the
+    // line must show: the sender's name alone does not.
+    assert!(!identify::shows(&said("Amy", None, "[abcdefgh]"), &fold("Amy")));
+    assert!(!identify::shows(&said("Amy", None, "[握手"), &fold("Amy")));
+}
+
 proptest! {
     #[test]
     fn normalizing_twice_is_normalizing_once(text in "\\PC{0,40}") {
