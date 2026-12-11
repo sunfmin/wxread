@@ -22,6 +22,27 @@ brew install sunfmin/tap/wxread
 databases are the one thing the installer cannot get: `wxread keys --help`
 says how, and when macOS refuses, `wxread resign --help` says how to let it.
 
+### On Windows
+
+In PowerShell, as the Windows user that runs WeChat:
+
+```powershell
+& ([scriptblock]::Create((irm https://atomgit.com/sunfminag/homebrew-tap/releases/download/latest/install.ps1))) wxread
+```
+
+It needs neither GitHub nor a proxy. It takes the newest Windows release
+from AtomGit, checks it against the release's `SHA256SUMS`, puts the real
+`wxread.exe` in `%USERPROFILE%\.local\bin` and adds that folder to your PATH.
+Open a new terminal, and `wxread --version` answers there. Running it again
+changes nothing until a newer version is out. The script has one home,
+[sunfminag/homebrew-tap](https://atomgit.com/sunfminag/homebrew-tap), and
+`irm ... | iex` with no tool named installs wxread and kith-and-kin both.
+
+Next, the keys: `wxread keys --help` says how to capture them, with WeChat
+left running at its QR login screen. Save its answer to a file outside any
+repository and pass that file with `--keys <file>`. Keep the keys out of
+commits and never paste them into a chat or an issue.
+
 **For an AI agent**: a skill that sends an agent to `wxread --help` installs
 with:
 
