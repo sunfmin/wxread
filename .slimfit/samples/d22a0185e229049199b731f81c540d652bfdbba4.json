@@ -1,0 +1,29 @@
+{
+  "tip": "d22a0185e229049199b731f81c540d652bfdbba4",
+  "from": "8717048088e9794217c773e472229ab998aadaea",
+  "pool": 5,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/silk/src/cng.rs:33:5: replace lpc_synthesis_filter with ()",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/silk/src/cng.rs:42:62: replace + with - in lpc_synthesis_filter",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/cng.rs:49:55: replace - with + in lpc_synthesis_filter",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/cng.rs:48:55: replace - with + in lpc_synthesis_filter",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/cng.rs:42:62: replace + with * in lpc_synthesis_filter",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
