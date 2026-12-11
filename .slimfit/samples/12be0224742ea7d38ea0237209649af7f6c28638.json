@@ -1,0 +1,29 @@
+{
+  "tip": "12be0224742ea7d38ea0237209649af7f6c28638",
+  "from": "c4512a1579c0fa2282d443b11ad37fefb2c05726",
+  "pool": 48,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/doctor/src/lib.rs:345:33: replace > with < in unkeyed",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:217:9: replace windows::wechat_window_sizes -> Vec<(u32, u32)> with vec![(1, 1)]",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:161:9: replace windows::find_wechat -> Option<i32> with Some(-1)",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:217:9: replace windows::wechat_window_sizes -> Vec<(u32, u32)> with vec![(0, 0)]",
+        "outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/keys.rs:38:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

@@ -190,6 +190,17 @@ mod tests {
     }
 
     #[test]
+    fn the_databases_present_now_are_read_from_the_data_directory_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = dir.path().join("wxid_a_1").join("db_storage");
+        std::fs::create_dir_all(&storage).unwrap();
+        std::fs::write(storage.join("m.db"), vec![9u8; PAGE]).unwrap();
+        let found = current_targets(&Some(dir.path().to_path_buf()));
+        assert_eq!(found.iter().map(|t| t.path.as_str()).collect::<Vec<_>>(), ["m.db"]);
+        assert_eq!(found[0].page1, [9u8; PAGE]);
+    }
+
+    #[test]
     fn the_answer_carries_the_state_and_the_unkeyed_beside_the_keys_and_reads_back() {
         let keys = Keys::of([("m.db".to_string(), wxread_keys::Key::new([1; 32], Some([2; 16])))]);
         let mut noted = keys.to_value();
