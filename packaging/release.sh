@@ -23,7 +23,8 @@
 #                             the same tag, within that limit. Any other run
 #                             that fails, or one that does not finish, fails
 #                             the cut: the run is cancelled and the tag
-#                             deleted, here and on origin. A red run's
+#                             deleted, here and on origin, with its GitHub
+#                             release if one was made. A red run's
 #                             annotations are printed. Publishes nothing from
 #                             this host.
 #
@@ -38,7 +39,8 @@ PATH="$PATH:$HOME/.cargo/bin"
 export PATH
 
 NAME=wxread
-REPO=https://github.com/sunfmin/wxread
+SLUG=sunfmin/wxread
+REPO=https://github.com/$SLUG
 TAP=sunfmin/homebrew-tap
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
@@ -241,7 +243,9 @@ dispatch() {
 # end_cut, on the cut's exit: on success the tag stays, for factorium's tag
 # step to find on HEAD. Otherwise a run it dispatched that has not completed
 # is cancelled first, so no run is left building a tag that is gone; then the
-# tag it made is deleted, here and on origin.
+# tag it made is deleted, here and on origin. A tag it pushed takes its GitHub
+# release with it, deleted first: one left on a deleted tag becomes a draft,
+# which the tap's token cannot see, and the next cut's mirror waits for it.
 end_cut() {
     status=$?
     [ "$status" -ne 0 ] || return 0
@@ -254,8 +258,14 @@ end_cut() {
             echo "release: no release.yml run of $NAME $tag in $TAP found to cancel" >&2
         fi
     fi
-    [ "$pushed" != yes ] || git push --quiet origin ":refs/tags/$tag" ||
-        echo "release: could not delete origin's $tag: git push origin :refs/tags/$tag" >&2
+    if [ "$pushed" = yes ]; then
+        if gh release view "$tag" -R "$SLUG" >/dev/null 2>&1; then
+            gh release delete "$tag" -R "$SLUG" --yes ||
+                echo "release: could not delete $SLUG's release $tag: gh release delete $tag -R $SLUG --yes" >&2
+        fi
+        git push --quiet origin ":refs/tags/$tag" ||
+            echo "release: could not delete origin's $tag: git push origin :refs/tags/$tag" >&2
+    fi
     [ "$tagged" != yes ] || git tag -d "$tag" >/dev/null
     exit "$status"
 }
