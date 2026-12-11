@@ -476,6 +476,15 @@
       "function": "shot",
       "hash": "bc6ae73cc7231333",
       "reason": "shot runs /usr/sbin/screencapture on a real WeChat window and reads its PNG back: a fast test may not spawn a process and has no window to shoot, so it could only run these lines, not assert what they decide; what it decides from the image (shot_of) and the text read (recognize's callers) are tested in window::tests and wxread_leave"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 114,
+      "end": 278,
+      "function": "run",
+      "hash": "0d173b9345ae514a",
+      "reason": "It spawns uv and a pinned Frida that attaches to the running WeChat and streams the keys it hooks; only a real WeChat on a real host reaches it (sudo wxread keys), so a fast test could only run it, not assert what it decides."
     }
   ],
   "measured": {
