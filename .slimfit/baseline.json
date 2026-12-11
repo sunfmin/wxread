@@ -379,6 +379,24 @@
       "test": "wxread::cli::moments::contact_narrows_to_one_author",
       "hash": "373a9d3116d6df43",
       "reason": "Its --contact assertions (one author's moments, and none for an unknown contact or the account itself) are in no other test; the listing test asserts the whole list only."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::with_yes_or_dry_run_what_blocks_it_is_refused_before_the_window_is_touched",
+      "hash": "50e276e9dcef69bf",
+      "reason": "It checks that --yes and --dry-run are refused naming what blocks them, with nothing written; the other checks that non-groups are all named first, a different refusal."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
+      "hash": "1a8c5555b8bbf2a1",
+      "reason": "It checks the plan's every field, blockers, next and the help's keys for one group; the other checks only the order and plan lines of several."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::several_groups_are_each_planned_in_the_order_given",
+      "hash": "3966b35cd3101333",
+      "reason": "It checks order, de-duplication, same-named and left groups; the stdin test checks only that ids are read from stdin."
     }
   ],
   "kept_files": [
