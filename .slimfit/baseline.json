@@ -373,6 +373,12 @@
       "test": "wxread::cli::chats::a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it",
       "hash": "4b90e86779e72874",
       "reason": "Its fixture holds WeChat's folders, which the help test's one-session account lacks; the help test checks only key names, not folder kinds, names, read_with or --query."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::moments::contact_narrows_to_one_author",
+      "hash": "373a9d3116d6df43",
+      "reason": "Its --contact assertions (one author's moments, and none for an unknown contact or the account itself) are in no other test; the listing test asserts the whole list only."
     }
   ],
   "kept_files": [
