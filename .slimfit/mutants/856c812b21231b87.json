@@ -1,0 +1,40 @@
+{
+  "tree": "1be701b40a63d4f193ef76c370ccf9e25b652984+d1fba762150c532c",
+  "picker": "codex:01a26393-c4cc-7ed0-9d85-c2b832955feb:default",
+  "author": "claude-code:6c707a8f-6ec2-5fec-a4a6-debaf5f981a8:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/keys.rs:102:5: replace current_targets -> Vec<Target> with vec![]",
+        "why": "The target fixture calls targets directly, so it can pass even if capture never discovers databases for live progress.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:150:18: replace != with == in windows::weixin_pids",
+        "why": "Inverting the snapshot loop skips a successful process listing, and the classifier fixtures supply window sizes directly.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:161:9: replace windows::find_wechat -> Option<i32> with None",
+        "why": "The added tests can pass even if capture can no longer select the Weixin process that loaded Weixin.dll.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:217:9: replace windows::wechat_window_sizes -> Vec<(u32, u32)> with vec![]",
+        "why": "The tests inject window sizes or a state, so live capture could always report unknown and still pass.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/memory.rs:185:30: delete -",
+        "why": "Changing the extended-style index can admit a tool window and skew the reported state, a case the size fixtures bypass.",
+        "outcome": "survived",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "added_lines": 220
+}

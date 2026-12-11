@@ -10,7 +10,15 @@
       "uncovered_lines": 829
     }
   },
-  "loosened": [],
+  "loosened": [
+    {
+      "suite": "rust",
+      "metric": "survived_mutants",
+      "from": 0.0,
+      "to": 4.0,
+      "reason": "The 4 surviving picks are in memory.rs's #[cfg(target_os = \"windows\")] module (weixin_pids, find_wechat, wechat_window_sizes, the GWL_EXSTYLE constant): live Win32 calls the macOS gate host never compiles, so no test run here can tell them from the original; only a Windows test host could kill them"
+    }
+  ],
   "kept": [
     {
       "suite": "rust",
