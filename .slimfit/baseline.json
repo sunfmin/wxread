@@ -485,6 +485,15 @@
       "function": "run",
       "hash": "0d173b9345ae514a",
       "reason": "It spawns uv and a pinned Frida that attaches to the running WeChat and streams the keys it hooks; only a real WeChat on a real host reaches it (sudo wxread keys), so a fast test could only run it, not assert what it decides."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/keys.rs",
+      "start": 53,
+      "end": 64,
+      "function": "run (closure)",
+      "hash": "387e9cf08976e6ca",
+      "reason": "The closure is handed to capture::probe and called only for a key Frida captured from a running WeChat, which needs root and WeChat; no fast test reaches it through keys::run."
     }
   ],
   "measured": {
