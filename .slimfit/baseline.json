@@ -530,6 +530,14 @@
       "commits_90d": 12,
       "commits_total": 12,
       "reason": "A pure, deep module: Media hides where each kind lies under the account and how it is unsealed behind a few functions; its churn is new kinds WeChat stores (notes, Moments, Opus, renamed files), each added without changing the interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/file.rs",
+      "prod_lines": 224,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "The thin effect layer of file get and avatar over wxread-media: each source (message, note item, Moment, favorite, sticker, avatar) is one function writing through one missing/fetched pair; its churn is new sources, and nothing is passed through."
     }
   ],
   "kept_spans": [
