@@ -86,10 +86,20 @@ fn ids(json: &Value) -> Vec<String> {
 }
 
 #[test]
-fn it_lists_each_moment_with_its_text_media_likes_and_comments_newest_first() {
+fn it_lists_each_moment_with_its_text_media_likes_and_comments_newest_first_writing_nothing() {
     let world = World::new();
     let account = account(&world);
-    let json = world.run(&["moments"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    // No decrypted byte is written: not in the account's directory, not in
+    // the temp directory, by a whole listing or a page of one author's.
+    let keys = account.all_keys();
+    let tmp = world.root.join("tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let before = snapshot(&account.dir());
+    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
+    let json = world.run(&["moments"], &env).ok();
+    world.run(&["moments", "--limit", "1", "--contact", "wxid_bob"], &env).ok();
+    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
+    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
     assert_eq!(json["account"], "wxid_me_1a2b");
     assert_eq!(ids(&json), [id(tid(AMY_AT, 1)), id(tid(BOB_AT, 2)), id(tid(OLD_AT, 3))]);
     assert_eq!(json["next"], Value::Null);
@@ -279,21 +289,6 @@ fn a_moments_medium_that_is_not_there_is_refused_with_its_fix() {
     let error = world.run(&["file", "get", "x:y", "--out", out], &env).error();
     assert!(error.contains("or a Moment's medium's"), "{error}");
     assert!(!std::path::Path::new(out).exists(), "nothing is written");
-}
-
-#[test]
-fn no_decrypted_byte_is_written() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let tmp = world.root.join("tmp");
-    std::fs::create_dir(&tmp).unwrap();
-    let before = snapshot(&account.dir());
-    let env = [("WXREAD_KEYS", keys.as_str()), ("TMPDIR", tmp.to_str().unwrap())];
-    world.run(&["moments"], &env).ok();
-    world.run(&["moments", "--limit", "1", "--contact", "wxid_bob"], &env).ok();
-    assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
-    assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
 
 #[test]

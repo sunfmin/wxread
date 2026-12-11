@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Supporting WeChat for Windows was a new decision, and it was later taken: `wxread keys`, `doctor` and the reading commands build and run against WeChat for Windows 4.2.1, whose data layout and key capture differ and live under their own code paths (ADR 0022). This did not change wxread's released targets — the Homebrew build and the macOS-only release stand; it added Windows as a supported system the same sources cross-build for.",
+  "source": "docs/adr/0001-macos-only-and-apache-2.md:8",
+  "why": "a description of the decision, of the hook's measured scan, or of WeChat's behaviour, not a behaviour wxread could break in a run"
+}

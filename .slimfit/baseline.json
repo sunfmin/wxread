@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14750,
-      "test_lines": 11467,
-      "tests": 483,
+      "test_lines": 11497,
+      "tests": 484,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8453,
-      "uncovered_lines": 829
+      "covered_lines": 8476,
+      "uncovered_lines": 813
     }
   },
   "loosened": [
@@ -355,6 +355,99 @@
       "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
       "hash": "e130b4694a8429fc",
       "reason": "it asserts messages --help names --oldest-first and says so under Trips you up; the file get test asserts another command's passage"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
+      "hash": "ae54c2567041c252",
+      "reason": "Its assertions (index-path fields, nothing written, words, link titles and file names alone, paging per chat) have no counterpart in chat_from_and_to_narrow_it, which checks only --chat/--from/--to; a merge would save one account's setup and put two behaviours under one name."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::it_lists_every_chat_newest_first_the_wals_included_each_page_once_writing_nothing",
+      "hash": "f2b2b79f91b295c1",
+      "reason": "Its account differs from with_groups' (sessions with WALs, a stranger, unread counts) and its assertions (whole listing, paging, nothing written) are not in the --with test; folding would change the fixture the other checks."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::chats::a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it",
+      "hash": "4b90e86779e72874",
+      "reason": "Its fixture holds WeChat's folders, which the help test's one-session account lacks; the help test checks only key names, not folder kinds, names, read_with or --query."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::moments::contact_narrows_to_one_author",
+      "hash": "373a9d3116d6df43",
+      "reason": "Its --contact assertions (one author's moments, and none for an unknown contact or the account itself) are in no other test; the listing test asserts the whole list only."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::with_yes_or_dry_run_what_blocks_it_is_refused_before_the_window_is_touched",
+      "hash": "50e276e9dcef69bf",
+      "reason": "It checks that --yes and --dry-run are refused naming what blocks them, with nothing written; the other checks that non-groups are all named first, a different refusal."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
+      "hash": "1a8c5555b8bbf2a1",
+      "reason": "It checks the plan's every field, blockers, next and the help's keys for one group; the other checks only the order and plan lines of several."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::several_groups_are_each_planned_in_the_order_given",
+      "hash": "3966b35cd3101333",
+      "reason": "It checks order, de-duplication, same-named and left groups; the stdin test checks only that ids are read from stdin."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::every_file_seals_and_unseals_back",
+      "hash": "605a803933441bbf",
+      "reason": "It round-trips any bytes through unseal; the image property round-trips through decrypt, which refuses what is not an image: different functions."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::every_image_seals_and_decrypts_back",
+      "hash": "d75705a86fc07d6e",
+      "reason": "It round-trips images of every size through decrypt; the CLI test writes a few files, never this property."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::a_v2_image_opens_under_its_key_only",
+      "hash": "c95229e440b8744b",
+      "reason": "It checks a wrong key and no key refused for decrypt; the sealed-file test checks unseal's refusals."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::a_sealed_file_of_any_kind_unseals_and_only_under_its_key",
+      "hash": "daf40ec64a5e614b",
+      "reason": "It checks unseal's padding check, V1 files and is_sealed; the wxgf test checks one decrypt only."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::what_is_not_an_image_or_is_cut_short_is_refused",
+      "hash": "ca07b73a91a53d55",
+      "reason": "It checks NotWechats, Short and a corrupt block for decrypt; the wxgf test asserts none of them."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::the_key_is_the_md5_of_the_code_and_the_id",
+      "hash": "9c5001f31937c07f",
+      "reason": "It checks the key's derivation against md5; the panic property asserts nothing of the key."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::wechats_own_wxgf_is_an_image",
+      "hash": "ee95bd5669cd0f7a",
+      "reason": "It checks that a wxgf header decrypts as an image; the v2 test uses only a JPEG."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::decode::a_packet_the_range_coder_reads_past_its_tables_is_dropped_and_the_voice_carries_on",
+      "kind": "slow-test",
+      "hash": "7dd759797ecc3ff5",
+      "seconds": 7.318,
+      "suite_seconds": 38.787,
+      "reason": "Its time is 3000 random packets each decoded after 20 real ones, the decoder state the panics were found in; measured: with the random packet at 1 to 10 packets in, seed 277 still panics the decoder with the fix, and at 14 in the time falls only 7.1s to 6.6s, so shortening it tests less until that panic is fixed."
     }
   ],
   "kept_files": [
@@ -429,6 +522,30 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "the pure crate of wxread chats, already deep: page, holding and matches take the rows the effect crate read and decide every chat's name, kind, members, order, the --with and --query filters and the cursor; the effect crate calls three functions. Its churn is chats' fields (folders, recent senders) added where they are decided, one home each"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/media/src/lib.rs",
+      "prod_lines": 289,
+      "commits_90d": 12,
+      "commits_total": 12,
+      "reason": "A pure, deep module: Media hides where each kind lies under the account and how it is unsealed behind a few functions; its churn is new kinds WeChat stores (notes, Moments, Opus, renamed files), each added without changing the interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/file.rs",
+      "prod_lines": 224,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "The thin effect layer of file get and avatar over wxread-media: each source (message, note item, Moment, favorite, sticker, avatar) is one function writing through one missing/fetched pair; its churn is new sources, and nothing is passed through."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/chats.rs",
+      "prod_lines": 171,
+      "commits_90d": 12,
+      "commits_total": 12,
+      "reason": "The thin effect layer of wxread chats over the pure wxread-chats crate: it reads rows and rooms and hands them over; its churn is new flags (--with, --query, --no-recent) the pure crate decides."
     }
   ],
   "kept_spans": [
@@ -476,12 +593,39 @@
       "function": "shot",
       "hash": "bc6ae73cc7231333",
       "reason": "shot runs /usr/sbin/screencapture on a real WeChat window and reads its PNG back: a fast test may not spawn a process and has no window to shoot, so it could only run these lines, not assert what they decide; what it decides from the image (shot_of) and the text read (recognize's callers) are tested in window::tests and wxread_leave"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 114,
+      "end": 278,
+      "function": "run",
+      "hash": "0d173b9345ae514a",
+      "reason": "It spawns uv and a pinned Frida that attaches to the running WeChat and streams the keys it hooks; only a real WeChat on a real host reaches it (sudo wxread keys), so a fast test could only run it, not assert what it decides."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/keys.rs",
+      "start": 53,
+      "end": 64,
+      "function": "run (closure)",
+      "hash": "387e9cf08976e6ca",
+      "reason": "The closure is handed to capture::probe and called only for a key Frida captured from a running WeChat, which needs root and WeChat; no fast test reaches it through keys::run."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 463,
+      "end": 474,
+      "function": "wait_for_idle",
+      "hash": "18fcfe944a12087f",
+      "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 836,
-      "test_seconds": 39.725
+      "uncovered_lines": 813,
+      "test_seconds": 38.787
     }
   }
 }

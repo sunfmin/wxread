@@ -499,3 +499,16 @@ name = "an-mp3-names-lame-as-its-encoder"
 says = "The tag names LAME as its encoder, as chelys writes it, since FFmpeg and the players built on it trim only for encoders they know."
 source = "docs/adr/0021-an-mp3-is-encoded-in-process-by-chelys.md:13"
 check = ["test format_mp3_writes_a_silk_or_an_opus_voice_as_the_same_mp3_each_time"]
+
+[[promise]]
+name = "a-captured-key-is-proved-before-it-is-answered-on-windows"
+says = "a candidate key is answered for a database only when that database's first-page HMAC recomputes from it."
+source = "docs/adr/0022-keys-from-the-crypto-call-on-windows.md:3"
+check = ["test verify_finds_the_key_of_each_database_among_the_captured, verify_reports_only_the_key_that_built_the_page"]
+
+[[promise]]
+name = "the-wechat-captured-on-windows-is-the-weixin-exe-that-loads-weixin-dll"
+says = "Only the main one loads `Weixin.dll` and runs the codec; `find_wechat` (`crates/cli/src/memory.rs`, via Toolhelp32) returns that one."
+source = "docs/adr/0022-keys-from-the-crypto-call-on-windows.md:19"
+kept = "find_wechat on Windows walks the running processes through Toolhelp32 and their modules for Weixin.dll, which only a Windows host with WeChat running has; the tests run on macOS, and the capture is run on Windows by hand"
+kept_until = "2027-06-30"

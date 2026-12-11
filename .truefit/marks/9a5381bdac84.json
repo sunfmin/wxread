@@ -1,0 +1,5 @@
+{
+  "mark": "promise",
+  "sentence": "`wxread keys` answers each WeChat database's key on Windows as it does on macOS (ADR 0005): Frida attaches to the running WeChat and hooks the AES key setup SQLCipher decrypts pages through, and a candidate key is answered for a database only when that database's first-page HMAC recomputes from it.",
+  "source": "docs/adr/0022-keys-from-the-crypto-call-on-windows.md:3"
+}

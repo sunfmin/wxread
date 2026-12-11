@@ -300,6 +300,42 @@ fn the_notice_is_looked_for_in_each_message_database_holding_the_chat() {
     wxread::leave::confirm(&opened, &store.holding(GROUP), &target, "wxid_me", clicked).unwrap();
 }
 
+/// With no notice in its chat, a leave is confirmed by the account no
+/// longer being among the group's members, and, while it still is, not
+/// confirmed once `LEFT_WAIT_SECONDS` have passed since OK's click.
+#[test]
+fn without_a_notice_the_members_confirm_the_leave_or_the_wait_runs_out() {
+    let world = World::new();
+    let account = account(&world);
+    let keys = world.file("keys.json", &keys(&account));
+    let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys)).unwrap();
+    let opened = wxread::account::Account::open(&wx, None, &[]).unwrap();
+    let contact_db = opened.database("contact/contact.db").unwrap();
+    let store = wxread::store::Store::open(&opened, &contact_db).unwrap();
+    // "Left" listed the account when the leave began; its members now do not.
+    let members = ["wxid_amy".to_string(), "wxid_me".to_string()];
+    let left = wxread_leave::target("5@chatroom", "Left", "Left", &members, "wxid_me", vec![]);
+    let dbs = store.holding("5@chatroom");
+    let seconds = wxread::leave::confirm(&opened, &dbs, &left.unwrap(), "wxid_me", Instant::now());
+    assert_eq!(seconds.unwrap(), 0);
+
+    // Amy's message is the newest in "Ads", and the account is still listed.
+    let dbs = store.holding(GROUP);
+    let target = wxread_leave::target(GROUP, "Ads", "Ads", &members, "wxid_me", vec![]).unwrap();
+    let waited = std::time::Duration::from_secs(wxread_leave::LEFT_WAIT_SECONDS);
+    let clicked = Instant::now().checked_sub(waited).unwrap();
+    let error = wxread::leave::confirm(&opened, &dbs, &target, "wxid_me", clicked).unwrap_err();
+    let error = error.to_string();
+    assert!(error.contains("the leave is not confirmed"), "{error}");
+    assert!(
+        error.starts_with(&format!(
+            "OK was clicked on the confirmation, but {} s",
+            waited.as_secs()
+        )),
+        "{error}"
+    );
+}
+
 /// What the binary prints for `args`, which must exit 0.
 fn asked(args: &[&str]) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_wxread")).args(args).output().unwrap();
