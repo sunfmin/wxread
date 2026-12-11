@@ -341,12 +341,9 @@ pub fn unkeyed(listing: &Listing, keys: &Keys) -> Vec<String> {
     };
     let mut unkeyed = Vec::new();
     for account in accounts {
-        let Ok(databases) = &account.databases else {
-            continue;
-        };
-        let missing: Vec<&String> = databases.iter().filter(|p| keys.get(p).is_none()).collect();
-        if missing.len() < databases.len() {
-            unkeyed.extend(missing.into_iter().cloned());
+        let report = judge_account(account, Some(keys), &mut Vec::new());
+        if report.tally.keyed() > 0 {
+            unkeyed.extend(report.unkeyed);
         }
     }
     unkeyed

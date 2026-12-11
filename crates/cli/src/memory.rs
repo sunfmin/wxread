@@ -52,12 +52,8 @@ pub fn find_wechat() -> Option<i32> {
     windows::find_wechat()
 }
 
-/// The size of each main window of the running Weixin.exe, in logical
-/// pixels, for telling which screen WeChat is on.
 #[cfg(target_os = "windows")]
-pub fn wechat_window_sizes() -> Vec<(u32, u32)> {
-    windows::wechat_window_sizes()
-}
+pub use windows::wechat_window_sizes;
 
 /// Toolhelp32 process and module enumeration, to find the Weixin.exe that has
 /// Weixin.dll loaded. Raw FFI into kernel32, like the macOS side's libc.

@@ -15,10 +15,13 @@ use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
-use wxread_crack::{Target, WechatState};
+use serde_json::Value;
+#[cfg(any(target_os = "windows", test))]
+use serde_json::json;
+use wxread_crack::Target;
+#[cfg(any(target_os = "windows", test))]
+use wxread_crack::WechatState;
 use wxread_doctor::Listing;
-use wxread_keys::Keys;
 use wxread_sqlcipher::PAGE;
 
 use crate::capture;
@@ -33,10 +36,12 @@ pub(crate) const MAX_SECONDS: u64 = 600;
 /// one line that says why there are none and how to get them.
 pub fn run(data_dir: Option<PathBuf>, seconds: Option<String>) -> anyhow::Result<Value> {
     let seconds = parse_seconds(seconds)?;
-    let state = wechat_state();
-    if let Some(state) = state {
+    #[cfg(target_os = "windows")]
+    let state = {
+        let state = WechatState::of_windows(&crate::memory::wechat_window_sizes());
         eprintln!("{}", state.line());
-    }
+        state
+    };
 
     // Keep every captured key for the one authoritative check at the end, and
     // as each arrives prove it against the databases present then: report the
@@ -67,50 +72,26 @@ pub fn run(data_dir: Option<PathBuf>, seconds: Option<String>) -> anyhow::Result
     let listing = World::from_env(data_dir, None)?.listing();
     match wxread_crack::verify(&candidates, &targets(&listing)) {
         Ok(keys) => {
-            let unkeyed = unkeyed(&listing, &keys);
-            if let Some(line) = wxread_crack::unkeyed_line(&unkeyed) {
-                eprintln!("{line}");
-            }
-            Ok(answer(&keys, state, &unkeyed))
+            #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
+            let mut answer = keys.to_value();
+            #[cfg(target_os = "windows")]
+            note(&mut answer, state, &wxread_doctor::unkeyed(&listing, &keys));
+            Ok(answer)
         }
         Err(wxread_crack::Failure(line)) => Err(anyhow::anyhow!("{line}")),
     }
 }
 
-/// The screen WeChat is on as the capture starts, read from its main
-/// window; told on Windows only.
-#[cfg(target_os = "windows")]
-fn wechat_state() -> Option<WechatState> {
-    Some(WechatState::of_windows(&crate::memory::wechat_window_sizes()))
-}
-#[cfg(not(target_os = "windows"))]
-fn wechat_state() -> Option<WechatState> {
-    None
-}
-
-/// The databases the keys leave unkeyed, as `doctor` names them; answered
-/// on Windows only.
-#[cfg(target_os = "windows")]
-fn unkeyed(listing: &Listing, keys: &Keys) -> Vec<String> {
-    wxread_doctor::unkeyed(listing, keys)
-}
-#[cfg(not(target_os = "windows"))]
-fn unkeyed(_listing: &Listing, _keys: &Keys) -> Vec<String> {
-    Vec::new()
-}
-
-/// The one JSON object `keys` answers: each database's key, and beside them
-/// the screen WeChat was on when it is known to this build, and the
-/// databases still unkeyed when there are any.
-fn answer(keys: &Keys, state: Option<WechatState>, unkeyed: &[String]) -> Value {
-    let mut answer = keys.to_value();
-    if let Some(state) = state {
-        answer[wxread_keys::WECHAT_STATE] = json!(state.name());
-    }
+/// Notes beside the keys in `answer`, on Windows: the screen WeChat was on
+/// as the capture started, and, when databases are left with no key, those
+/// databases, also said on stderr with how to key them all.
+#[cfg(any(target_os = "windows", test))]
+fn note(answer: &mut Value, state: WechatState, unkeyed: &[String]) {
+    answer[wxread_keys::WECHAT_STATE] = json!(state.name());
     if !unkeyed.is_empty() {
+        eprintln!("{}", wxread_crack::unkeyed_line(unkeyed));
         answer[wxread_keys::UNKEYED] = json!(unkeyed);
     }
-    answer
 }
 
 /// The databases present right now, each with its first page, for proving a
@@ -180,6 +161,7 @@ fn first_page(file: &Path) -> Option<[u8; PAGE]> {
 mod tests {
     use super::*;
     use wxread_doctor::AccountSeen;
+    use wxread_keys::Keys;
 
     #[test]
     fn only_a_database_of_a_whole_first_page_is_a_target_and_it_carries_that_page() {
@@ -210,13 +192,15 @@ mod tests {
     #[test]
     fn the_answer_carries_the_state_and_the_unkeyed_beside_the_keys_and_reads_back() {
         let keys = Keys::of([("m.db".to_string(), wxread_keys::Key::new([1; 32], Some([2; 16])))]);
-        let plain = answer(&keys, None, &[]);
-        assert_eq!(plain, keys.to_value());
-        let noted = answer(&keys, Some(WechatState::LoggedIn), &["c.db".to_string()]);
+        let mut noted = keys.to_value();
+        note(&mut noted, WechatState::LoggedIn, &["c.db".to_string()]);
         assert_eq!(noted["wechat_state"], "logged_in");
         assert_eq!(noted["unkeyed"], json!(["c.db"]));
         assert_eq!(noted["m.db"], keys.to_value()["m.db"]);
         assert_eq!(Keys::parse(&noted.to_string()).unwrap(), keys);
-        assert_eq!(answer(&keys, Some(WechatState::Qr), &[])["unkeyed"], Value::Null);
+        let mut qr = keys.to_value();
+        note(&mut qr, WechatState::Qr, &[]);
+        assert_eq!(qr["wechat_state"], "qr");
+        assert_eq!(qr.get("unkeyed"), None);
     }
 }

@@ -4,7 +4,7 @@
 //! `{"enc_key": <64 hex digits>, "salt": <32 hex digits>}`. WeChat for Mac
 //! 4.x keys each database apart, so a database is opened only by its own
 //! entry. Entries whose name starts with `_` are a tool's own notes, and
-//! passed over, as are [`NOTES`], the notes `wxread keys` answers beside the
+//! passed over, as are [`WECHAT_STATE`] and [`UNKEYED`], the notes `wxread keys` answers beside the
 //! keys.
 
 use std::collections::BTreeMap;
@@ -23,7 +23,6 @@ pub const SALT_HEX: usize = 32;
 /// unkeyed. Reading the answer back passes over them.
 pub const WECHAT_STATE: &str = "wechat_state";
 pub const UNKEYED: &str = "unkeyed";
-pub const NOTES: [&str; 2] = [WECHAT_STATE, UNKEYED];
 
 /// One database's key, and the salt its first page starts with when the
 /// keys say it.
@@ -81,7 +80,10 @@ impl Keys {
         };
         let mut keys = BTreeMap::new();
         let mut faults = Vec::new();
-        for (path, entry) in all.into_iter().filter(|(path, _)| !is_note(path)) {
+        for (path, entry) in all
+            .into_iter()
+            .filter(|(path, _)| !path.starts_with('_') && path != WECHAT_STATE && path != UNKEYED)
+        {
             match entry_key(&entry) {
                 Ok(key) => {
                     keys.insert(path.replace('\\', "/"), key);
@@ -105,11 +107,6 @@ impl Keys {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
-}
-
-/// Whether an entry of the keys is a note rather than a database's key.
-fn is_note(name: &str) -> bool {
-    name.starts_with('_') || NOTES.contains(&name)
 }
 
 /// The key one entry holds, or what is wrong with it.

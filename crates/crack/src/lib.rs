@@ -189,16 +189,15 @@ impl WechatState {
     /// The state WeChat's main windows say together: the one they all
     /// say, or [`WechatState::Unknown`] when there is none or they differ.
     pub fn of_windows(sizes: &[(u32, u32)]) -> WechatState {
-        let mut state: Option<WechatState> = None;
-        for &(width, height) in sizes {
-            let one = WechatState::of_window(width, height);
-            match state {
-                None => state = Some(one),
-                Some(seen) if seen != one => return WechatState::Unknown,
-                Some(_) => {}
-            }
+        let Some(&(width, height)) = sizes.first() else {
+            return WechatState::Unknown;
+        };
+        let state = WechatState::of_window(width, height);
+        if sizes.iter().all(|&(w, h)| WechatState::of_window(w, h) == state) {
+            state
+        } else {
+            WechatState::Unknown
         }
-        state.unwrap_or(WechatState::Unknown)
     }
 
     /// The line `keys` says on stderr as it starts, naming the state and
@@ -220,16 +219,12 @@ impl WechatState {
 
 /// The line `keys` says on stderr when it ends with databases still
 /// unkeyed: which, and that a capture started at the QR screen keys them.
-/// `None` when every database is keyed.
-pub fn unkeyed_line(unkeyed: &[String]) -> Option<String> {
-    if unkeyed.is_empty() {
-        return None;
-    }
-    Some(format!(
+pub fn unkeyed_line(unkeyed: &[String]) -> String {
+    format!(
         "wxread keys: {} databases have no key yet: {}. To key them all, log out of WeChat to the QR screen (log out, do not quit WeChat), run `wxread keys --seconds 300`, and log in while it runs",
         unkeyed.len(),
         unkeyed.join(", ")
-    ))
+    )
 }
 
 /// The salt a first page starts with: its first 16 bytes.
@@ -358,8 +353,7 @@ mod tests {
 
     #[test]
     fn the_unkeyed_line_names_them_and_says_to_log_out_not_quit() {
-        assert_eq!(unkeyed_line(&[]), None);
-        let line = unkeyed_line(&["a.db".to_string(), "b.db".to_string()]).unwrap();
+        let line = unkeyed_line(&["a.db".to_string(), "b.db".to_string()]);
         assert!(line.contains("2 databases have no key yet: a.db, b.db"), "{line}");
         assert!(line.contains("log out") && line.contains("do not quit WeChat"), "{line}");
     }
