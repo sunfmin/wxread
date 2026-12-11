@@ -212,7 +212,10 @@ fn paging_with_next_returns_each_moment_once() {
                 args.extend(["--cursor", c.as_str()]);
             }
             let json = world.run(&args, &env).ok();
-            paged.extend(json["moments"].as_array().unwrap().clone());
+            let page = json["moments"].as_array().unwrap();
+            // A full last page names no next: no page comes back empty.
+            assert!(!page.is_empty(), "--limit {limit}: an empty page after {}", paged.len());
+            paged.extend(page.clone());
             match json["next"].as_str() {
                 Some(next) => cursor = Some(next.to_string()),
                 None => break,

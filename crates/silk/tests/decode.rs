@@ -71,6 +71,20 @@ fn the_voice_carries_on_through_a_lost_packet() {
 }
 
 #[test]
+fn a_lost_packet_is_concealed_with_comfort_noise_shaped_by_the_voices_filter() {
+    // Comfort noise adds a few units to the concealed samples: no level or
+    // shape tells it filtered from not, only the samples. These are this
+    // decoder's own, pinned when its filter was fixed to the SDK's SMLAWB
+    // (the C decoder's samples of a lost packet are not at hand).
+    let pcm = silk::decode(&with_packet_lost(20), 24_000).unwrap();
+    let bytes: Vec<u8> = pcm.iter().flat_map(|s| s.to_le_bytes()).collect();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&bytes)),
+        "8fb8ad525aa9dfe68604d6fcc99e06fdff977b9e18499bca55282a00eade76e0"
+    );
+}
+
+#[test]
 fn a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on() {
     const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
     let clean = silk::decode(TONE, 24_000).unwrap();

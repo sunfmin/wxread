@@ -1,0 +1,34 @@
+{
+  "tree": "c50d638835071ee0759706ceab2a1392b0d97658+d1fba762150c532c",
+  "picker": "codex:01a26606-8ca9-7373-8cf1-e52d6ee8fce0:default",
+  "author": "claude-code:01b9bf88-dc68-56c0-a8ff-3e5082a5fc2e:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/silk/src/cng.rs:42:56: replace << with >> in lpc_synthesis_filter",
+        "why": "This selects the wrong odd LPC coefficients, which can change concealed audio while preserving the clean prefix and output length.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/cng.rs:49:55: replace - with / in lpc_synthesis_filter",
+        "why": "This uses the first coefficient in the final filter tap, whose effect on the recovered audio is outside the asserted PCM prefix.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/moments/src/lib.rs:164:27: replace > with >= in page",
+        "why": "This can emit a continuation cursor for an exactly full final page, and the merged test discards the limited listing's response.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/moments.rs:89: it_lists_each_moment_with_its_text_media_likes_and_comments_newest_first",
+      "crates/cli/tests/moments.rs:285: no_decrypted_byte_is_written"
+    ]
+  },
+  "added_lines": 3
+}
