@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "The hook scans the executable ranges of `Weixin.dll` for it rather than a build offset, so an update that does not rewrite the function needs no code change; a measured scan found it once and only once.",
+  "source": "docs/adr/0022-keys-from-the-crypto-call-on-windows.md:9",
+  "why": "a description of the decision, of the hook's measured scan, or of WeChat's behaviour, not a behaviour wxread could break in a run"
+}
