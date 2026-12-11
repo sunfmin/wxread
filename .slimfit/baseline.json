@@ -439,6 +439,15 @@
       "test": "wxread-media::image::tests::wechats_own_wxgf_is_an_image",
       "hash": "ee95bd5669cd0f7a",
       "reason": "It checks that a wxgf header decrypts as an image; the v2 test uses only a JPEG."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::decode::a_packet_the_range_coder_reads_past_its_tables_is_dropped_and_the_voice_carries_on",
+      "kind": "slow-test",
+      "hash": "7dd759797ecc3ff5",
+      "seconds": 7.318,
+      "suite_seconds": 38.787,
+      "reason": "Its time is 3000 random packets each decoded after 20 real ones, the decoder state the panics were found in; measured: with the random packet at 1 to 10 packets in, seed 277 still panics the decoder with the fix, and at 14 in the time falls only 7.1s to 6.6s, so shortening it tests less until that panic is fixed."
     }
   ],
   "kept_files": [
