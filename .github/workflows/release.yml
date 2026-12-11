@@ -5,7 +5,8 @@
 # stable Rust for macOS, Linux and Windows, each on arm64 and x86_64, each on a
 # runner of its own platform and arch so the binary is run once before it
 # ships: it must say `wxread X.Y.Z`, where X.Y.Z is Cargo.toml's version. The
-# archives and SHA256SUMS go to the release vX.Y.Z here, made or updated.
+# archives and SHA256SUMS go to the release vX.Y.Z here, made or updated and
+# left published (packaging/publish-release.sh, tested by the gate).
 #
 # The signed, notarized macOS binary Homebrew installs is not this one: it is
 # sunfmin/homebrew-tap's release (packaging/release.sh). The macOS archives
@@ -115,6 +116,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+          sparse-checkout: packaging
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -123,16 +129,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          cd dist
-          [ "$(ls | wc -l)" -eq 6 ] || { ls; echo "::error::not six archives"; exit 1; }
-          sha256sum -- * >SHA256SUMS
-          cat SHA256SUMS
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" --clobber -- *
-          else
-            gh release create "$TAG" --verify-tag --title "wxread ${TAG#v}" \
-              --notes "wxread ${TAG#v} for macOS, Linux and Windows, arm64 and x86_64. The macOS archives are unsigned: the signed, notarized build is \`brew install sunfmin/tap/wxread\`." \
-              -- *
-          fi
-          echo "published https://github.com/$GH_REPO/releases/tag/$TAG"
+        run: packaging/publish-release.sh "$TAG" dist
