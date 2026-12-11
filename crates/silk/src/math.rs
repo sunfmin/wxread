@@ -17,13 +17,6 @@ pub(crate) fn smlawb(a32: i32, b32: i32, c32: i32) -> i32 {
 }
 
 #[inline]
-pub(crate) fn smlawt(a32: i32, b32: i32, c32: i32) -> i32 {
-    let c16 = c32 as i16 as i32;
-    let lo = (b32.wrapping_mul(c16)) + ((b32.wrapping_mul(c16)) >> 15);
-    (a32.wrapping_add(lo)) >> 16
-}
-
-#[inline]
 pub(crate) fn rshift_round(a: i32, shift: i32) -> i32 {
     if shift == 1 { (a >> 1) + (a & 1) } else { ((a >> (shift - 1)) + 1) >> 1 }
 }
