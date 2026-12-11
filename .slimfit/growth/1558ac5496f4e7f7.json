@@ -1,0 +1,10 @@
+{
+  "tree": "97dba38b876a8afb1db02b031768f8953fbf0be1+d1fba762150c532c",
+  "lines": 203,
+  "serves": "wxread#77",
+  "considered": "Reused doctor's judge_account for the unkeyed list and crack's Failure-line module for the state lines; no existing Windows window-size code to reuse (memory.rs had only Toolhelp32 process enumeration, which the new weixin_pids now shares with find_wechat)",
+  "reviewer": "codex:01a2638f-27f8-7d23-90ea-1a00426dd2e1:default",
+  "author": "claude-code:cd247637-8abe-5f01-b85e-c7042f87bb30:opus",
+  "cut": "In crates/doctor/src/lib.rs, share judge_account’s missing-key calculation with unkeyed and reuse its matched-key count to skip unrelated accounts. In crates/cli/src/keys.rs, put the capture state and output enrichment in Windows-only blocks, delete the paired platform wrappers, and use one nonempty check for both stderr and JSON. In crates/crack/src/lib.rs, classify the first window, check the rest with all, and return Unknown for an empty list or disagreement. In crates/cli/src/memory.rs, re-export the Windows window-size function directly. In crates/keys/src/lib.rs, check the two reserved names alongside the existing underscore filter and drop the single-use NOTES array and is_note helper.",
+  "answer": "Made every cut as named. The rest is the Win32 window walk (~110 lines of FFI: user32 has no binding in the tree and the repo takes no windows-sys), the pure state classifier and its lines, and Windows help text"
+}

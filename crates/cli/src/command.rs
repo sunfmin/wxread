@@ -774,7 +774,7 @@ pub(crate) enum Command {
     )]
     #[cfg_attr(
         target_os = "windows",
-        doc = "- A key is captured only while its database is being decrypted. So, while `wxread keys` runs ({const:KEYS_SECONDS} seconds unless `--seconds` says otherwise), USE WeChat: open several chats and scroll up, type in search, open the contact list, favorites and files. A database nothing touches is not captured; `wxread doctor` then names the ones still unkeyed, and you run `wxread keys` again, using the parts that hold them."
+        doc = "- A key is captured only while its database is being decrypted. So, while `wxread keys` runs ({const:KEYS_SECONDS} seconds unless `--seconds` says otherwise), USE WeChat: open several chats and scroll up, type in search, open the contact list, favorites and files. A database nothing touches is not captured; keys then names the ones still unkeyed (`unkeyed`, below), and the whole set comes from a capture started at the QR screen (below), not from opening each part of WeChat in turn."
     )]
     #[cfg_attr(
         not(target_os = "windows"),
@@ -882,6 +882,20 @@ pub(crate) enum Command {
     /// ```
     ///
     /// A key is answered only for a database a captured key opens, so a database WeChat did not decrypt while keys ran is simply absent — browse it and run keys again. With no account logged in, the answer is a failure saying so.
+    #[cfg_attr(target_os = "windows", doc = "")]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "Beside the keys, two fields of wxread's own, passed over when the keys are read back (`--keys`, `WXREAD_KEYS`):"
+    )]
+    #[cfg_attr(target_os = "windows", doc = "")]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = r#"- `wechat_state`: the screen WeChat was on as the capture started, read from the size of Weixin.exe's main window: "qr" (the QR login screen), "logged_in", or "unknown" (no main window shown, or one this build does not know: never a guess). keys says it on stderr as it starts too; when it is "logged_in", only the databases WeChat decrypts during the capture are keyed, and the whole set comes from a capture started at the QR screen before logging in."#
+    )]
+    #[cfg_attr(
+        target_os = "windows",
+        doc = "- `unkeyed`: present only when databases are left with no key, their paths, the list `wxread doctor` names as `unkeyed`. keys then says on stderr to log out to the QR screen (log out, do not quit WeChat) and capture again, logging in while it runs."
+    )]
     ///
     /// **Storing and supplying them**
     ///

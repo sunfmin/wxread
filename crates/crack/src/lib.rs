@@ -142,6 +142,91 @@ pub fn prove(candidate: &[u8; KEY_LEN], db: &Target) -> Option<Key> {
     }
 }
 
+/// Which screen WeChat for Windows is on as a capture starts, read from the
+/// size of its main window: the QR login screen, where a login is still to
+/// come and will decrypt every database; logged in, where only what WeChat
+/// decrypts while the capture runs is keyed; or a window this build does not
+/// know, never guessed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WechatState {
+    Qr,
+    LoggedIn,
+    Unknown,
+}
+
+/// The QR login screen's window, in logical pixels (the size a process that
+/// is not DPI-aware is told): fixed, 293×387 in WeChat 4.x on Windows 11,
+/// measured at 4K and 200%.
+pub const QR_WINDOW: (u32, u32) = (293, 387);
+/// How far, in logical pixels, a window may be from [`QR_WINDOW`] on either
+/// side and still be the QR screen: room for rounding at other scales.
+pub const QR_SLACK: u32 = 12;
+/// The smallest main window a logged-in WeChat is taken to have: 883×642
+/// when measured, and the user may make it larger, never this small.
+pub const LOGGED_IN_MIN: (u32, u32) = (600, 450);
+
+impl WechatState {
+    /// The state as `keys` answers it in `wechat_state`.
+    pub fn name(self) -> &'static str {
+        match self {
+            WechatState::Qr => "qr",
+            WechatState::LoggedIn => "logged_in",
+            WechatState::Unknown => "unknown",
+        }
+    }
+
+    /// The state of one main window `width`×`height` in logical pixels.
+    pub fn of_window(width: u32, height: u32) -> WechatState {
+        if width.abs_diff(QR_WINDOW.0) <= QR_SLACK && height.abs_diff(QR_WINDOW.1) <= QR_SLACK {
+            WechatState::Qr
+        } else if width >= LOGGED_IN_MIN.0 && height >= LOGGED_IN_MIN.1 {
+            WechatState::LoggedIn
+        } else {
+            WechatState::Unknown
+        }
+    }
+
+    /// The state WeChat's main windows say together: the one they all
+    /// say, or [`WechatState::Unknown`] when there is none or they differ.
+    pub fn of_windows(sizes: &[(u32, u32)]) -> WechatState {
+        let Some(&(width, height)) = sizes.first() else {
+            return WechatState::Unknown;
+        };
+        let state = WechatState::of_window(width, height);
+        if sizes.iter().all(|&(w, h)| WechatState::of_window(w, h) == state) {
+            state
+        } else {
+            WechatState::Unknown
+        }
+    }
+
+    /// The line `keys` says on stderr as it starts, naming the state and
+    /// what follows from it for this capture.
+    pub fn line(self) -> &'static str {
+        match self {
+            WechatState::Qr => {
+                "wxread keys: WeChat is at the QR screen: scan the code and log in while this runs, and the login keys every database"
+            }
+            WechatState::LoggedIn => {
+                "wxread keys: WeChat is logged in: only the databases it decrypts while this runs are keyed; the whole set comes from a capture started at the QR screen before logging in (log out, do not quit WeChat, run `wxread keys --seconds 300`, then log in)"
+            }
+            WechatState::Unknown => {
+                "wxread keys: WeChat's screen is unknown (its main window is neither the QR screen nor a logged-in window this build knows): the whole set of keys comes from a capture started at the QR screen before logging in"
+            }
+        }
+    }
+}
+
+/// The line `keys` says on stderr when it ends with databases still
+/// unkeyed: which, and that a capture started at the QR screen keys them.
+pub fn unkeyed_line(unkeyed: &[String]) -> String {
+    format!(
+        "wxread keys: {} databases have no key yet: {}. To key them all, log out of WeChat to the QR screen (log out, do not quit WeChat), run `wxread keys --seconds 300`, and log in while it runs",
+        unkeyed.len(),
+        unkeyed.join(", ")
+    )
+}
+
 /// The salt a first page starts with: its first 16 bytes.
 fn salt_of(page1: &[u8; PAGE]) -> [u8; SALT_LEN] {
     let mut salt = [0u8; SALT_LEN];
@@ -227,6 +312,50 @@ mod tests {
         for Failure(line) in lines {
             assert!(line.contains("wxread") || line.contains("brew install"), "{line}");
         }
+    }
+
+    #[test]
+    fn the_qr_screen_is_told_by_its_window_and_rounding_at_other_scales_is_allowed() {
+        assert_eq!(WechatState::of_window(293, 387), WechatState::Qr);
+        assert_eq!(WechatState::of_window(293 + QR_SLACK, 387 - QR_SLACK), WechatState::Qr);
+        assert_eq!(WechatState::of_window(293 + QR_SLACK + 1, 387), WechatState::Unknown);
+    }
+
+    #[test]
+    fn a_logged_in_window_is_one_at_least_its_smallest_size() {
+        assert_eq!(WechatState::of_window(883, 642), WechatState::LoggedIn);
+        assert_eq!(WechatState::of_window(1920, 1040), WechatState::LoggedIn);
+        assert_eq!(WechatState::of_window(600, 450), WechatState::LoggedIn);
+        assert_eq!(WechatState::of_window(599, 642), WechatState::Unknown);
+        assert_eq!(WechatState::of_window(883, 449), WechatState::Unknown);
+    }
+
+    #[test]
+    fn a_window_that_fits_neither_or_windows_that_disagree_are_unknown() {
+        assert_eq!(WechatState::of_window(0, 0), WechatState::Unknown);
+        assert_eq!(WechatState::of_window(400, 300), WechatState::Unknown);
+        assert_eq!(WechatState::of_windows(&[]), WechatState::Unknown);
+        assert_eq!(WechatState::of_windows(&[(883, 642), (1000, 700)]), WechatState::LoggedIn);
+        assert_eq!(WechatState::of_windows(&[(293, 387)]), WechatState::Qr);
+        assert_eq!(WechatState::of_windows(&[(293, 387), (883, 642)]), WechatState::Unknown);
+    }
+
+    #[test]
+    fn each_state_has_its_name_and_its_line() {
+        assert_eq!(WechatState::Qr.name(), "qr");
+        assert_eq!(WechatState::LoggedIn.name(), "logged_in");
+        assert_eq!(WechatState::Unknown.name(), "unknown");
+        assert!(WechatState::Qr.line().contains("QR screen"));
+        let logged_in = WechatState::LoggedIn.line();
+        assert!(logged_in.contains("logged in") && logged_in.contains("before logging in"));
+        assert!(WechatState::Unknown.line().contains("unknown"));
+    }
+
+    #[test]
+    fn the_unkeyed_line_names_them_and_says_to_log_out_not_quit() {
+        let line = unkeyed_line(&["a.db".to_string(), "b.db".to_string()]);
+        assert!(line.contains("2 databases have no key yet: a.db, b.db"), "{line}");
+        assert!(line.contains("log out") && line.contains("do not quit WeChat"), "{line}");
     }
 
     proptest! {
