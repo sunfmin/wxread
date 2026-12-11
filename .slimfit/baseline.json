@@ -397,6 +397,48 @@
       "test": "wxread::cli::leave::several_groups_are_each_planned_in_the_order_given",
       "hash": "3966b35cd3101333",
       "reason": "It checks order, de-duplication, same-named and left groups; the stdin test checks only that ids are read from stdin."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::every_file_seals_and_unseals_back",
+      "hash": "605a803933441bbf",
+      "reason": "It round-trips any bytes through unseal; the image property round-trips through decrypt, which refuses what is not an image: different functions."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::every_image_seals_and_decrypts_back",
+      "hash": "d75705a86fc07d6e",
+      "reason": "It round-trips images of every size through decrypt; the CLI test writes a few files, never this property."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::a_v2_image_opens_under_its_key_only",
+      "hash": "c95229e440b8744b",
+      "reason": "It checks a wrong key and no key refused for decrypt; the sealed-file test checks unseal's refusals."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::a_sealed_file_of_any_kind_unseals_and_only_under_its_key",
+      "hash": "daf40ec64a5e614b",
+      "reason": "It checks unseal's padding check, V1 files and is_sealed; the wxgf test checks one decrypt only."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::what_is_not_an_image_or_is_cut_short_is_refused",
+      "hash": "ca07b73a91a53d55",
+      "reason": "It checks NotWechats, Short and a corrupt block for decrypt; the wxgf test asserts none of them."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::the_key_is_the_md5_of_the_code_and_the_id",
+      "hash": "9c5001f31937c07f",
+      "reason": "It checks the key's derivation against md5; the panic property asserts nothing of the key."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::wechats_own_wxgf_is_an_image",
+      "hash": "ee95bd5669cd0f7a",
+      "reason": "It checks that a wxgf header decrypts as an image; the v2 test uses only a JPEG."
     }
   ],
   "kept_files": [
