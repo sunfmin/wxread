@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14176,
-      "test_lines": 11383,
-      "tests": 475,
+      "prod_lines": 14750,
+      "test_lines": 11467,
+      "tests": 483,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8393,
+      "covered_lines": 8453,
       "uncovered_lines": 829
     }
   },
@@ -444,15 +444,6 @@
     },
     {
       "suite": "rust",
-      "file": "crates/cli/src/capture.rs",
-      "start": 80,
-      "end": 228,
-      "function": "run",
-      "hash": "4bb1e46d9ca6e437",
-      "reason": "run writes the Frida hook and driver to a temp dir, spawns uv (which fetches a pinned Frida) against the running WeChat's pid as root, and streams keys off the child's stdout with a real 10s idle stop and a kill after a 3s grace: a fast test has no WeChat, no root and may not spawn a process, so it could only run these lines, not assert what they decide; what is decided from the driver's output (key_of, attach_error, failure_cause) is tested in capture::tests, and each key's proof is wxread_crack::verify's, tested there"
-    },
-    {
-      "suite": "rust",
       "file": "crates/cli/src/leave.rs",
       "start": 346,
       "end": 412,
@@ -481,8 +472,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 829,
-      "test_seconds": 40.646
+      "uncovered_lines": 836,
+      "test_seconds": 39.725
     }
   }
 }
