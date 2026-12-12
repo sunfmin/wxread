@@ -748,6 +748,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "deep already: a pure crate checked by Flux whose interface is diagnose(Seen) -> Report plus unkeyed, data_dir_finding and the Permission and path constants the effect crate shares; every finding and its fix line is decided behind it, and doctor's tests go through diagnose; its churn is the Windows capture and leave work adding findings, which landed in this one place as they should"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/search/src/lib.rs",
+      "prod_lines": 291,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "deep already: a pure crate checked by Flux whose interface the effect crate uses is found, page and answer with Query, Cursor and Index; how the index's hits and the unindexed messages are searched by one text, merged without overlap and paged by cursor is all behind them, and its tests go through that interface; its churn is new message kinds made searchable, each a change in this one place"
     }
   ],
   "kept_spans": [
