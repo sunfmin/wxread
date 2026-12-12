@@ -448,6 +448,12 @@
       "seconds": 7.318,
       "suite_seconds": 38.787,
       "reason": "Its time is 3000 random packets each decoded after 20 real ones, the decoder state the panics were found in; measured: with the random packet at 1 to 10 packets in, seed 277 still panics the decoder with the fix, and at 14 in the time falls only 7.1s to 6.6s, so shortening it tests less until that panic is fixed."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::the_notice_is_looked_for_in_each_message_database_holding_the_chat",
+      "hash": "73ac7d84b28f5aaf",
+      "reason": "its setup writes the account's leave notice into GROUP's second message database; without_a_notice_the_members_confirm_the_leave_or_the_wait_runs_out checks that GROUP is not confirmed once the wait runs out with no notice, so folding the two would change what that one checks; its store.holding assertions and the confirm by the notice map to no assertion there"
     }
   ],
   "kept_files": [
