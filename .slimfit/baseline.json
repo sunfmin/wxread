@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11562,
-      "tests": 487,
+      "test_lines": 11576,
+      "tests": 485,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8501,
-      "uncovered_lines": 813
+      "covered_lines": 8520,
+      "uncovered_lines": 794
     }
   },
   "loosened": [
@@ -391,12 +391,6 @@
       "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
       "hash": "1a8c5555b8bbf2a1",
       "reason": "It checks the plan's every field, blockers, next and the help's keys for one group; the other checks only the order and plan lines of several."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::leave::several_groups_are_each_planned_in_the_order_given",
-      "hash": "3966b35cd3101333",
-      "reason": "It checks order, de-duplication, same-named and left groups; the stdin test checks only that ids are read from stdin."
     },
     {
       "suite": "rust",
@@ -852,8 +846,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 813,
-      "test_seconds": 37.05
+      "uncovered_lines": 794,
+      "test_seconds": 51.356
     }
   }
 }
