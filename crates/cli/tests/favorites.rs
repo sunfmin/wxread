@@ -162,10 +162,11 @@ fn kinds(json: &Value) -> Vec<String> {
 }
 
 #[test]
-fn it_lists_every_favorite_newest_first_each_as_its_kind() {
+fn it_lists_every_favorite_newest_first_each_as_its_kind_and_pages_with_next() {
     let world = World::new();
-    let account = account(&world);
-    let json = world.run(&["favorites"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    let keys = account(&world).all_keys();
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    let json = world.run(&["favorites"], &env).ok();
     assert_eq!(json["account"], json!("wxid_me_1a2b"));
     assert_eq!(json["next"], json!(null));
     assert_eq!(
@@ -248,13 +249,9 @@ fn it_lists_every_favorite_newest_first_each_as_its_kind() {
     assert_eq!(note["note"]["items"][0]["file"]["file_present"], json!(true));
     assert_eq!(note["note"]["items"][1]["text"]["text"], json!("Pack: rope, water"));
     assert_eq!(by_id("12")["unknown"], json!({}));
-}
 
-#[test]
-fn it_pages_with_next_and_refuses_a_cursor_it_did_not_write() {
-    let world = World::new();
-    let keys = account(&world).all_keys();
-    let env = [("WXREAD_KEYS", keys.as_str())];
+    // Paged, the same favorites come in the same order, and a cursor it did
+    // not write is refused.
     let first = world.run(&["favorites", "--limit", "5"], &env).ok();
     assert_eq!(kinds(&first), ["note", "unknown", "channels", "mini_program", "music"]);
     let next = first["next"].as_str().unwrap();
@@ -301,7 +298,7 @@ fn sha(bytes: &[u8]) -> String {
 }
 
 #[test]
-fn a_favorites_file_is_written_unsealed_as_the_file_it_is() {
+fn a_favorites_file_is_written_unsealed_as_the_file_it_is_or_missing_with_its_thumbnail_and_fix() {
     let world = World::new();
     let account = account(&world);
     let keys = account.all_keys();
@@ -326,14 +323,8 @@ fn a_favorites_file_is_written_unsealed_as_the_file_it_is() {
         world.run(&["file", "get", "fav:3:img1", "--thumbnail", "--out", out_text], &env).ok();
     assert_eq!(json["sha256"], json!(sha(&jpeg(2))));
     assert_eq!(snapshot(&world.data_dir()), before, "nothing is written beside WeChat's files");
-}
 
-#[test]
-fn a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let env = [("WXREAD_KEYS", keys.as_str())];
+    // A file WeChat does not hold is missing, with its thumbnail and the fix.
     let out = world.root.join("v");
     let out_text = out.to_str().unwrap();
     let json = world.run(&["file", "get", "fav:4:vid1", "--out", out_text], &env).ok();
