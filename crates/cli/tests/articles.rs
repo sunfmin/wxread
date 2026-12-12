@@ -83,22 +83,8 @@ fn titles(json: &Value) -> Vec<String> {
 }
 
 #[test]
-fn official_account_picks_one_official_account_s_articles() {
-    let world = World::new();
-    let account = account(&world, "wxid_me_1a2b");
-    let env = [("WXREAD_KEYS", keys(&account))];
-    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    let json = world.run(&["articles", "--official-account", "gh_crag"], &env).ok();
-    assert_eq!(titles(&json), ["Route of the week", "Gear review", "Knots"]);
-    // One that sent none, or that the account does not know, has none.
-    for id in ["gh_quiet", "gh_nobody"] {
-        let json = world.run(&["articles", "--official-account", id], &env).ok();
-        assert_eq!(json, json!({"account": "wxid_me_1a2b", "articles": [], "next": null}), "{id}");
-    }
-}
-
-#[test]
-fn it_lists_every_article_newest_first_a_page_at_a_time_writing_no_decrypted_byte() {
+fn it_lists_every_article_newest_first_a_page_at_a_time_or_of_one_official_account_writing_no_decrypted_byte()
+ {
     let world = World::new();
     let account = account(&world, "wxid_me_1a2b");
     let keys = keys(&account);
@@ -143,7 +129,15 @@ fn it_lists_every_article_newest_first_a_page_at_a_time_writing_no_decrypted_byt
         }
         assert_eq!(Value::Array(paged), whole, "--limit {limit}");
     }
-    // No decrypted byte is written, whole or paged.
+    // --official-account picks one official account's articles; one that
+    // sent none, or that the account does not know, has none.
+    let json = world.run(&["articles", "--official-account", "gh_crag"], &env).ok();
+    assert_eq!(titles(&json), ["Route of the week", "Gear review", "Knots"]);
+    for id in ["gh_quiet", "gh_nobody"] {
+        let json = world.run(&["articles", "--official-account", id], &env).ok();
+        assert_eq!(json, json!({"account": "wxid_me_1a2b", "articles": [], "next": null}), "{id}");
+    }
+    // No decrypted byte is written, whole, paged or picked.
     assert_eq!(snapshot(&account.dir()), before, "the account's directory is as it was");
     assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
 }
