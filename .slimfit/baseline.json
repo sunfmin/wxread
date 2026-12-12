@@ -629,6 +629,15 @@
       "function": "probe",
       "hash": "040c688305721660",
       "reason": "probe's macOS body decides only against the real host: it refuses when not root, when no WeChat process runs and when uv is not on PATH, then runs Frida against that WeChat; a fast test can reach none of it but the root check, which depends on who runs the tests, so it could run these lines without asserting what they decide"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/keys.rs",
+      "start": 67,
+      "end": 81,
+      "function": "run (closure)",
+      "hash": "68711d18ed158381",
+      "reason": "run's lines after the capture run only once capture::probe returned keys, which needs root and a running WeChat to capture from (the real host); what they do is wxread_crack::verify over the databases' first pages, which crack's and keys' own tests assert, so a fast test could not reach these lines, let alone assert what they decide"
     }
   ],
   "measured": {
