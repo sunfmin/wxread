@@ -294,42 +294,30 @@ fn each_file_is_written_at_out_answered_missing_or_refused_and_left_nowhere_else
     );
 }
 
-#[test]
-fn an_image_no_kvcomm_key_opens_says_to_log_in_to_wechat_here() {
-    let world = World::new();
-    let mut account = account(&world);
-    account.kvcomm = vec![];
-    std::fs::remove_dir_all(account.documents().join("app_data")).unwrap();
-    let run = Run::new(&world, &account);
-    let error = run.get("9101", &out(&world, "x"), &[]).error();
-    assert!(
-        error.contains("kvcomm") && error.contains("log in to WeChat for Mac on this Mac"),
-        "{error}"
-    );
-    // The older formats need no key.
-    run.get("9102", &out(&world, "y"), &[]).ok();
-}
-
 /// A radium directory WeChat for Windows names by 32 hex digits, not by month.
 const RADIUM_ID: &str = "d8445049d85de43c565be4274561d0e8";
 
-/// WeChat for Windows keeps its kvcomm files under %APPDATA%, not under
-/// Documents: a code there, in net/kvcomm or in a radium directory named by
-/// hex, opens the images; with none there, the refusal names %APPDATA%'s
-/// directory and says to log in to WeChat on this PC.
 #[test]
-fn an_image_opens_under_a_kvcomm_code_wechat_for_windows_keeps_under_appdata() {
+fn missing_image_keys_name_the_platform_fix_and_windows_reads_both_appdata_locations() {
     let world = World::new();
     let account = account(&world);
     std::fs::remove_dir_all(account.documents().join("app_data")).unwrap();
-    let keys = account.all_keys();
+    let run = Run::new(&world, &account);
+
+    // Without APPDATA the Mac needs a key only for the newer format.
+    let error = run.get("9101", &out(&world, "mac.jpg"), &[]).error();
+    assert!(error.contains("kvcomm"), "Mac key location: {error}");
+    assert!(error.contains("log in to WeChat for Mac on this Mac"), "Mac login: {error}");
+    run.get("9102", &out(&world, "older.jpg"), &[]).ok();
+
+    // Only the Windows calls see APPDATA. Test each location in isolation.
     let appdata = world.root.join("AppData").join("Roaming");
     let get = |name: &str| {
         let path = out(&world, name);
         let args = ["file", "get", "9101", "--out", path.to_str().unwrap()];
         (
             path.clone(),
-            world.run(&args, &[("WXREAD_KEYS", &keys), ("APPDATA", appdata.to_str().unwrap())]),
+            world.run(&args, &[("WXREAD_KEYS", &run.keys), ("APPDATA", appdata.to_str().unwrap())]),
         )
     };
     let kvcomm = |dir: &Path, code: u32| {
@@ -346,20 +334,20 @@ fn an_image_opens_under_a_kvcomm_code_wechat_for_windows_keeps_under_appdata() {
     let (_, refused) = get("none.jpg");
     let error = refused.error();
     let place = appdata.join("Tencent").join("xwechat").join("net").join("kvcomm");
-    assert!(error.contains(&place.display().to_string()), "{error}");
-    assert!(error.contains("log in to WeChat on this PC"), "{error}");
+    assert!(error.contains(&place.display().to_string()), "Windows key location: {error}");
+    assert!(error.contains("log in to WeChat on this PC"), "Windows login: {error}");
 
     let radium = appdata.join("Tencent/xwechat/radium/ilink").join(RADIUM_ID).join("kvcomm");
     kvcomm(&radium, CODE);
     let (path, answer) = get("radium.jpg");
-    assert_eq!(answer.ok(), written(&path, &jpeg(1, 3000), "image/jpeg"));
+    assert_eq!(answer.ok(), written(&path, &jpeg(1, 3000), "image/jpeg"), "radium metadata");
     std::fs::remove_dir_all(appdata.join("Tencent")).unwrap();
 
     kvcomm(&place, 111);
     kvcomm(&place, CODE);
     let (path, answer) = get("net.jpg");
-    assert_eq!(answer.ok(), written(&path, &jpeg(1, 3000), "image/jpeg"));
-    assert_eq!(std::fs::read(&path).unwrap(), jpeg(1, 3000));
+    assert_eq!(answer.ok(), written(&path, &jpeg(1, 3000), "image/jpeg"), "net metadata");
+    assert_eq!(std::fs::read(&path).unwrap(), jpeg(1, 3000), "net image bytes");
 }
 
 #[test]
