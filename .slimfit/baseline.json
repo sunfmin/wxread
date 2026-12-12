@@ -620,6 +620,15 @@
       "function": "wait_for_idle",
       "hash": "18fcfe944a12087f",
       "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 79,
+      "end": 86,
+      "function": "probe",
+      "hash": "040c688305721660",
+      "reason": "probe's macOS body decides only against the real host: it refuses when not root, when no WeChat process runs and when uv is not on PATH, then runs Frida against that WeChat; a fast test can reach none of it but the root check, which depends on who runs the tests, so it could run these lines without asserting what they decide"
     }
   ],
   "measured": {
