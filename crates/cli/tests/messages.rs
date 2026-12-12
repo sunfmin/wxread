@@ -550,9 +550,10 @@ fn a_wal_that_cannot_be_read_is_named_with_the_fix() {
 }
 
 /// A chat no database holds, no chat, and each of WeChat's folders, each
-/// refused naming the command that reads what was asked for.
+/// refused naming the command that reads what was asked for; and a message
+/// database the keys lack, named with the fix.
 #[test]
-fn a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it() {
+fn a_chat_no_database_holds_a_folder_or_a_database_the_keys_lack_is_refused_with_its_fix() {
     let world = World::new();
     let account = account(&world);
     let keys = account.all_keys();
@@ -581,12 +582,6 @@ fn a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it() {
         assert!(says.iter().all(|s| error.contains(s)), "{chat:?}: {error}");
         assert!(!lacks.is_some_and(|l| error.contains(l)), "{chat:?}: {error}");
     }
-}
-
-#[test]
-fn a_message_database_the_keys_lack_is_named_with_the_fix() {
-    let world = World::new();
-    let account = account(&world);
     let keys = account.keys(&[CONTACT_DB, "message/message_0.db"]);
     let error = world.run(&["messages", "--chat", "wxid_amy"], &[("WXREAD_KEYS", &keys)]).error();
     assert!(

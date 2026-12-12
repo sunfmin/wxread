@@ -626,4 +626,19 @@ mod tests {
             "{fix}"
         );
     }
+
+    #[test]
+    fn an_image_that_does_not_decrypt_says_why_and_where_it_is_held() {
+        let fix = |r| image_refused("a.dat", r, "the message");
+        assert!(fix(image::Refusal::NotWechats).starts_with("a.dat is in none of the formats"));
+        assert_eq!(fix(image::Refusal::NoKey), fix(image::Refusal::KeyDoesNotOpen));
+        assert!(
+            fix(image::Refusal::NoKey).contains("does not decrypt under the account's image key")
+        );
+        let short = fix(image::Refusal::Short);
+        assert!(
+            short.contains("is cut short") && short.contains("open the message in WeChat"),
+            "{short}"
+        );
+    }
 }

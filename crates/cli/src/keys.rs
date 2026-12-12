@@ -214,4 +214,18 @@ mod tests {
         assert_eq!(qr["wechat_state"], "qr");
         assert_eq!(qr.get("unkeyed"), None);
     }
+
+    #[test]
+    fn seconds_are_a_whole_number_from_one_to_the_most_or_the_default() {
+        assert_eq!(parse_seconds(None).unwrap(), DEFAULT_SECONDS);
+        assert_eq!(parse_seconds(Some("1".into())).unwrap(), 1);
+        assert_eq!(parse_seconds(Some(MAX_SECONDS.to_string())).unwrap(), MAX_SECONDS);
+        for wrong in ["0", "601", "2.5", "ten"] {
+            let e = parse_seconds(Some(wrong.into())).unwrap_err().to_string();
+            assert!(
+                e.starts_with("--seconds must be a whole number of seconds from 1 to 600"),
+                "{wrong}: {e}"
+            );
+        }
+    }
 }

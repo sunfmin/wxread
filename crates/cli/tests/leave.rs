@@ -117,7 +117,7 @@ fn without_yes_it_answers_the_plan_and_changes_nothing() {
 }
 
 #[test]
-fn several_groups_are_each_planned_in_the_order_given() {
+fn several_groups_are_each_planned_in_the_order_given_on_the_line_or_on_stdin() {
     let world = World::new();
     let account = account(&world);
     let args = ["group", "leave", "6@chatroom", GROUP, "6@chatroom", "7@chatroom", "8@chatroom"];
@@ -148,13 +148,9 @@ fn several_groups_are_each_planned_in_the_order_given() {
             "groups shown alike are each planned: {id}"
         );
     }
-}
 
-#[test]
-fn the_ids_can_be_given_on_stdin() {
+    // The ids can be given on stdin, `-` standing for them.
     use std::io::Write as _;
-    let world = World::new();
-    let account = account(&world);
     let mut command = world.command(&["group", "leave", "-"]);
     command.env("WXREAD_KEYS", keys(&account));
     command.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped());

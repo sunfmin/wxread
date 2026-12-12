@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11562,
-      "tests": 487,
+      "test_lines": 11576,
+      "tests": 485,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8501,
-      "uncovered_lines": 813
+      "covered_lines": 8520,
+      "uncovered_lines": 794
     }
   },
   "loosened": [
@@ -394,12 +394,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::leave::several_groups_are_each_planned_in_the_order_given",
-      "hash": "3966b35cd3101333",
-      "reason": "It checks order, de-duplication, same-named and left groups; the stdin test checks only that ids are read from stdin."
-    },
-    {
-      "suite": "rust",
       "test": "wxread-media::image::tests::every_file_seals_and_unseals_back",
       "hash": "605a803933441bbf",
       "reason": "It round-trips any bytes through unseal; the image property round-trips through decrypt, which refuses what is not an image: different functions."
@@ -448,6 +442,192 @@
       "seconds": 7.318,
       "suite_seconds": 38.787,
       "reason": "Its time is 3000 random packets each decoded after 20 real ones, the decoder state the panics were found in; measured: with the random packet at 1 to 10 packets in, seed 277 still panics the decoder with the fix, and at 14 in the time falls only 7.1s to 6.6s, so shortening it tests less until that panic is fixed."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::the_notice_is_looked_for_in_each_message_database_holding_the_chat",
+      "hash": "73ac7d84b28f5aaf",
+      "reason": "its setup writes the account's leave notice into GROUP's second message database; without_a_notice_the_members_confirm_the_leave_or_the_wait_runs_out checks that GROUP is not confirmed once the wait runs out with no notice, so folding the two would change what that one checks; its store.holding assertions and the confirm by the notice map to no assertion there"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::paging_with_next_returns_each_message_once_in_order",
+      "hash": "e669af84f5c52b7b",
+      "reason": "it checks, in milliseconds through the pure crate, that paging with next returns each message once in order; with_oldest_first_messages_are_oldest_first_and_by_their_order_in_one_second, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_notes_items_name_their_files_by_its_message_and_say_whether_wechat_holds_them",
+      "hash": "4e394885530bc240",
+      "reason": "it checks, in milliseconds through the pure crate, that a notes items name their files by its message and say whether wechat holds them; whoever_a_notes_items_name_is_shown_as_the_chat_shows_them, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::an_entry_whose_range_is_not_in_the_title_has_no_text",
+      "hash": "57dcdaeb0d48ac5a",
+      "reason": "it checks, in milliseconds through the pure crate, that an entry whose range is not in the title has no text; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::each_message_of_one_solitaire_has_its_id",
+      "hash": "76304069447aa65e",
+      "reason": "it checks, in milliseconds through the pure crate, that each message of one solitaire has its id; a_solitaire_kept_escaped_reads_with_its_example, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_channels_feed_or_live_is_its_description_whatever_its_appmsg_title",
+      "hash": "928c6feda9d51b99",
+      "reason": "it checks, in milliseconds through the pure crate, that a channels feed or live is its description whatever its appmsg title; a_link_says_what_it_links_to, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_cursor_of_one_order_given_with_the_other_is_refused_with_its_fix",
+      "hash": "1e5ebdf02bcff487",
+      "reason": "it checks, in milliseconds through the pure crate, that a cursor of one order given with the other is refused with its fix; the CLI test messages_of_one_second_are_in_order_and_paging_returns_each_once, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_chat_no_database_holds_is_refused_without_calling_it_an_id_chats_lists",
+      "hash": "9fb0b34f46771fb4",
+      "reason": "it checks, in milliseconds through the pure crate, that a chat no database holds is refused without calling it an id chats lists; the CLI test a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_folder_asked_for_as_a_chat_is_refused_naming_what_reads_it",
+      "hash": "d4b6875590e1d2f6",
+      "reason": "it checks, in milliseconds through the pure crate, that a folder asked for as a chat is refused naming what reads it; the CLI test a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_group_message_drops_its_sender_prefix",
+      "hash": "723740e0bf850d9f",
+      "reason": "it checks, in milliseconds through the pure crate, that a group message drops its sender prefix; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_forward_has_each_message_in_order_nested_ones_flattened_with_where_they_sit",
+      "hash": "481dde456bc18735",
+      "reason": "it checks, in milliseconds through the pure crate, that a forward has each message in order nested ones flattened with where they sit; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_group_notice_without_its_text_or_its_poster_reads_what_it_holds",
+      "hash": "698aeb934e08b2bf",
+      "reason": "it checks, in milliseconds through the pure crate, that a group notice without its text or its poster reads what it holds; a_group_notice_has_its_text_its_poster_and_its_time, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_location_has_its_place_and_a_card_its_contact",
+      "hash": "13d3a012dba51ce6",
+      "reason": "it checks, in milliseconds through the pure crate, that a location has its place and a card its contact; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_message_carries_its_id_time_sender_kind_content_and_type",
+      "hash": "076ae91851023eba",
+      "reason": "it checks, in milliseconds through the pure crate, that a message carries its id time sender kind content and type; a_group_message_drops_its_sender_prefix, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_media_message_says_whether_wechat_holds_its_file_and_thumbnail",
+      "hash": "cb9c5ddefba6656e",
+      "reason": "it checks, in milliseconds through the pure crate, that a media message says whether wechat holds its file and thumbnail; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_recall_is_its_notice_and_the_accounts_own_is_its_own",
+      "hash": "460e21d4229f215c",
+      "reason": "it checks, in milliseconds through the pure crate, that a recall is its notice and the accounts own is its own; a_recall_has_the_id_of_the_message_recalled_when_wechat_keeps_it, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_nudge_has_who_nudged_whom",
+      "hash": "19488d1a00861863",
+      "reason": "it checks, in milliseconds through the pure crate, that a nudge has who nudged whom; every_person_a_message_names_is_shown_by_the_remark_first, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_removal_is_a_leave_and_a_rename_has_the_new_name",
+      "hash": "60e5c743c6c81e69",
+      "reason": "it checks, in milliseconds through the pure crate, that a removal is a leave and a rename has the new name; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_solitaire_kept_escaped_reads_with_its_example",
+      "hash": "f0aaba8b288f037d",
+      "reason": "it checks, in milliseconds through the pure crate, that a solitaire kept escaped reads with its example; a_solitaire_has_its_title_and_its_entries_in_order, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_solitaires_starter_and_members_are_named_as_wechat_shows_them",
+      "hash": "1296516e77b508f3",
+      "reason": "it checks, in milliseconds through the pure crate, that a solitaires starter and members are named as wechat shows them; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::every_person_a_message_names_is_shown_by_the_remark_first",
+      "hash": "adda3f8402450a2c",
+      "reason": "it checks, in milliseconds through the pure crate, that every person a message names is shown by the remark first; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::fen_reads_yuan_as_wechat_shows_them",
+      "hash": "a6b679e8dc8ca17c",
+      "reason": "it checks, in milliseconds through the pure crate, that fen reads yuan as wechat shows them; a_transfer_has_its_amount_in_fen_state_and_memo, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::messages_are_newest_first_and_by_their_order_in_one_second",
+      "hash": "a6715bba98c0ae97",
+      "reason": "it checks, in milliseconds through the pure crate, that messages are newest first and by their order in one second; the CLI test messages_of_one_second_are_in_order_and_paging_returns_each_once, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::recent_is_none_when_no_message_names_its_sender",
+      "hash": "538a31e17a61ed66",
+      "reason": "it checks, in milliseconds through the pure crate, that recent is none when no message names its sender; recent_counts_who_sent_most_of_a_groups_newest_messages, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::recent_counts_who_sent_most_of_a_groups_newest_messages",
+      "hash": "9fa8eeca11f028b1",
+      "reason": "it checks, in milliseconds through the pure crate, that recent counts who sent most of a groups newest messages; the CLI test each_group_answers_who_sent_most_of_its_newest_messages_and_whether_the_account_spoke_unless_no_recent, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::recent_reads_a_groups_sender_from_its_content_when_the_row_names_none",
+      "hash": "4952de69ffec5093",
+      "reason": "it checks, in milliseconds through the pure crate, that recent reads a groups sender from its content when the row names none; recent_counts_who_sent_most_of_a_groups_newest_messages, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::recent_reads_only_the_newest_and_of_two_who_sent_as_many_the_newer",
+      "hash": "ec85a2aad4a0bfc5",
+      "reason": "it checks, in milliseconds through the pure crate, that recent reads only the newest and of two who sent as many the newer; recent_counts_who_sent_most_of_a_groups_newest_messages, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::text_is_its_text",
+      "hash": "575b200beafc3f58",
+      "reason": "it checks, in milliseconds through the pure crate, that text is its text; a_message_carries_its_id_time_sender_kind_content_and_type, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::the_message_databases_are_picked_and_ordered",
+      "hash": "694036f6c1e593ab",
+      "reason": "it checks, in milliseconds through the pure crate, that the message databases are picked and ordered; the CLI test what_is_not_a_search_is_refused_with_its_fix, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::zstd_content_is_decompressed",
+      "hash": "dd7f4e38242ddaf4",
+      "reason": "it checks, in milliseconds through the pure crate, that zstd content is decompressed; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::with_oldest_first_messages_are_oldest_first_and_by_their_order_in_one_second",
+      "hash": "59d53985fb6fb2f1",
+      "reason": "it checks, in milliseconds through the pure crate, that with oldest first messages are oldest first and by their order in one second; the CLI test messages_of_one_second_are_in_order_and_paging_returns_each_once, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
     }
   ],
   "kept_files": [
@@ -546,6 +726,30 @@
       "commits_90d": 12,
       "commits_total": 12,
       "reason": "The thin effect layer of wxread chats over the pure wxread-chats crate: it reads rows and rooms and hands them over; its churn is new flags (--with, --query, --no-recent) the pure crate decides."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/memory.rs",
+      "prod_lines": 257,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "deep already: its interface is find_wechat (each OS) and, on Windows, wechat_window_sizes, two functions keys and capture call; the 257 lines are the per-OS process lookup behind them (proc_pidpath on macOS, Toolhelp32 process, module and window enumeration over raw kernel32 FFI on Windows); its churn is the Windows key capture landing, not friction at the seam"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/doctor/src/lib.rs",
+      "prod_lines": 303,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "deep already: a pure crate checked by Flux whose interface is diagnose(Seen) -> Report plus unkeyed, data_dir_finding and the Permission and path constants the effect crate shares; every finding and its fix line is decided behind it, and doctor's tests go through diagnose; its churn is the Windows capture and leave work adding findings, which landed in this one place as they should"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/search/src/lib.rs",
+      "prod_lines": 291,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "deep already: a pure crate checked by Flux whose interface the effect crate uses is found, page and answer with Query, Cursor and Index; how the index's hits and the unindexed messages are searched by one text, merged without overlap and paged by cursor is all behind them, and its tests go through that interface; its churn is new message kinds made searchable, each a change in this one place"
     }
   ],
   "kept_spans": [
@@ -620,12 +824,30 @@
       "function": "wait_for_idle",
       "hash": "18fcfe944a12087f",
       "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 79,
+      "end": 86,
+      "function": "probe",
+      "hash": "040c688305721660",
+      "reason": "probe's macOS body decides only against the real host: it refuses when not root, when no WeChat process runs and when uv is not on PATH, then runs Frida against that WeChat; a fast test can reach none of it but the root check, which depends on who runs the tests, so it could run these lines without asserting what they decide"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/keys.rs",
+      "start": 67,
+      "end": 81,
+      "function": "run (closure)",
+      "hash": "68711d18ed158381",
+      "reason": "run's lines after the capture run only once capture::probe returned keys, which needs root and a running WeChat to capture from (the real host); what they do is wxread_crack::verify over the databases' first pages, which crack's and keys' own tests assert, so a fast test could not reach these lines, let alone assert what they decide"
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 813,
-      "test_seconds": 37.05
+      "uncovered_lines": 794,
+      "test_seconds": 51.356
     }
   }
 }

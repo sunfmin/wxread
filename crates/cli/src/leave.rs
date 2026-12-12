@@ -506,4 +506,20 @@ mod tests {
         assert_eq!((later + 1440 - early) % 1440, 61, "{early} then {later}");
         assert_eq!(said(&json!({ "kind": "text", "at": "not a time" })).minute, None);
     }
+
+    #[test]
+    fn the_identity_read_is_answered_by_the_names_the_help_gives_it() {
+        let identity = |members| wxread_leave::Identity {
+            members,
+            found: 3,
+            compared: 5,
+            title: vec!["Team(12)".into()],
+            read: vec!["hi".into()],
+        };
+        assert_eq!(
+            identity_json(&identity(Some(12))),
+            json!({ "members_shown": 12, "messages_found": 3, "messages_compared": 5 })
+        );
+        assert_eq!(identity_json(&identity(None))["members_shown"], Value::Null);
+    }
 }
