@@ -1,0 +1,42 @@
+{
+  "tree": "3a9de0a55f707b4aec5939a0c14ea73a4f1ca143+d1fba762150c532c",
+  "picker": "codex:01a26adc-c041-7892-88b1-80e91bdc8bbd:default",
+  "author": "claude-code:52409931-cb18-5d2a-bb1a-224bf533087e:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/media.rs:284:21: replace match guard meta.is_dir() with true in write",
+        "why": "The merged file test uses fresh output paths, so it may miss an existing regular file being treated as a directory.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/account.rs:71:9: replace Account::has_key -> bool with true",
+        "why": "The merged favorites tests supply all keys, while the missing-key case exercises messages and may leave the favorites key check untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:306:5: replace seconds -> f64 with 1.0",
+        "why": "The merged leave test checks which groups are planned through each input mode, so it may miss the requested wait being replaced by one second.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/articles.rs:86: official_account_picks_one_official_account_s_articles",
+      "crates/cli/tests/articles.rs:101: it_lists_every_article_newest_first_a_page_at_a_time_writing_no_decrypted_byte",
+      "crates/cli/tests/favorites.rs:165: it_lists_every_favorite_newest_first_each_as_its_kind",
+      "crates/cli/tests/favorites.rs:254: it_pages_with_next_and_refuses_a_cursor_it_did_not_write",
+      "crates/cli/tests/favorites.rs:304: a_favorites_file_is_written_unsealed_as_the_file_it_is",
+      "crates/cli/tests/favorites.rs:332: a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix",
+      "crates/cli/tests/leave.rs:120: several_groups_are_each_planned_in_the_order_given",
+      "crates/cli/tests/leave.rs:154: the_ids_can_be_given_on_stdin",
+      "crates/cli/tests/messages.rs:555: a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it",
+      "crates/cli/tests/messages.rs:587: a_message_database_the_keys_lack_is_named_with_the_fix"
+    ]
+  },
+  "added_lines": 0
+}
