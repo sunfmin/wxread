@@ -1,0 +1,40 @@
+{
+  "tree": "aa0638ecf16adf1d145a528a37278a2f5972c1af+d1fba762150c532c",
+  "picker": "agy:e328b427-eafd-4123-85a1-025306fb3435:default",
+  "author": "codex:5e6db5dc-2097-5541-9ca3-14451cf11825:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/world.rs:57:9: replace World::appdata -> Option<PathBuf> with Some(Default::default())",
+        "why": "Tests both that an unset APPDATA stays None on Mac (avoiding the Windows refusal branch) and that a set APPDATA preserves its path.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/account.rs:66:9: replace Account::appdata -> Option<&std::path::Path> with None",
+        "why": "Checks that Account forwards World's APPDATA path into kvcomm discovery and refusal reporting rather than dropping it.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:174:5: replace kvcomm_dirs -> Vec<PathBuf> with vec![Default::default()]",
+        "why": "Verifies image key derivation depends on enumerating the Documents and APPDATA kvcomm and radium directories rather than a dummy path.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:190:5: replace kvcomm_place -> (PathBuf, bool) with (Default::default(), true)",
+        "why": "Checks that refusal tests assert the reported kvcomm directory path and that Mac refusals fail when the Windows flag is forced true.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/media/src/lib.rs:413:5: replace no_image_key -> String with \"xyzzy\".into()",
+        "why": "Verifies tests check the formatted platform-specific refusal message and path rather than merely accepting any non-empty error.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 56
+}
