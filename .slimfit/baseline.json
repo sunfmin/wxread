@@ -732,6 +732,14 @@
       "commits_90d": 12,
       "commits_total": 12,
       "reason": "The thin effect layer of wxread chats over the pure wxread-chats crate: it reads rows and rooms and hands them over; its churn is new flags (--with, --query, --no-recent) the pure crate decides."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/memory.rs",
+      "prod_lines": 257,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "deep already: its interface is find_wechat (each OS) and, on Windows, wechat_window_sizes, two functions keys and capture call; the 257 lines are the per-OS process lookup behind them (proc_pidpath on macOS, Toolhelp32 process, module and window enumeration over raw kernel32 FFI on Windows); its churn is the Windows key capture landing, not friction at the seam"
     }
   ],
   "kept_spans": [
