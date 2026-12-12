@@ -1,0 +1,21 @@
+{
+  "tree": "3a9de0a55f707b4aec5939a0c14ea73a4f1ca143+d1fba762150c532c",
+  "picker": "agy:b4785bbd-8ca3-4fbe-a4a2-ed2f669059de:default",
+  "author": "codex:e6452cf1-20e2-5414-8ac0-52df64f8f113:default",
+  "none": "The diff changes no production code, adds three unit tests, and only merges five pairs of CLI tests to share unchanged fixture setup while keeping every invocation and assertion verbatim, so nothing the removed test names checked was lost.",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/articles.rs:86: official_account_picks_one_official_account_s_articles",
+      "crates/cli/tests/articles.rs:101: it_lists_every_article_newest_first_a_page_at_a_time_writing_no_decrypted_byte",
+      "crates/cli/tests/favorites.rs:165: it_lists_every_favorite_newest_first_each_as_its_kind",
+      "crates/cli/tests/favorites.rs:254: it_pages_with_next_and_refuses_a_cursor_it_did_not_write",
+      "crates/cli/tests/favorites.rs:304: a_favorites_file_is_written_unsealed_as_the_file_it_is",
+      "crates/cli/tests/favorites.rs:332: a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix",
+      "crates/cli/tests/leave.rs:120: several_groups_are_each_planned_in_the_order_given",
+      "crates/cli/tests/leave.rs:154: the_ids_can_be_given_on_stdin",
+      "crates/cli/tests/messages.rs:555: a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it",
+      "crates/cli/tests/messages.rs:587: a_message_database_the_keys_lack_is_named_with_the_fix"
+    ]
+  },
+  "added_lines": 0
+}
