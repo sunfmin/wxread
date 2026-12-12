@@ -740,6 +740,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "deep already: its interface is find_wechat (each OS) and, on Windows, wechat_window_sizes, two functions keys and capture call; the 257 lines are the per-OS process lookup behind them (proc_pidpath on macOS, Toolhelp32 process, module and window enumeration over raw kernel32 FFI on Windows); its churn is the Windows key capture landing, not friction at the seam"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/doctor/src/lib.rs",
+      "prod_lines": 303,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "deep already: a pure crate checked by Flux whose interface is diagnose(Seen) -> Report plus unkeyed, data_dir_finding and the Permission and path constants the effect crate shares; every finding and its fix line is decided behind it, and doctor's tests go through diagnose; its churn is the Windows capture and leave work adding findings, which landed in this one place as they should"
     }
   ],
   "kept_spans": [
