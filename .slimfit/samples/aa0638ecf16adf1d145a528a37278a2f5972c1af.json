@@ -1,0 +1,37 @@
+{
+  "tip": "aa0638ecf16adf1d145a528a37278a2f5972c1af",
+  "from": "1d2c2731d40d4c5a1218e876485089cac59c1ca2",
+  "pool": 13,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/media/src/lib.rs:413:5: replace no_image_key -> String with String::new()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:167:5: replace under -> PathBuf with Default::default()",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:174:5: replace kvcomm_dirs -> Vec<PathBuf> with vec![]",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:142:5: replace image_key -> Option<ImageKey> with Some(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/world.rs:57:9: replace World::appdata -> Option<PathBuf> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/command.rs:1277:5: replace manual -> Help with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/media.rs:237:5: replace key_of -> anyhow::Result<Option<ImageKey>> with Ok(None)",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
