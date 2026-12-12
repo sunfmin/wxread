@@ -1,0 +1,13 @@
+{
+  "tree": "aa3a696c4c19e045f789f0dc769d5554891e9b02+d1fba762150c532c",
+  "picker": "agy:5cd1d37d-73fd-4266-bc83-3574aab343a2:default",
+  "author": "codex:94a0e818-fca2-5a3e-88a8-f4e33de78be3:default",
+  "none": "The change edits no production code and merges two CLI image-key tests into one while keeping every scenario and assertion from both.",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/file.rs:298: an_image_no_kvcomm_key_opens_says_to_log_in_to_wechat_here",
+      "crates/cli/tests/file.rs:321: an_image_opens_under_a_kvcomm_code_wechat_for_windows_keeps_under_appdata"
+    ]
+  },
+  "added_lines": 0
+}
