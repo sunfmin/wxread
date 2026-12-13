@@ -802,6 +802,12 @@
       "test": "wxread-leave::tests::the_notice_the_account_wrote_after_ok_tells_it_left",
       "hash": "93641ed69c63f336",
       "reason": "asserts left_by_notice over each field of the notice; the other asserts where it is looked for"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix",
+      "hash": "bf2962bb8d209e21",
+      "reason": "This watch must discover message_1.db without its key and name that database and sudo wxread keys. The other watch loses directory access and must suggest wxread doctor. Each failure exits the process, so a single watch cannot report both."
     }
   ],
   "kept_files": [
