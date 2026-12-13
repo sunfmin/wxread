@@ -1,0 +1,37 @@
+{
+  "tip": "d890a6a46221b70832405e8afcf06c4a125438b5",
+  "from": "9edf4637dd81bb564296ea5d6494f4e64f86f794",
+  "pool": 16,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/sqlcipher/src/lib.rs:81:9: replace Read::grow -> Option<bool> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:155:5: replace scan -> Option<(Vec<Frame<'_>>, Position)> with None",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:155:5: replace scan -> Option<(Vec<Frame<'_>>, Position)> with Some((vec![], Default::default()))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:81:9: replace Read::grow -> Option<bool> with Some(true)",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:207:5: replace put -> anyhow::Result<()> with Ok(())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:248:5: replace whole -> anyhow::Result<Option<Watched>> with Ok(Some(Default::default()))",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:261:5: replace refreshed -> anyhow::Result<bool> with Ok(false)",
+        "outcome": "killed"
+      }
+    ]
+  }
+}

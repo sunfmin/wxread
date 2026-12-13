@@ -362,6 +362,32 @@ fn a_group_name_that_reads_otherwise_does_not_stop_the_leave() {
 }
 
 #[test]
+fn an_ok_level_with_the_question_is_not_a_confirmation_button() {
+    let mut confirm = screen("confirm");
+    let top = confirm.lines.iter().find(|l| l.text.starts_with("You will leave")).unwrap().y;
+    confirm.lines.iter_mut().find(|l| l.text == "OK").unwrap().y = top;
+
+    let mut path = Path::new(test_group(), RETRY, false);
+    path.step = Step::Look(Look::Confirmation);
+    assert_eq!(path.seen(&confirm), Move::Again);
+}
+
+#[test]
+fn a_name_starting_at_the_middle_of_the_question_is_outside_the_quote() {
+    let mut confirm = screen("confirm");
+    let question = confirm.lines.iter().find(|l| l.text.starts_with("You will leave")).unwrap();
+    let middle = question.center().1;
+    confirm.lines.iter_mut().find(|l| l.text.starts_with('"')).unwrap().y = middle;
+
+    let mut path = Path::new(test_group(), RETRY, false);
+    path.step = Step::Look(Look::Confirmation);
+    let next = path.seen(&confirm);
+    let (acts, why) = stopped(&next);
+    assert_eq!(acts, [Act::Click { x: 535, y: 460 }], "Cancel");
+    assert!(why.contains("does not quote the group's name"), "{why}");
+}
+
+#[test]
 fn a_confirmation_quoting_another_group_is_cancelled() {
     let mut path = Path::new(test_group(), RETRY, false);
     path.step = Step::Look(Look::Confirmation);
