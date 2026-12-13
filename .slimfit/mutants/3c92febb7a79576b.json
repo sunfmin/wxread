@@ -1,0 +1,33 @@
+{
+  "tree": "d890a6a46221b70832405e8afcf06c4a125438b5+0459183771060e25",
+  "picker": "codex:01a2704b-a45a-7990-9a17-038fa84faf00:default",
+  "author": "claude-code:5ad1a26c-029a-5db6-aade-372affe40e78:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/watch.rs:266:13: replace == with != in refreshed",
+        "why": "A full reread can still emit the expected messages after WAL growth, while a file-only change with an unchanged WAL could leave the store stale.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:835:39: replace < with <= in Path::confirmation",
+        "why": "The remaining confirmation fixtures may never put background OCR text exactly on the upper cutoff.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:883:46: replace > with >= in first",
+        "why": "A matching OCR line exactly at the starting cutoff could be selected even if every retained fixture places matches strictly beyond it.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/leave/src/tests.rs:172: the_chat_list_behind_the_confirmation_is_not_read_into_it"
+    ]
+  },
+  "added_lines": 43
+}
