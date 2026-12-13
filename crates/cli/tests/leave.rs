@@ -79,9 +79,16 @@ fn without_yes_it_answers_the_plan_and_changes_nothing() {
     let world = World::new();
     let account = account(&world);
     let before = snapshot(&world.root);
-    let json = world.run(&["group", "leave", GROUP], &[("WXREAD_KEYS", &keys(&account))]).ok();
+    let args = ["group", "leave", "6@chatroom", GROUP, "6@chatroom", "7@chatroom", "8@chatroom"];
+    let json = world.run(&args, &[("WXREAD_KEYS", &keys(&account))]).ok();
     assert_eq!(snapshot(&world.root), before, "nothing was written");
     assert_eq!(json["account"], "wxid_me_1a2b");
+    let ids: Vec<&Value> = json["groups"].as_array().unwrap().iter().map(|g| &g["id"]).collect();
+    assert_eq!(
+        ids,
+        [&json!("6@chatroom"), &json!(GROUP), &json!("7@chatroom"), &json!("8@chatroom")],
+        "each once, in the order given"
+    );
     let group = group_of(&json, GROUP);
     assert_eq!(
         (&group["id"], &group["display_name"], &group["name"], &group["members"]),
@@ -90,6 +97,7 @@ fn without_yes_it_answers_the_plan_and_changes_nothing() {
     assert_eq!((&group["outcome"], &group["confirmed_in"]), (&json!("planned"), &Value::Null));
     assert_eq!(group["last_message"]["content"], "cheaper flats", "its newest message");
     let plan = strings(&group["plan"]);
+    assert!(plan.iter().any(|s| s.contains("search for Ads")), "{plan:?}");
     assert!(
         plan.iter().any(|s| s.contains("title shows 2 members, and most of the 2 newest messages")),
         "{plan:?}"
@@ -100,40 +108,11 @@ fn without_yes_it_answers_the_plan_and_changes_nothing() {
         (&Value::Null, &Value::Null, &Value::Null),
         "no chat was opened"
     );
-    assert!(json["seconds"]["read"].as_f64().unwrap() >= 0.0, "{json}");
-    assert_eq!(json["seconds"]["idle"], 0.0, "the Mac was not waited for");
-    // No WeChat is logged in as a synthetic account: that blocks --yes.
-    let blockers = strings(&json["blockers"]);
-    assert!(
-        blockers.iter().any(|b| b.starts_with("WeChat is not running")
-            || b.contains("not wxid_me_1a2b")
-            || b.starts_with("WeChat is running, logged in as no account")),
-        "{blockers:?}"
-    );
-    assert!(json["next"].as_str().unwrap().starts_with("nothing was changed"), "{json}");
-    let help = asked(&["group", "leave", "--help"]);
-    assert_eq!(answered(&help, 0), keys_of(&json), "it answers exactly the keys its help names");
-    assert_eq!(answered(&help, 1), keys_of(&json["groups"][0]), "each key of a group");
-}
-
-#[test]
-fn several_groups_are_each_planned_in_the_order_given_on_the_line_or_on_stdin() {
-    let world = World::new();
-    let account = account(&world);
-    let args = ["group", "leave", "6@chatroom", GROUP, "6@chatroom", "7@chatroom", "8@chatroom"];
-    let json = world.run(&args, &[("WXREAD_KEYS", &keys(&account))]).ok();
-    let ids: Vec<&Value> = json["groups"].as_array().unwrap().iter().map(|g| &g["id"]).collect();
-    assert_eq!(
-        ids,
-        [&json!("6@chatroom"), &json!(GROUP), &json!("7@chatroom"), &json!("8@chatroom")],
-        "each once, in the order given"
-    );
     assert!(
         strings(&group_of(&json, "6@chatroom")["plan"])
             .iter()
             .any(|s| s.contains("search for Left"))
     );
-    assert!(strings(&group_of(&json, GROUP)["plan"]).iter().any(|s| s.contains("search for Ads")));
     // A group of the same name the account has left does not stop it.
     let left = group_of(&json, "6@chatroom");
     assert_eq!((&left["display_name"], &left["outcome"]), (&json!("Left"), &json!("planned")));
@@ -148,6 +127,20 @@ fn several_groups_are_each_planned_in_the_order_given_on_the_line_or_on_stdin() 
             "groups shown alike are each planned: {id}"
         );
     }
+    assert!(json["seconds"]["read"].as_f64().unwrap() >= 0.0, "{json}");
+    assert_eq!(json["seconds"]["idle"], 0.0, "the Mac was not waited for");
+    // No WeChat is logged in as a synthetic account: that blocks --yes.
+    let blockers = strings(&json["blockers"]);
+    assert!(
+        blockers.iter().any(|b| b.starts_with("WeChat is not running")
+            || b.contains("not wxid_me_1a2b")
+            || b.starts_with("WeChat is running, logged in as no account")),
+        "{blockers:?}"
+    );
+    assert!(json["next"].as_str().unwrap().starts_with("nothing was changed"), "{json}");
+    let help = asked(&["group", "leave", "--help"]);
+    assert_eq!(answered(&help, 0), keys_of(&json), "it answers exactly the keys its help names");
+    assert_eq!(answered(&help, 1), keys_of(group_of(&json, GROUP)), "each key of a group");
 
     // The ids can be given on stdin, `-` standing for them.
     use std::io::Write as _;
