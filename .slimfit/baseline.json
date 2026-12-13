@@ -914,10 +914,10 @@
     {
       "suite": "rust",
       "file": "crates/cli/src/watch.rs",
-      "prod_lines": 243,
-      "commits_90d": 7,
-      "commits_total": 7,
-      "reason": "the thin effect layer of wxread watch: FSEvents, signals, stat and the loop; what a message, a start line, marks and order are is the pure wxread-watch crate's, and the databases' reading is store's and sqlcipher's; its churn was the watch being built and tuned (a timed look, the store moved out)"
+      "prod_lines": 237,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "run takes the account and start time and writes the watch lines. It hides notifications, polling, stop signals and reopening files. A database read now owns its WAL position. The pure watch module owns chat marks and ordering. Tests exercise the complete process through its output and exit status."
     }
   ],
   "kept_spans": [
