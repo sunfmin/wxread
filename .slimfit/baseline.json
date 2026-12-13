@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11566,
-      "tests": 484,
+      "test_lines": 11575,
+      "tests": 482,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8520,
-      "uncovered_lines": 794
+      "covered_lines": 8534,
+      "uncovered_lines": 780
     }
   },
   "loosened": [
@@ -385,12 +385,6 @@
       "test": "wxread::cli::leave::with_yes_or_dry_run_what_blocks_it_is_refused_before_the_window_is_touched",
       "hash": "50e276e9dcef69bf",
       "reason": "It checks that --yes and --dry-run are refused naming what blocks them, with nothing written; the other checks that non-groups are all named first, a different refusal."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
-      "hash": "1a8c5555b8bbf2a1",
-      "reason": "It checks the plan's every field, blockers, next and the help's keys for one group; the other checks only the order and plan lines of several."
     },
     {
       "suite": "rust",
@@ -1062,8 +1056,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 794,
-      "test_seconds": 32.308
+      "uncovered_lines": 780,
+      "test_seconds": 32.036
     }
   }
 }
