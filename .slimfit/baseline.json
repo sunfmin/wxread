@@ -796,6 +796,12 @@
       "test": "wxread-leave::tests::emoji_fold_away_so_a_name_read_with_them_misread_is_close",
       "hash": "a3d08c06156e900e",
       "reason": "asserts emoji fold away and a name read with them is close; the other is names cut short"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::an_unnamed_group_answers_its_members_names_and_no_name_of_its_own",
+      "hash": "55485527020b3f04",
+      "reason": "it needs an account with an unnamed group; no_decrypted_byte_is_written asserts the exact listing of another account, which that group would change, so the setups conflict"
     }
   ],
   "kept_files": [
