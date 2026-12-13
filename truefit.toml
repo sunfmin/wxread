@@ -209,7 +209,7 @@ check = ["test a_content_that_does_not_read_leaves_its_fields_out_never_the_favo
 name = "a-favorites-file-is-unsealed-whatever-it-is"
 says = "Every one of them is sealed as an image is (V2 under the account's image key), a note's HTML body as much as an image, so `wxread file get` unseals a favorite's file whatever it is, checked only by its padding, and writes one WeChat did not seal as it is."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:5"
-check = ["test a_favorites_file_is_written_unsealed_as_the_file_it_is"]
+check = ["test a_favorites_file_is_written_unsealed_as_the_file_it_is_or_missing_with_its_thumbnail_and_fix"]
 
 [[promise]]
 name = "a-favorites-source-is-its-source"
