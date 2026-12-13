@@ -78,7 +78,7 @@ An entry of WeChat's chat list that holds others and has no messages of its own:
 _Avoid_: placeholder, holder, group folder
 
 **WAL**:
-The file beside a database: what WeChat wrote last, not yet moved into the database itself, read with it.
+The file beside a database holding WeChat's writes since the last checkpoint.
 _Avoid_: journal, log
 
 **Frame**:
@@ -86,8 +86,11 @@ One page as the WAL holds it, with the header that names its page.
 _Avoid_: WAL entry, record, block
 
 **Checkpoint**:
-WeChat moving the WAL's frames into the database itself, after which the WAL starts again under new salts; the watch then reads that database whole again (docs/adr/0019-the-watch-answers-each-new-message-as-a-json-line-read-from-the-wal-as-it-grows.md).
+WeChat moves the WAL's frames into the database and restarts the WAL with new salts. The watch reads the database whole again (ADR 0019).
 _Avoid_: flush, sync, compaction
+
+**Database read**:
+The database in memory together with the position through which its committed WAL frames have been applied.
 
 **Watch**:
 One run of `wxread watch`: it reads each message database once, then only the frames WeChat adds, and answers each new message of any chat as one JSON line, until it fails or is stopped.

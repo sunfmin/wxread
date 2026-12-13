@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11578,
-      "tests": 482,
+      "test_lines": 11559,
+      "tests": 481,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8534,
+      "covered_lines": 8536,
       "uncovered_lines": 780
     }
   },
@@ -25,24 +25,6 @@
       "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix",
       "hash": "6581acd70f866703",
       "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_message",
-      "hash": "989c3443cd9e9a63",
-      "reason": "No assertion maps onto the channels-feed test: it checks space-insensitive matching over its own two messages; folding both into one account renumbers each test's messages and changes the ids each asserts, and the merged loop would hide which behaviour failed."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::chat_from_and_to_narrow_it",
-      "hash": "b2d5077ae321d6d5",
-      "reason": "No assertion maps onto without_wechats_index...: the filters --chat/--from/--to are checked through the index (indexed account); the other test's setup has no index, so folding one changes what the other checks."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it",
-      "hash": "bc56497f9756c85a",
-      "reason": "No assertion maps onto no_decrypted_byte_is_written: it checks a channels feed is found by its finderFeed desc with and without the index, on its own account with the feed message added; the other test checks only that nothing is written."
     },
     {
       "suite": "rust",
@@ -106,21 +88,9 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-sqlcipher::tests::a_wal_grown_lays_only_its_new_commits_over_what_was_read",
-      "hash": "e16daa9dfcce681c",
-      "reason": "it asserts that growth equals a whole read, that a page only an earlier frame holds is not laid again, and that growing with nothing new stays: none of which the waiting-frame test asserts; it is the check of the promise watch-lays-over-only-the-new-committed-frames"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-sqlcipher::tests::a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal",
       "hash": "89f1e8bb4607fe06",
       "reason": "it asserts a later generation and a bad checksum each end the WAL and a short WAL is none; the committed-frames test asserts only a commit's frames are laid; separate checks of the promise watch-lays-over-only-the-new-committed-frames"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
-      "hash": "5e5f34e511675cd6",
-      "reason": "it asserts at the crate's interface that a frame past the last commit is not laid until its commit; the cli watch test asserts it only through a running watch's lines"
     },
     {
       "suite": "rust",
@@ -355,12 +325,6 @@
       "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
       "hash": "e130b4694a8429fc",
       "reason": "it asserts messages --help names --oldest-first and says so under Trips you up; the file get test asserts another command's passage"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
-      "hash": "ae54c2567041c252",
-      "reason": "Its assertions (index-path fields, nothing written, words, link titles and file names alone, paging per chat) have no counterpart in chat_from_and_to_narrow_it, which checks only --chat/--from/--to; a merge would save one account's setup and put two behaviours under one name."
     },
     {
       "suite": "rust",
@@ -625,51 +589,9 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::no_screen_makes_the_path_click_ok_unless_it_quotes_the_group",
-      "hash": "f3230aa487788c30",
-      "reason": "a property over any quoted text that OK is clicked exactly when it folds to the group's name; the other test asserts Cancel and its line on one other group's screen"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::normalizing_twice_is_normalizing_once",
-      "hash": "d1cbbab0e4f5908f",
-      "reason": "a property of normalize (idempotent, no whitespace left); folding_twice is of fold, another function"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_name_is_closest_to_itself",
-      "hash": "10f92a61022c011c",
-      "reason": "a property that closeness of any name to itself is Some(0); the emoji test asserts emoji fold away and one misread name is close"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::a_chat_whose_messages_are_not_the_groups_is_not_it",
       "hash": "478d2b1def126eb8",
       "reason": "asserts 0 messages found and the refusal naming it on chat-dash with another group's messages; the ads test tells groups apart by member count"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_frame_holds_exactly_the_points_inside_it",
-      "hash": "543c780b33009c38",
-      "reason": "a property of Frame::contains over any frame and point; the other reads a wrapped name on one screen"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::no_more_than_four_chats_by_the_name_are_opened",
-      "hash": "bff676b13dcca791",
-      "reason": "asserts the stop and its line after MAX_MATCHES chats; the other asserts Again on a member count that differs"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_chat_that_changes_under_its_chat_info_stops_the_run",
-      "hash": "e53abefd953b8b26",
-      "reason": "asserts the stop and its line on info-other; the other asserts an open chat info is not clicked shut"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_chat_listed_by_the_name_cut_short_is_opened_and_told_by_its_messages",
-      "hash": "e532800ea223576a",
-      "reason": "asserts a truncated listing is opened and identified on its own recorded screens; the other is on test-group screens"
     },
     {
       "suite": "rust",
@@ -679,15 +601,63 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_group_name_that_reads_otherwise_does_not_stop_the_leave",
-      "hash": "e8c3f78121d6f473",
-      "reason": "asserts a renamed info goes on to the confirmation; the other asserts unexpected screens stop"
+      "test": "wxread::cli::contacts::an_unnamed_group_answers_its_members_names_and_no_name_of_its_own",
+      "hash": "55485527020b3f04",
+      "reason": "it needs an account with an unnamed group; no_decrypted_byte_is_written asserts the exact listing of another account, which that group would change, so the setups conflict"
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_group_the_account_is_in_is_a_target_with_its_newest_messages",
-      "hash": "7c2da4710db96823",
-      "reason": "asserts target keeps COMPARED newest messages, newest first; the other asserts where the notice is looked for"
+      "test": "wxread-leave::tests::no_screen_makes_the_path_click_ok_unless_it_quotes_the_group",
+      "hash": "f3230aa487788c30",
+      "reason": "a property over any quoted text that OK is clicked exactly when it folds to the group's name; the other test asserts Cancel and its line on one other group's screen"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::normalizing_twice_is_normalizing_once",
+      "hash": "d1cbbab0e4f5908f",
+      "reason": "Checks idempotence and whitespace removal on arbitrary text. The normalization table checks exact outputs for four fixed inputs."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_name_is_closest_to_itself",
+      "hash": "10f92a61022c011c",
+      "reason": "a property that closeness of any name to itself is Some(0); the emoji test asserts emoji fold away and one misread name is close"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_frame_holds_exactly_the_points_inside_it",
+      "hash": "543c780b33009c38",
+      "reason": "a property of Frame::contains over any frame and point; the other reads a wrapped name on one screen"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::groups_fed_the_same_ads_are_told_apart_by_their_member_count",
+      "hash": "9747a2ed84573131",
+      "reason": "Only chat-ads has identical messages in two groups. All three messages match, so the 255 vs 325 member counts must decide. The other chat has no matching messages."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::no_more_than_four_chats_by_the_name_are_opened",
+      "hash": "bff676b13dcca791",
+      "reason": "asserts the stop and its line after MAX_MATCHES chats; the other asserts Again on a member count that differs"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_info_already_open_is_not_clicked_shut",
+      "hash": "bc214cd174b444b2",
+      "reason": "The info-chat screen already shows the panel when the chat opens. It must go straight to the Leave click. The renamed panel test opens it in a separate step."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_listed_by_the_name_cut_short_is_opened_and_told_by_its_messages",
+      "hash": "e532800ea223576a",
+      "reason": "The truncated search result and its chat must yield a specific click and identification in rehearsal. The already-open panel case uses a full name and proceeds to confirmation."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_that_changes_under_its_chat_info_stops_the_run",
+      "hash": "e53abefd953b8b26",
+      "reason": "The changed member count under info-other must stop the run without a click and explain why. A renamed panel with the same count must proceed."
     },
     {
       "suite": "rust",
@@ -697,27 +667,69 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_name_read_with_its_dash_as_one_and_a_cursor_after_it_is_found_and_told",
-      "hash": "d3ab19f269da499c",
-      "reason": "asserts the clicks on the dash group's recorded screens; the other is a truncated name's screens"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_name_wrapped_onto_two_lines_is_read_whole",
-      "hash": "fb8279ba42f85187",
-      "reason": "asserts OK on confirm-wrapped; the other walks the recorded test group's path"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::a_rehearsal_clicks_nothing_past_opening_the_chat",
       "hash": "3facc2419852b3ba",
       "reason": "asserts a rehearsal is Identified with one click; the other is a truncated name's rehearsal on other screens"
     },
     {
       "suite": "rust",
+      "test": "wxread-leave::tests::an_unexpected_screen_stops_the_run_with_no_further_click",
+      "hash": "998d7964bba184b8",
+      "reason": "asserts which step each of three wrong screens stops on; the other is one chat that changed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_path_recorded_on_the_test_group_ends_in_ok",
+      "hash": "aae2915f3bdea919",
+      "reason": "asserts the clicks of the recorded run on recorded-* screens; the other asserts the renamed info"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_recorded_path_ends_in_ok_on_the_confirmation_that_quotes_the_group",
+      "hash": "07ff5b0303f1c4dd",
+      "reason": "asserts every move and its clicks on the test group's screens and that the search goes through the menus; the other is the recorded-* run"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_group_name_that_reads_otherwise_does_not_stop_the_leave",
+      "hash": "e8c3f78121d6f473",
+      "reason": "asserts a renamed info goes on to the confirmation; the other asserts unexpected screens stop"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_name_read_with_its_dash_as_one_and_a_cursor_after_it_is_found_and_told",
+      "hash": "d3ab19f269da499c",
+      "reason": "Checks the search and info clicks on the dash group’s own screens with a misread dash and cursor. The renamed panel case starts with a clean name."
+    },
+    {
+      "suite": "rust",
       "test": "wxread-leave::tests::a_plan_touches_nothing_and_each_group_is_planned",
       "hash": "5b11dc175b3e1a8e",
       "reason": "asserts Plan tries nothing and its outcomes; the other is a rehearsal's"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
+      "hash": "e78df0844074125c",
+      "reason": "asserts Again twice then the stop's line and retry; the other asserts only that a late screen is refused"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::two_messages_of_the_same_text_are_found_one_above_the_other",
+      "hash": "bc0af27fe984ac1c",
+      "reason": "asserts in_order finds a repeated notice twice; the other is a dash and cursor on screens"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_group_the_account_is_in_is_a_target_with_its_newest_messages",
+      "hash": "7c2da4710db96823",
+      "reason": "asserts target keeps COMPARED newest messages, newest first; the other asserts where the notice is looked for"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_name_wrapped_onto_two_lines_is_read_whole",
+      "hash": "fb8279ba42f85187",
+      "reason": "asserts OK on confirm-wrapped; the other walks the recorded test group's path"
     },
     {
       "suite": "rust",
@@ -733,54 +745,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
-      "hash": "e78df0844074125c",
-      "reason": "asserts Again twice then the stop's line and retry; the other asserts only that a late screen is refused"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::an_unexpected_screen_stops_the_run_with_no_further_click",
-      "hash": "998d7964bba184b8",
-      "reason": "asserts which step each of three wrong screens stops on; the other is one chat that changed"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_chat_list_behind_the_confirmation_is_not_read_into_it",
-      "hash": "928028747082043f",
-      "reason": "asserts OK on confirm with a chat-list timestamp level with it; the other edits the quote to a misread dash"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_leave_is_told_by_membership_alone",
-      "hash": "ec8047dfbc5048a2",
-      "reason": "asserts left() over memberships and not_confirmed's line; the other is the CLI's wait on a database"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_path_recorded_on_the_test_group_ends_in_ok",
-      "hash": "aae2915f3bdea919",
-      "reason": "asserts the clicks of the recorded run on recorded-* screens; the other asserts the renamed info"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_notice_the_account_wrote_after_ok_tells_it_left",
-      "hash": "93641ed69c63f336",
-      "reason": "asserts left_by_notice over each field of the notice; the other asserts where it is looked for"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_recorded_path_ends_in_ok_on_the_confirmation_that_quotes_the_group",
-      "hash": "07ff5b0303f1c4dd",
-      "reason": "asserts every move and its clicks on the test group's screens and that the search goes through the menus; the other is the recorded-* run"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::two_messages_of_the_same_text_are_found_one_above_the_other",
-      "hash": "bc0af27fe984ac1c",
-      "reason": "asserts in_order finds a repeated notice twice; the other is a dash and cursor on screens"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::dashes_circled_numbers_and_cursors_fold_together",
       "hash": "dc693d2b28e2f3ec",
       "reason": "asserts fold over dashes, circled numbers and cursors; the other is a chat whose messages are another group's"
@@ -793,9 +757,21 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::contacts::an_unnamed_group_answers_its_members_names_and_no_name_of_its_own",
-      "hash": "55485527020b3f04",
-      "reason": "it needs an account with an unnamed group; no_decrypted_byte_is_written asserts the exact listing of another account, which that group would change, so the setups conflict"
+      "test": "wxread-leave::tests::the_leave_is_told_by_membership_alone",
+      "hash": "ec8047dfbc5048a2",
+      "reason": "asserts left() over memberships and not_confirmed's line; the other is the CLI's wait on a database"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_notice_the_account_wrote_after_ok_tells_it_left",
+      "hash": "93641ed69c63f336",
+      "reason": "asserts left_by_notice over each field of the notice; the other asserts where it is looked for"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix",
+      "hash": "bf2962bb8d209e21",
+      "reason": "This watch must discover message_1.db without its key and name that database and sudo wxread keys. The other watch loses directory access and must suggest wxread doctor. Each failure exits the process, so a single watch cannot report both."
     }
   ],
   "kept_files": [
@@ -938,10 +914,10 @@
     {
       "suite": "rust",
       "file": "crates/cli/src/watch.rs",
-      "prod_lines": 243,
-      "commits_90d": 7,
-      "commits_total": 7,
-      "reason": "the thin effect layer of wxread watch: FSEvents, signals, stat and the loop; what a message, a start line, marks and order are is the pure wxread-watch crate's, and the databases' reading is store's and sqlcipher's; its churn was the watch being built and tuned (a timed look, the store moved out)"
+      "prod_lines": 237,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "run takes the account and start time and writes the watch lines. It hides notifications, polling, stop signals and reopening files. A database read now owns its WAL position. The pure watch module owns chat marks and ordering. Tests exercise the complete process through its output and exit status."
     }
   ],
   "kept_spans": [
@@ -1057,7 +1033,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 780,
-      "test_seconds": 61.516
+      "test_seconds": 61.686
     }
   }
 }

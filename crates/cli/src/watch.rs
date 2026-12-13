@@ -17,7 +17,7 @@ use notify::Watcher as _;
 use serde_json::Value;
 use wxread_messages::Range;
 use wxread_schema::CONTACT_DB;
-use wxread_sqlcipher::{Mark, PAGE};
+use wxread_sqlcipher::PAGE;
 use wxread_watch::{Marks, Said};
 
 use crate::account::{self, Account};
@@ -44,14 +44,12 @@ pub struct Asked {
     pub from: Option<String>,
 }
 
-/// One message database as the watch last read it: its name and path, it
-/// decrypted, how far its WAL was read, and its file and WAL as they were
-/// then, to tell when either changed.
-struct Read {
+/// The last read of a message database and the file metadata the watch
+/// uses to tell when the database or its WAL has changed.
+struct Watched {
     name: String,
     path: String,
-    plain: Vec<u8>,
-    mark: Mark,
+    database: wxread_sqlcipher::Read,
     file: Option<(u64, SystemTime)>,
     wal: Option<(u64, SystemTime)>,
 }
@@ -188,7 +186,7 @@ fn stops(tx: mpsc::Sender<Woken>) {
 fn added(
     account: &Account,
     store: &mut Store<'_>,
-    reads: &mut Vec<Read>,
+    reads: &mut Vec<Watched>,
 ) -> anyhow::Result<Vec<String>> {
     let mut added = Vec::new();
     for name in watched(account)? {
@@ -205,8 +203,8 @@ fn added(
 }
 
 /// `read` opened and put in `store`, in place of the one before it.
-fn put(store: &mut Store<'_>, read: &Read) -> anyhow::Result<()> {
-    let conn = account::opened(&read.path, &read.plain)?;
+fn put(store: &mut Store<'_>, read: &Watched) -> anyhow::Result<()> {
+    let conn = account::opened(&read.path, read.database.plain())?;
     store.put(MessageDb::of(&read.name, conn)?);
     Ok(())
 }
@@ -246,43 +244,36 @@ fn watched(account: &Account) -> anyhow::Result<Vec<String>> {
 /// Message database `name` read whole, as it is on disk now; None while it
 /// is shorter than one page, as one WeChat is making is until its first
 /// checkpoint: it is read once it holds a page.
-fn whole(account: &Account, name: &str) -> anyhow::Result<Option<Read>> {
+fn whole(account: &Account, name: &str) -> anyhow::Result<Option<Watched>> {
     let path = wxread_messages::db_path(name);
     let file = stat(&account.file(&path));
     if file.is_none_or(|(len, _)| len < PAGE as u64) {
         return Ok(None);
     }
     let wal = stat(&account.wal_file(&path));
-    let read = account.read(&path)?;
-    Ok(Some(Read { name: name.to_string(), path, plain: read.plain, mark: read.mark, file, wal }))
+    let database = account.read(&path)?;
+    Ok(Some(Watched { name: name.to_string(), path, database, file, wal }))
 }
 
-/// Whether `read` changed since it was read, read again if so: the frames
-/// its WAL holds past its mark laid over it; or, when its file changed
-/// (a checkpoint, or WeChat made it again) or its WAL is not the one read
-/// (begun again after a checkpoint), read whole again.
-fn refreshed(account: &Account, read: &mut Read) -> anyhow::Result<bool> {
+/// Apply new commits and say whether the store needs to reopen the database.
+/// Read it whole again when its file changed or the WAL restarted.
+fn refreshed(account: &Account, read: &mut Watched) -> anyhow::Result<bool> {
     let file = stat(&account.file(&read.path));
     let wal = stat(&account.wal_file(&read.path));
     if file == read.file && wal == read.wal {
         return Ok(false);
     }
-    let grown = if file == read.file {
+    if file == read.file {
         let bytes = account.wal(&read.path)?;
-        let key = account.key(&read.path)?;
-        wxread_sqlcipher::grow(key, &mut read.plain, &bytes, read.mark)
-    } else {
-        None
-    };
-    let Some(mark) = grown else {
-        if let Some(again) = whole(account, &read.name)? {
-            *read = again;
+        if let Some(grew) = read.database.grow(account.key(&read.path)?, &bytes) {
+            read.wal = wal;
+            return Ok(grew);
         }
-        return Ok(true);
-    };
-    let grew = mark != read.mark;
-    (read.mark, read.wal) = (mark, wal);
-    Ok(grew)
+    }
+    if let Some(again) = whole(account, &read.name)? {
+        *read = again;
+    }
+    Ok(true)
 }
 
 /// The length of file `path` and when it last changed; None when there is

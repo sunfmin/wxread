@@ -8,7 +8,7 @@
 //! first page's first 16 bytes are the salt, where SQLite's header was.
 //! Recent writes are in the `-wal` beside the database: SQLite's WAL, each
 //! frame's page encrypted alike and its checksums taken over the encrypted
-//! bytes. [`decrypt`] makes of the two the plain database SQLite would
+//! bytes. [`read`] makes of the two the plain database SQLite would
 //! read, for the effect crate to open from memory; nothing here touches a
 //! file.
 
@@ -60,20 +60,32 @@ pub fn opens(key: &Key, page: &[u8; PAGE]) -> bool {
     mac.as_slice() == stored
 }
 
-/// The plain SQLite database that the database `db` and its WAL `wal`
-/// (empty when it has none) hold under `key`: every page decrypted, the
-/// frames of the WAL's last commit and those before it laid over them, in
-/// rollback mode, since a database opened from memory has no WAL.
-pub fn decrypt(key: &Key, db: &[u8], wal: &[u8]) -> Result<Vec<u8>, Refusal> {
-    read(key, db, wal).map(|read| read.plain)
-}
-
-/// A database read: the plain database [`decrypt`] makes, and how far its
-/// WAL was read, which [`grow`] lays the WAL's later frames over it from.
+/// A database read. Its pages and WAL position advance together.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Read {
-    pub plain: Vec<u8>,
-    pub mark: Mark,
+    plain: Vec<u8>,
+    position: Position,
+}
+
+impl Read {
+    /// SQLite pages in rollback mode, ready to open from memory.
+    pub fn plain(&self) -> &[u8] {
+        &self.plain
+    }
+
+    /// Apply new committed frames and say whether the read advanced.
+    /// A partial commit waits for its last frame. If the WAL has restarted,
+    /// appeared or shrunk past our position, return None without changing
+    /// the read. The caller must then read the whole database again.
+    pub fn grow(&mut self, key: &Key, wal: &[u8]) -> Option<bool> {
+        let (frames, position) = scan(wal, Some(self.position))?;
+        if frames.is_empty() {
+            return Some(false);
+        }
+        lay_all(&key.enc_key, &mut self.plain, &frames);
+        self.position = position;
+        Some(true)
+    }
 }
 
 /// How far a WAL was read: its generation (the salts of its header, None
@@ -81,17 +93,17 @@ pub struct Read {
 /// that ends a commit), and the checksums after the last of them, which the
 /// next frame's go on from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Mark {
+struct Position {
     generation: Option<(u32, u32)>,
     frames: usize,
     sums: (u32, u32),
 }
 
-/// The mark of no WAL at all.
-const NO_WAL: Mark = Mark { generation: None, frames: 0, sums: (0, 0) };
+/// The position when there is no WAL.
+const NO_WAL: Position = Position { generation: None, frames: 0, sums: (0, 0) };
 
-/// The database `db` and its WAL `wal` read under `key`, as [`decrypt`]
-/// reads them, and how far the WAL was read.
+/// Decrypt `db` under `key` and apply its WAL through the last commit.
+/// Pass an empty slice for `wal` when the database has none.
 pub fn read(key: &Key, db: &[u8], wal: &[u8]) -> Result<Read, Refusal> {
     let (pages, _) = db.as_chunks::<PAGE>();
     let Some(first) = pages.first() else {
@@ -106,21 +118,9 @@ pub fn read(key: &Key, db: &[u8], wal: &[u8]) -> Result<Read, Refusal> {
         plain.extend_from_slice(&decrypt_page(&key.enc_key, page, number));
         number = number.saturating_add(1);
     }
-    let (frames, mark) = scan(wal, None).unwrap_or((Vec::new(), NO_WAL));
+    let (frames, position) = scan(wal, None).unwrap_or((Vec::new(), NO_WAL));
     lay_all(&key.enc_key, &mut plain, &frames);
-    Ok(Read { plain, mark })
-}
-
-/// `plain`, a database [`read`] made with its WAL read to `mark`, with the
-/// committed frames `wal` now holds past `mark` decrypted and laid over it,
-/// and the mark after them: a frame past the last commit waits for its
-/// commit. None when `wal` is no longer the WAL read (another generation,
-/// one begun where there was none, or shorter than was read): the database
-/// moved on under it, and is read whole again.
-pub fn grow(key: &Key, plain: &mut Vec<u8>, wal: &[u8], mark: Mark) -> Option<Mark> {
-    let (frames, mark) = scan(wal, Some(mark))?;
-    lay_all(&key.enc_key, plain, &frames);
-    Some(mark)
+    Ok(Read { plain, position })
 }
 
 /// `frames` decrypted under `key` and laid over `out`, in order, `out` cut
@@ -149,10 +149,10 @@ struct Frame<'a> {
 /// The frames of `wal` SQLite would read past `from` (from its start when
 /// None): those of its current generation (the header's salts) whose
 /// checksums hold, up to and including the last that ends a commit, and the
-/// mark after them. A WAL whose header is not one has none. None when `wal`
+/// position after them. A WAL whose header is not one has none. None when `wal`
 /// is not the WAL `from` was read from.
-fn scan(wal: &[u8], from: Option<Mark>) -> Option<(Vec<Frame<'_>>, Mark)> {
-    let none = |from: Option<Mark>| match from {
+fn scan(wal: &[u8], from: Option<Position>) -> Option<(Vec<Frame<'_>>, Position)> {
+    let none = |from: Option<Position>| match from {
         None => Some((Vec::new(), NO_WAL)),
         Some(m) if m.generation.is_none() => Some((Vec::new(), m)),
         Some(_) => None,
@@ -197,7 +197,7 @@ fn scan(wal: &[u8], from: Option<Mark>) -> Option<(Vec<Frame<'_>>, Mark)> {
     }
     frames.truncate(through);
     let frames_read = skip.saturating_add(through);
-    Some((frames, Mark { generation: Some(salts), frames: frames_read, sums: through_sums }))
+    Some((frames, Position { generation: Some(salts), frames: frames_read, sums: through_sums }))
 }
 
 /// SQLite's WAL checksum of `data`, a whole number of 8-byte words, from
@@ -441,6 +441,10 @@ mod tests {
         bytes[(number - 1) * PAGE..number * PAGE].try_into().unwrap()
     }
 
+    fn decrypt(key: &Key, db: &[u8], wal: &[u8]) -> Result<Vec<u8>, Refusal> {
+        read(key, db, wal).map(|db| db.plain().to_vec())
+    }
+
     /// `plain` in rollback mode, as `decrypt` answers it.
     fn rollback(mut plain: Vec<u8>) -> Vec<u8> {
         plain[18] = 1;
@@ -544,60 +548,41 @@ mod tests {
         assert_eq!(decrypt(&key(), &sealed(&before), &resummed(other)), Ok(rollback(before)));
     }
 
-    /// The database `before` with a WAL of `frames`, read, then the WAL of
-    /// `frames` and `later` grown over it: what the growth lays, against
-    /// what reading both whole decrypts.
-    fn grown(
-        before: &[u8],
-        frames: &[(u32, u32, &[u8; PAGE])],
-        later: &[(u32, u32, &[u8; PAGE])],
-        salts: (u32, u32),
-    ) -> (Read, Option<Mark>, Vec<u8>) {
-        let db = sealed(before);
-        let first = read(&key(), &db, &wal(frames, salts)).unwrap();
-        let all: Vec<_> = frames.iter().chain(later).copied().collect();
-        let mut plain = first.plain.clone();
-        let mark = grow(&key(), &mut plain, &wal(&all, salts), first.mark);
-        (first, mark, plain)
-    }
-
     #[test]
     fn a_wal_grown_lays_only_its_new_commits_over_what_was_read() {
         let new = sealed(&plain(4, 0x55));
         let db = sealed(&plain(2, 0));
-        let first = [(2, 0, page(&new, 2)), (1, 2, page(&new, 1))];
-        let later = [(3, 0, page(&new, 3)), (4, 0, page(&new, 4)), (1, 4, page(&new, 1))];
-        let (read_first, mark, plain) = grown(&plain(2, 0), &first, &later, (5, 6));
-        let all: Vec<_> = first.iter().chain(&later).copied().collect();
-        let whole = read(&key(), &db, &wal(&all, (5, 6))).unwrap();
-        assert_eq!(plain, whole.plain, "what grew is what reading it whole makes");
-        assert_eq!(mark, Some(whole.mark), "and reads it as far");
-        assert_ne!(read_first.mark, whole.mark);
-        // Page 2, which only a frame already read holds, is not laid again.
-        let mut marked = read_first.plain.clone();
-        marked[PAGE..2 * PAGE].fill(0xee);
-        grow(&key(), &mut marked, &wal(&all, (5, 6)), read_first.mark).unwrap();
-        assert_eq!(marked[PAGE..2 * PAGE], [0xee; PAGE]);
-        // Grown again with nothing new, it stays.
-        let mut again = plain.clone();
-        assert_eq!(grow(&key(), &mut again, &wal(&all, (5, 6)), whole.mark), Some(whole.mark));
-        assert_eq!(again, plain);
+        let frames = [
+            (2, 0, page(&new, 2)),
+            (1, 2, page(&new, 1)),
+            (3, 0, page(&new, 3)),
+            (4, 0, page(&new, 4)),
+            (1, 4, page(&new, 1)),
+        ];
+        let mut current = read(&key(), &db, &wal(&frames[..2], (5, 6))).unwrap();
+        let mut all = wal(&frames, (5, 6));
+        let whole = read(&key(), &db, &all).unwrap();
+        // Damage the first frame after reading it. Revisiting that frame
+        // would now stop at its checksum instead of reaching the next commit.
+        all[WAL_HEADER + FRAME_HEADER] ^= 1;
+        assert_eq!(current.grow(&key(), &all), Some(true));
+        assert_eq!(current, whole, "same pages and position as a full read");
+        assert_eq!(current.grow(&key(), &all), Some(false));
+        assert_eq!(current, whole, "no new commit");
     }
 
     #[test]
     fn a_frame_past_the_last_commit_waits_for_its_commit() {
         let new = sealed(&plain(3, 0x55));
-        let first = [(2, 2, page(&new, 2))];
-        let open = [(3, 0, page(&new, 3))];
-        let (read_first, mark, laid) = grown(&plain(2, 0), &first, &open, (1, 2));
-        assert_eq!(mark, Some(read_first.mark), "nothing committed past the mark");
-        assert_eq!(laid, read_first.plain);
-        let committed: Vec<_> =
-            first.iter().chain(&open).copied().chain([(1, 3, page(&new, 1))]).collect();
-        let mut later = laid.clone();
-        let mark = grow(&key(), &mut later, &wal(&committed, (1, 2)), read_first.mark);
-        let whole = read(&key(), &sealed(&plain(2, 0)), &wal(&committed, (1, 2))).unwrap();
-        assert_eq!((later, mark), (whole.plain, Some(whole.mark)));
+        let db = sealed(&plain(2, 0));
+        let frames = [(2, 2, page(&new, 2)), (3, 0, page(&new, 3)), (1, 3, page(&new, 1))];
+        let mut current = read(&key(), &db, &wal(&frames[..1], (1, 2))).unwrap();
+        let first = current.clone();
+        assert_eq!(current.grow(&key(), &wal(&frames[..2], (1, 2))), Some(false));
+        assert_eq!(current, first, "the open frame must still be read when it commits");
+        let committed = wal(&frames, (1, 2));
+        assert_eq!(current.grow(&key(), &committed), Some(true));
+        assert_eq!(current, read(&key(), &db, &committed).unwrap());
     }
 
     #[test]
@@ -606,26 +591,26 @@ mod tests {
         let frames = [(2, 2, page(&new, 2)), (1, 2, page(&new, 1))];
         let db = sealed(&plain(2, 0));
         let first = read(&key(), &db, &wal(&frames, (1, 2))).unwrap();
-        let mut laid = first.plain.clone();
-        // A checkpoint: a new generation, from its start.
-        let restarted = wal(&frames[..1], (2, 3));
-        assert_eq!(grow(&key(), &mut laid, &restarted, first.mark), None);
-        // Shorter than was read, or gone.
+        let mut current = first.clone();
+        // A checkpoint, a shorter WAL, or none left.
+        let restarted = wal(&frames, (2, 3));
         let short = wal(&frames[..1], (1, 2));
-        assert_eq!(grow(&key(), &mut laid, &short, first.mark), None);
-        assert_eq!(grow(&key(), &mut laid, &[], first.mark), None);
+        assert_eq!(current.grow(&key(), &restarted), None);
+        assert_eq!(current.grow(&key(), &short), None);
+        assert_eq!(current.grow(&key(), &[]), None);
         // One begun where there was none.
-        let none = read(&key(), &db, &[]).unwrap();
-        assert_eq!(grow(&key(), &mut laid, &restarted, none.mark), None);
-        assert_eq!(grow(&key(), &mut laid, &[], none.mark), Some(none.mark));
-        assert_eq!(grow(&key(), &mut laid, &restarted[..20], none.mark), Some(none.mark));
+        let mut none = read(&key(), &db, &[]).unwrap();
+        assert_eq!(none.grow(&key(), &restarted), None);
+        assert_eq!(none.grow(&key(), &[]), Some(false));
+        assert_eq!(none.grow(&key(), &restarted[..20]), Some(false));
         // A header that is not a WAL's (its magic, or its checksum): no WAL.
         for at in [0, WAL_HEADER - 1] {
             let mut broken = restarted.clone();
             broken[at] ^= 1;
-            assert_eq!(read(&key(), &db, &broken).unwrap().mark, none.mark);
-            assert_eq!(grow(&key(), &mut laid, &broken, first.mark), None);
+            assert_eq!(read(&key(), &db, &broken).unwrap(), none);
+            assert_eq!(current.grow(&key(), &broken), None);
         }
+        assert_eq!(current, first, "a failed grow leaves the database read intact");
     }
 
     proptest! {

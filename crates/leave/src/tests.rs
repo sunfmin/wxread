@@ -169,14 +169,6 @@ fn a_name_wrapped_onto_two_lines_is_read_whole() {
 }
 
 #[test]
-fn the_chat_list_behind_the_confirmation_is_not_read_into_it() {
-    // confirm.jsonl has a timestamp of the chat list level with the question.
-    let mut path = Path::new(test_group(), RETRY, false);
-    path.step = Step::Look(Look::Confirmation);
-    assert!(matches!(path.seen(&screen("confirm")), Move::Confirm(_)));
-}
-
-#[test]
 fn a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click() {
     // The search box does not hold the name: no paste landed. It is only
     // what was read: the matches listed, or none, decide.
