@@ -940,6 +940,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "a deep module: SQLCipher 4 pages, HMACs, PBKDF2 keys and the WAL's frames and checksums behind opens, decrypt, read and grow (encrypt and wal only make test databases); its churn was the watch's incremental read (Mark, grow), which belongs here"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/watch.rs",
+      "prod_lines": 243,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "the thin effect layer of wxread watch: FSEvents, signals, stat and the loop; what a message, a start line, marks and order are is the pure wxread-watch crate's, and the databases' reading is store's and sqlcipher's; its churn was the watch being built and tuned (a timed look, the store moved out)"
     }
   ],
   "kept_spans": [
