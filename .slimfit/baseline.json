@@ -851,6 +851,15 @@
       "function": "MenuItem::titles",
       "hash": "edef247b5e62a136",
       "reason": "MenuItem::titles is the table of WeChat's own menu titles (English and Chinese) the effect crate presses through Accessibility; only WeChat's real menus tell whether they are right, so a fast test could only restate its literals"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 187,
+      "end": 190,
+      "function": "run (closure)",
+      "hash": "323addee9801ad73",
+      "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
     }
   ],
   "measured": {
