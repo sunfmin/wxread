@@ -131,14 +131,15 @@ fn ids(json: &Value) -> Vec<String> {
     found.iter().map(|m| m["id"].as_str().unwrap().to_string()).collect()
 }
 
-fn search(world: &World, account: &Account, args: &[&str]) -> Value {
+fn search(world: &World, keys: &str, args: &[&str]) -> Value {
     let mut all = vec!["search"];
     all.extend_from_slice(args);
-    world.run(&all, &[("WXREAD_KEYS", &account.all_keys())]).ok()
+    world.run(&all, &[("WXREAD_KEYS", keys)]).ok()
 }
 
 /// Every message "crag" finds, newest first.
 const CRAG: [&str; 7] = ["9008", "9007", "9006", "9005", "9003", "9002", "9001"];
+const GROUP_CRAG: [&str; 3] = ["9007", "9006", "9005"];
 
 #[test]
 fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time()
@@ -193,18 +194,15 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
     assert_eq!(by_id("9005")["content"], "crag closed");
     assert_eq!(by_id("9008")["matched"], "CRAG again");
     // A word, a link's title and a file's name, each alone.
-    assert_eq!(ids(&search(&world, &account, &["saturday"])), ["9002", "9001"]);
-    assert_eq!(ids(&search(&world, &account, &["topo"])), ["9002"]);
-    assert_eq!(ids(&search(&world, &account, &["MAP.pdf"])), ["9003"]);
-    assert_eq!(ids(&search(&world, &account, &["rules"])), ["9007"]);
-    nothing_matches(&world, &account);
+    assert_eq!(ids(&search(&world, &keys, &["saturday"])), ["9002", "9001"]);
+    assert_eq!(ids(&search(&world, &keys, &["topo"])), ["9002"]);
+    assert_eq!(ids(&search(&world, &keys, &["MAP.pdf"])), ["9003"]);
+    assert_eq!(ids(&search(&world, &keys, &["rules"])), ["9007"]);
+    nothing_matches(&world, &keys);
     // Paging with next answers each match once, in the same order.
-    for chat in [None, Some(GROUP)] {
-        let whole = {
-            let mut args = vec!["crag"];
-            args.extend(chat.map(|c| ["--chat", c]).into_iter().flatten());
-            ids(&search(&world, &account, &args))
-        };
+    // The unpaged searches above and in chat_from_and_to_narrow_it
+    // already check both lists against the same account.
+    for (chat, whole) in [(None, CRAG.as_slice()), (Some(GROUP), GROUP_CRAG.as_slice())] {
         for limit in ["1", "2", "3"] {
             let mut paged = Vec::new();
             let mut cursor: Option<String> = None;
@@ -214,7 +212,7 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
                 if let Some(c) = &cursor {
                     args.extend(["--cursor", c.as_str()]);
                 }
-                let json = search(&world, &account, &args);
+                let json = search(&world, &keys, &args);
                 let page = ids(&json);
                 assert!(page.len() <= limit.parse().unwrap(), "{json}");
                 paged.extend(page);
@@ -229,26 +227,26 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
 }
 
 /// A query matching nothing answers an empty list and no next page.
-fn nothing_matches(world: &World, account: &Account) {
-    let json = search(world, account, &["no such words"]);
+fn nothing_matches(world: &World, keys: &str) {
+    let json = search(world, keys, &["no such words"]);
     assert_eq!((&json["messages"], &json["next"]), (&json!([]), &Value::Null), "{json}");
 }
 
 #[test]
 fn without_wechats_index_every_message_is_read_and_the_same_are_found() {
     let world = World::new();
-    let account = account(&world, false);
-    let json = search(&world, &account, &["crag"]);
+    let keys = account(&world, false).all_keys();
+    let json = search(&world, &keys, &["crag"]);
     assert_eq!(json["searched"], "messages");
     assert_eq!(ids(&json), CRAG, "{json}");
     let topo = json["messages"].as_array().unwrap().iter().find(|m| m["id"] == "9002").unwrap();
     assert_eq!(topo["matched"], "Crag topo\nfor Saturday");
-    assert_eq!(ids(&search(&world, &account, &["map.pdf"])), ["9003"]);
+    assert_eq!(ids(&search(&world, &keys, &["map.pdf"])), ["9003"]);
     // A page filled by one chat of one database still says another follows.
-    let json = search(&world, &account, &["crag", "--chat", "wxid_amy", "--limit", "2"]);
+    let json = search(&world, &keys, &["crag", "--chat", "wxid_amy", "--limit", "2"]);
     assert_eq!(ids(&json), ["9003", "9002"], "{json}");
     assert!(json["next"].is_string(), "9001 follows: {json}");
-    nothing_matches(&world, &account);
+    nothing_matches(&world, &keys);
 }
 
 #[test]
@@ -272,7 +270,8 @@ fn a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it() 
             None,
         ));
         account.write();
-        let json = search(&world, &account, &["周末"]);
+        let keys = account.all_keys();
+        let json = search(&world, &keys, &["周末"]);
         assert_eq!(ids(&json), ["9010"], "indexed {indexed}: {json}");
         let found = &json["messages"][0];
         assert_eq!(found["matched"], "周末抱石 at dawn\nCrag TV");
@@ -280,7 +279,7 @@ fn a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it() 
             (&found["link"]["to"], &found["link"]["title"], &found["link"]["summary"]),
             (&json!("channels_feed"), &json!("周末抱石 at dawn"), &json!("Crag TV"))
         );
-        assert_eq!(ids(&search(&world, &account, &["crag tv"])), ["9010"]);
+        assert_eq!(ids(&search(&world, &keys, &["crag tv"])), ["9010"]);
     }
 }
 
@@ -312,8 +311,9 @@ fn the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_mes
             Some(packed),
         ));
         account.write();
+        let keys = account.all_keys();
         for query in ["15万行", "15 万行", " 1 5万 行 ", "Claude写了"] {
-            let json = search(&world, &account, &[query]);
+            let json = search(&world, &keys, &[query]);
             let want: &[&str] = if query == "Claude写了" { &["9010"] } else { &["9011", "9010"] };
             assert_eq!(ids(&json), want, "indexed {indexed}, {query:?}: {json}");
             assert_eq!(json["query"], query, "the query is answered as given");
@@ -324,9 +324,9 @@ fn the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_mes
 #[test]
 fn chat_from_and_to_narrow_it() {
     let world = World::new();
-    let account = account(&world, true);
-    let run = |args: &[&str]| ids(&search(&world, &account, args));
-    assert_eq!(run(&["crag", "--chat", GROUP]), ["9007", "9006", "9005"]);
+    let keys = account(&world, true).all_keys();
+    let run = |args: &[&str]| ids(&search(&world, &keys, args));
+    assert_eq!(run(&["crag", "--chat", GROUP]), GROUP_CRAG);
     assert_eq!(run(&["crag", "--chat", "wxid_bob"]), ["9008"]);
     assert_eq!(
         run(&["crag", "--from", "2025-10-09T08:53:23Z"]),

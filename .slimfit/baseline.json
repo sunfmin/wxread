@@ -2,7 +2,7 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11572,
+      "test_lines": 11570,
       "tests": 481,
       "failures": 0,
       "test_seconds": 24.991,
@@ -25,24 +25,6 @@
       "test": "wxread::cli::chats::a_database_the_keys_lack_is_named_with_the_fix",
       "hash": "6581acd70f866703",
       "reason": "Its assertions are the binary's error naming a missing key and the fix; the other test is a unit test of the sqlcipher crate's WAL frames, a different setup and a different outcome, nothing maps."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_message",
-      "hash": "989c3443cd9e9a63",
-      "reason": "No assertion maps onto the channels-feed test: it checks space-insensitive matching over its own two messages; folding both into one account renumbers each test's messages and changes the ids each asserts, and the merged loop would hide which behaviour failed."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::chat_from_and_to_narrow_it",
-      "hash": "b2d5077ae321d6d5",
-      "reason": "No assertion maps onto without_wechats_index...: the filters --chat/--from/--to are checked through the index (indexed account); the other test's setup has no index, so folding one changes what the other checks."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it",
-      "hash": "bc56497f9756c85a",
-      "reason": "No assertion maps onto no_decrypted_byte_is_written: it checks a channels feed is found by its finderFeed desc with and without the index, on its own account with the feed message added; the other test checks only that nothing is written."
     },
     {
       "suite": "rust",
@@ -355,12 +337,6 @@
       "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
       "hash": "e130b4694a8429fc",
       "reason": "it asserts messages --help names --oldest-first and says so under Trips you up; the file get test asserts another command's passage"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
-      "hash": "ae54c2567041c252",
-      "reason": "Its assertions (index-path fields, nothing written, words, link titles and file names alone, paging per chat) have no counterpart in chat_from_and_to_narrow_it, which checks only --chat/--from/--to; a merge would save one account's setup and put two behaviours under one name."
     },
     {
       "suite": "rust",
@@ -1069,7 +1045,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 780,
-      "test_seconds": 62.3
+      "test_seconds": 61.957
     }
   }
 }
