@@ -932,6 +932,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "a pure crate whose functions each answer one thing a command shows (display names, query, paging, a group and its members, the members' names from ext_buffer) with no reads or writes; its churn was features (unnamed groups, chats --with) and Flux-checkable loops, not a shallow interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/sqlcipher/src/lib.rs",
+      "prod_lines": 299,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "a deep module: SQLCipher 4 pages, HMACs, PBKDF2 keys and the WAL's frames and checksums behind opens, decrypt, read and grow (encrypt and wal only make test databases); its churn was the watch's incremental read (Mark, grow), which belongs here"
     }
   ],
   "kept_spans": [
