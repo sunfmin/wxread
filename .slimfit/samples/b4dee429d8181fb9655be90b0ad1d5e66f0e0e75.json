@@ -1,0 +1,17 @@
+{
+  "tip": "b4dee429d8181fb9655be90b0ad1d5e66f0e0e75",
+  "from": "99112e08fcde36e0cad14d933f351c6508414456",
+  "pool": 2,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/watch.rs:332:5: replace unwatched -> anyhow::Error with Default::default()",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:62:5: replace run -> anyhow::Result<()> with Ok(())",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
