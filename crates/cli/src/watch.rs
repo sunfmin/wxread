@@ -71,7 +71,7 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
         let _ = tx.send(Woken::Changed);
     })
     .and_then(|mut w| w.watch(account.storage(), notify::RecursiveMode::Recursive).map(|()| w));
-    let _watcher = watcher.map_err(|e| unwatched(&account, &e))?;
+    let _watcher = watcher.map_err(|e| unwatched(account.storage(), &e))?;
     let shown = crate::contacts::display_names(&account)?;
     let contact_db = account.database(CONTACT_DB)?;
     let mut store = Store::empty(&account, &contact_db)?;
@@ -326,10 +326,25 @@ fn line(out: &mut dyn Write, value: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// What a failure of FSEvents to watch `account`'s db_storage says.
-fn unwatched(account: &Account, e: &notify::Error) -> anyhow::Error {
+/// What a failure of FSEvents to watch an account's db_storage, `storage`,
+/// says.
+fn unwatched(storage: &Path, e: &notify::Error) -> anyhow::Error {
     anyhow!(
         "macOS's FSEvents cannot watch {} ({e}): run `wxread doctor`, which names the fix when macOS refuses to let it be read, and run the watch again",
-        account.storage().display()
+        storage.display()
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_db_storage_fsevents_will_not_watch_is_named_with_why_and_the_fix() {
+        let storage = Path::new("/Users/u/Library/Containers/WeChat/wxid_a/db_storage");
+        let said = unwatched(storage, &notify::Error::generic("refused")).to_string();
+        assert!(said.contains(&storage.display().to_string()), "{said}");
+        assert!(said.contains("(refused)"), "{said}");
+        assert!(said.contains("run `wxread doctor`"), "{said}");
+    }
 }
