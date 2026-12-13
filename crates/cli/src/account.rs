@@ -86,7 +86,7 @@ impl Account {
     /// Database `path` (`session/session.db`), as it is on disk now with
     /// its WAL, opened from memory and read-only.
     pub fn database(&self, path: &str) -> anyhow::Result<Connection> {
-        opened(path, &self.read(path)?.plain)
+        opened(path, self.read(path)?.plain())
     }
 
     /// Database `path` as it is on disk now with its WAL, decrypted into

@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11570,
+      "test_lines": 11559,
       "tests": 481,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8534,
+      "covered_lines": 8536,
       "uncovered_lines": 780
     }
   },
@@ -88,21 +88,9 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-sqlcipher::tests::a_wal_grown_lays_only_its_new_commits_over_what_was_read",
-      "hash": "e16daa9dfcce681c",
-      "reason": "it asserts that growth equals a whole read, that a page only an earlier frame holds is not laid again, and that growing with nothing new stays: none of which the waiting-frame test asserts; it is the check of the promise watch-lays-over-only-the-new-committed-frames"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-sqlcipher::tests::a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal",
       "hash": "89f1e8bb4607fe06",
       "reason": "it asserts a later generation and a bad checksum each end the WAL and a short WAL is none; the committed-frames test asserts only a commit's frames are laid; separate checks of the promise watch-lays-over-only-the-new-committed-frames"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
-      "hash": "5e5f34e511675cd6",
-      "reason": "it asserts at the crate's interface that a frame past the last commit is not laid until its commit; the cli watch test asserts it only through a running watch's lines"
     },
     {
       "suite": "rust",
@@ -1045,7 +1033,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 780,
-      "test_seconds": 61.957
+      "test_seconds": 61.686
     }
   }
 }
