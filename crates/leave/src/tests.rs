@@ -384,6 +384,28 @@ fn a_confirmation_quoting_the_name_with_its_dash_misread_is_ok() {
     assert!(matches!(path.seen(&confirm), Move::Confirm(_)));
 }
 
+/// The confirmation of confirm.jsonl with `text` read at `y` inside it,
+/// before its own lines.
+fn confirm_with(text: &str, x: u32, y: u32) -> Move {
+    let mut path = Path::new(test_group(), RETRY, false);
+    path.step = Step::Look(Look::Confirmation);
+    let mut confirm = screen("confirm");
+    confirm.lines.insert(0, Line { text: text.into(), x, y, w: 20, h: 2 });
+    path.seen(&confirm)
+}
+
+#[test]
+fn the_quoted_name_stops_short_of_the_line_just_above_clear_chat_history() {
+    // Clear Chat History is read at y 400: a line at 398 is above its box, not the name.
+    assert_eq!(confirm_with("x", 580, 398), Move::Confirm(vec![Act::Click { x: 662, y: 460 }]));
+}
+
+#[test]
+fn the_buttons_are_read_below_the_question_not_level_with_it() {
+    // The question is read at y 330: an OK level with it is not the button.
+    assert_eq!(confirm_with("OK", 480, 330), Move::Confirm(vec![Act::Click { x: 662, y: 460 }]));
+}
+
 #[test]
 fn no_leave_scrolls_the_chat_info_at_most_eight_times() {
     let mut path = Path::new(test_group(), RETRY, false);
