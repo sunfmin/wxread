@@ -1,0 +1,49 @@
+{
+  "tree": "b4dee429d8181fb9655be90b0ad1d5e66f0e0e75+d1fba762150c532c",
+  "picker": "agy:4558b582-576f-4b2b-b181-2fb2d3bad59e:default",
+  "author": "codex:53e925db-28ba-5f91-b778-4b0ccc7c7cfe:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/leave.rs:306:5: replace seconds -> f64 with 0.0",
+        "why": "The merged leave test only asserts seconds.read >= 0.0 and seconds.idle == 0.0, both of which still pass if seconds always returns 0.0.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:273:5: replace local_minute -> Option<u32> with None",
+        "why": "CLI leave tests stop at planning without touching WeChat's window and the plan JSON does not expose local_minute, so returning None may survive.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:240:19: replace match guard e.is::<NoMessages>() with true in target",
+        "why": "Replacing the guard with true swallows any non-NoMessages error while loading a group's messages, which the merged plan test on valid fixtures does not exercise.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:190:62: delete ! in named",
+        "why": "Only the merged people.rs test ran named among the removed tests, so inverting its condition checks whether the remaining tests still cover both branches.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/messages/src/kinds.rs:243:20: replace || with && in parse",
+        "why": "Only the merged people.rs test ran this line among the removed tests, so tightening || to && tests whether the remaining assertions still cover either side alone.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/leave.rs:120: several_groups_are_each_planned_in_the_order_given_on_the_line_or_on_stdin",
+      "crates/cli/tests/moments.rs:200: paging_with_next_returns_each_moment_once",
+      "crates/cli/tests/people.rs:126: a_message_names_its_chat_and_sender_as_wechat_contacts_does",
+      "crates/leave/src/tests.rs:522: the_retry_line_keeps_the_account_asked_for",
+      "crates/leave/src/tests.rs:672: full_width_punctuation_is_compared_as_its_ascii"
+    ]
+  },
+  "added_lines": 3
+}
