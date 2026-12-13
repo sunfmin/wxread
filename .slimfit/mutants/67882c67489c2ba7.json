@@ -1,0 +1,45 @@
+{
+  "tree": "d890a6a46221b70832405e8afcf06c4a125438b5+40605ce5c161c023",
+  "picker": "agy:89fffcfd-2239-4a93-b96e-3ece750619fe:default",
+  "author": "codex:d438f42b-256b-567a-be60-14de0a59d31a:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/watch.rs:266:13: replace == with != in refreshed",
+        "why": "Inverting the file-unchanged check makes WAL-only updates fall through to whole() and checkpoints fall through when grow() returns None, likely producing identical watch output.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:835:29: replace && with || in Path::confirmation",
+        "why": "Tests whether remaining tests still reject lines outside the confirmation dialog bounds now that the_chat_list_behind_the_confirmation_is_not_read_into_it is removed.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:835:23: replace > with >= in Path::confirmation",
+        "why": "Weakens the strict lower-bound check in Path::confirmation on a line run by the removed test, where remaining OCR fixtures may never hit exact boundary equality.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:830:46: replace / with % in Path::confirmation",
+        "why": "Collapses the division computing a confirmation-region bound right above the line filter, checking whether remaining tests still catch chat-list spillover or untested margins.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:883:46: replace > with >= in first",
+        "why": "Weakens the strict coordinate threshold in first, a helper run by the removed confirmation test, which is likely to survive unless a remaining fixture sits on the exact boundary.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/leave/src/tests.rs:172: the_chat_list_behind_the_confirmation_is_not_read_into_it"
+    ]
+  },
+  "added_lines": 43
+}
