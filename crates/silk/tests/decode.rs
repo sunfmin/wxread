@@ -85,6 +85,21 @@ fn a_lost_packet_is_concealed_with_comfort_noise_shaped_by_the_voices_filter() {
 }
 
 #[test]
+fn an_unvoiced_frame_after_a_lost_voiced_one_begins_voiced_on_the_last_pitch() {
+    // Packet 28 is unvoiced, 26 and 27 voiced: with 27 lost, the first half
+    // of 28 is made as voiced, on the pitch 26 ended with, as the SDK
+    // conceals; read as the unvoiced frame it is, its samples differ. These
+    // are this decoder's own (the C decoder's samples of a lost packet are
+    // not at hand).
+    let pcm = silk::decode(&with_packet_lost(27), 24_000).unwrap();
+    let bytes: Vec<u8> = pcm.iter().flat_map(|s| s.to_le_bytes()).collect();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&bytes)),
+        "af7ac0065504dee50718e8563a45e294c8807289c831bbf970e1680f9ec29f2d"
+    );
+}
+
+#[test]
 fn a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on() {
     const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
     let clean = silk::decode(TONE, 24_000).unwrap();

@@ -162,4 +162,12 @@ mod tests {
         let none = Keys::parse("{}").unwrap();
         assert!(key_of(&none, "a_1", "a.db").unwrap_err().contains("no key of a.db"));
     }
+
+    #[test]
+    fn a_database_not_wechats_names_it_why_and_whom_to_tell() {
+        let why = not_wechats("contact/contact.db", "no such table: contact");
+        assert!(why.starts_with("contact/contact.db decrypted is not"), "{why}");
+        assert!(why.contains("(no such table: contact)"), "{why}");
+        assert!(why.contains("https://github.com/sunfmin/wxread/issues"), "{why}");
+    }
 }

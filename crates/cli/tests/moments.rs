@@ -171,6 +171,28 @@ fn it_lists_each_moment_with_its_text_media_likes_and_comments_newest_first_writ
         (json!("other"), Value::Null)
     );
     assert_eq!((shared["likes"].clone(), shared["comments"].clone()), (json!([]), json!([])));
+    // Paging with next returns each moment once.
+    let whole = json["moments"].clone();
+    for limit in ["1", "2"] {
+        let mut paged = Vec::new();
+        let mut cursor: Option<String> = None;
+        loop {
+            let mut args = vec!["moments", "--limit", limit];
+            if let Some(c) = &cursor {
+                args.extend(["--cursor", c.as_str()]);
+            }
+            let json = world.run(&args, &env).ok();
+            let page = json["moments"].as_array().unwrap();
+            // A full last page names no next: no page comes back empty.
+            assert!(!page.is_empty(), "--limit {limit}: an empty page after {}", paged.len());
+            paged.extend(page.clone());
+            match json["next"].as_str() {
+                Some(next) => cursor = Some(next.to_string()),
+                None => break,
+            }
+        }
+        assert_eq!(Value::Array(paged), whole, "--limit {limit}");
+    }
 }
 
 #[test]
@@ -194,35 +216,6 @@ fn an_account_with_no_moments_store_answers_an_empty_list() {
     account.write();
     let json = world.run(&["moments"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
     assert_eq!(json, json!({"account": "wxid_me_1a2b", "moments": [], "next": null}));
-}
-
-#[test]
-fn paging_with_next_returns_each_moment_once() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let env = [("WXREAD_KEYS", keys.as_str())];
-    let whole = world.run(&["moments"], &env).ok()["moments"].clone();
-    for limit in ["1", "2"] {
-        let mut paged = Vec::new();
-        let mut cursor: Option<String> = None;
-        loop {
-            let mut args = vec!["moments", "--limit", limit];
-            if let Some(c) = &cursor {
-                args.extend(["--cursor", c.as_str()]);
-            }
-            let json = world.run(&args, &env).ok();
-            let page = json["moments"].as_array().unwrap();
-            // A full last page names no next: no page comes back empty.
-            assert!(!page.is_empty(), "--limit {limit}: an empty page after {}", paged.len());
-            paged.extend(page.clone());
-            match json["next"].as_str() {
-                Some(next) => cursor = Some(next.to_string()),
-                None => break,
-            }
-        }
-        assert_eq!(Value::Array(paged), whole, "--limit {limit}");
-    }
 }
 
 #[test]

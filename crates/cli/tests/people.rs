@@ -119,17 +119,16 @@ fn a_remarked_contact_is_shown_by_the_remark_in_every_answer() {
         for old in ["sender_name", "from_name", "chat_name"] {
             assert!(!text.contains(old), "{args:?} answers no {old}: {answer}");
         }
+        // A message names its chat and sender as `wxread contacts` does.
+        if args == ["messages", "--chat", GROUP] {
+            assert_eq!(answer["chat"], json!({"id": GROUP, "display_name": "Hiking"}));
+            let messages = answer["messages"].as_array().unwrap();
+            let card = messages.iter().find(|m| m["kind"] == "card").unwrap();
+            assert_eq!(card["sender"], json!({"id": "wxid_amy", "display_name": "Auntie"}));
+            assert_eq!(
+                card["card"],
+                json!({"contact": {"id": "wxid_amy", "display_name": "Auntie"}})
+            );
+        }
     }
-}
-
-#[test]
-fn a_message_names_its_chat_and_sender_as_wechat_contacts_does() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = account.all_keys();
-    let json = world.run(&["messages", "--chat", GROUP], &[("WXREAD_KEYS", &keys)]).ok();
-    assert_eq!(json["chat"], json!({"id": GROUP, "display_name": "Hiking"}));
-    let card = json["messages"].as_array().unwrap().iter().find(|m| m["kind"] == "card").unwrap();
-    assert_eq!(card["sender"], json!({"id": "wxid_amy", "display_name": "Auntie"}));
-    assert_eq!(card["card"], json!({"contact": {"id": "wxid_amy", "display_name": "Auntie"}}));
 }

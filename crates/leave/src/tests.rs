@@ -519,7 +519,12 @@ fn the_notice_the_account_wrote_after_ok_tells_it_left() {
 }
 
 #[test]
-fn the_retry_line_keeps_the_account_asked_for() {
+fn the_retry_line_names_every_group_in_order() {
+    assert_eq!(
+        line(&["1@chatroom", "2@chatroom"], None, Mode::Plan),
+        "wxread group leave 1@chatroom 2@chatroom --yes"
+    );
+    // It keeps the account asked for, and a rehearsal's flag.
     assert_eq!(line(&[ID], None, Mode::Leave), RETRY);
     assert_eq!(
         line(&[ID], Some("a_1"), Mode::Leave),
@@ -528,14 +533,6 @@ fn the_retry_line_keeps_the_account_asked_for() {
     assert_eq!(
         line(&[ID], None, Mode::Rehearse),
         "wxread group leave 58872695997@chatroom --dry-run"
-    );
-}
-
-#[test]
-fn the_retry_line_names_every_group_in_order() {
-    assert_eq!(
-        line(&["1@chatroom", "2@chatroom"], None, Mode::Plan),
-        "wxread group leave 1@chatroom 2@chatroom --yes"
     );
 }
 
@@ -664,14 +661,15 @@ fn next_says_what_to_run_now() {
 
 #[test]
 fn text_is_compared_without_spaces_quotes_or_full_width_parentheses() {
-    assert_eq!(normalize(" “wxread 退群测试（园）” "), "wxread退群测试(园)");
-    assert_eq!(normalize("Group Name"), "GroupName");
-}
-
-#[test]
-fn full_width_punctuation_is_compared_as_its_ascii() {
-    assert_eq!(normalize("【群】：一，二！？；Ａ１"), "[群]:一,二!?;A1");
-    assert_eq!(normalize("＂引＂＇号＇"), "引号");
+    // Full-width punctuation is compared as its ASCII.
+    for (read, compared) in [
+        (" “wxread 退群测试（园）” ", "wxread退群测试(园)"),
+        ("Group Name", "GroupName"),
+        ("【群】：一，二！？；Ａ１", "[群]:一,二!?;A1"),
+        ("＂引＂＇号＇", "引号"),
+    ] {
+        assert_eq!(normalize(read), compared, "{read}");
+    }
 }
 
 #[test]

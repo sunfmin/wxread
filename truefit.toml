@@ -209,7 +209,7 @@ check = ["test a_content_that_does_not_read_leaves_its_fields_out_never_the_favo
 name = "a-favorites-file-is-unsealed-whatever-it-is"
 says = "Every one of them is sealed as an image is (V2 under the account's image key), a note's HTML body as much as an image, so `wxread file get` unseals a favorite's file whatever it is, checked only by its padding, and writes one WeChat did not seal as it is."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:5"
-check = ["test a_favorites_file_is_written_unsealed_as_the_file_it_is"]
+check = ["test a_favorites_file_is_written_unsealed_as_the_file_it_is_or_missing_with_its_thumbnail_and_fix"]
 
 [[promise]]
 name = "a-favorites-source-is-its-source"
@@ -221,7 +221,7 @@ check = ["test what_was_said_directly_is_from_its_sayer_in_the_chat_with_the_oth
 name = "a-missing-favorite-says-to-open-it"
 says = "WeChat downloads a favorite's file only when it is opened in its Favorites, so most are missing; the fix says to open that favorite."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:15"
-check = ["test what_wechat_does_not_hold_says_how_to_make_it_fetch_it, a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix"]
+check = ["test what_wechat_does_not_hold_says_how_to_make_it_fetch_it, a_favorites_file_is_written_unsealed_as_the_file_it_is_or_missing_with_its_thumbnail_and_fix"]
 
 [[promise]]
 name = "keys-without-favorites-say-to-open-favorites"
@@ -257,7 +257,7 @@ check = ["test a_cached_image_and_video_are_written_and_what_wechat_does_not_hol
 name = "every-chat-answers-read-with"
 says = "Every chat answers `read_with`, the command that reads what it holds: `wxread messages --chat <id>` for a direct chat or a group; for a folder, `wxread chats` (each folded group is a chat in the list) or `wxread articles`. Asking `wxread messages`, `voice` or `search` for a folder's messages is refused naming that command."
 source = "docs/adr/0012-a-folder-of-wechats-chat-list-is-answered-as-a-folder.md:5"
-check = ["test a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it, a_chat_no_database_holds_or_a_folder_is_refused_naming_what_reads_it"]
+check = ["test a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it, a_chat_no_database_holds_a_folder_or_a_database_the_keys_lack_is_refused_with_its_fix"]
 
 [[promise]]
 name = "read-with-is-on-every-chat"
@@ -281,7 +281,7 @@ check = ["test a_notes_items_name_their_files_by_its_message_and_say_whether_wec
 name = "every-person-is-id-and-display-name"
 says = "Every person, group, official account and chat an answer names is now `{id, display_name}`, the same shape in every command, and `wxread --help` says the rule once."
 source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
-check = ["test a_message_names_its_chat_and_sender_as_wechat_contacts_does, chats_answers_exactly_the_keys_its_help_names, messages_answers_exactly_the_keys_its_help_names, search_answers_exactly_the_keys_its_help_names, favorites_answers_exactly_the_keys_its_help_names, moments_answers_exactly_the_keys_its_help_names"]
+check = ["test a_remarked_contact_is_shown_by_the_remark_in_every_answer, chats_answers_exactly_the_keys_its_help_names, messages_answers_exactly_the_keys_its_help_names, search_answers_exactly_the_keys_its_help_names, favorites_answers_exactly_the_keys_its_help_names, moments_answers_exactly_the_keys_its_help_names"]
 
 [[promise]]
 name = "a-display-name-is-never-null"
