@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11578,
-      "tests": 482,
+      "test_lines": 11572,
+      "tests": 481,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8534,
@@ -625,51 +625,9 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::no_screen_makes_the_path_click_ok_unless_it_quotes_the_group",
-      "hash": "f3230aa487788c30",
-      "reason": "a property over any quoted text that OK is clicked exactly when it folds to the group's name; the other test asserts Cancel and its line on one other group's screen"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::normalizing_twice_is_normalizing_once",
-      "hash": "d1cbbab0e4f5908f",
-      "reason": "a property of normalize (idempotent, no whitespace left); folding_twice is of fold, another function"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_name_is_closest_to_itself",
-      "hash": "10f92a61022c011c",
-      "reason": "a property that closeness of any name to itself is Some(0); the emoji test asserts emoji fold away and one misread name is close"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::a_chat_whose_messages_are_not_the_groups_is_not_it",
       "hash": "478d2b1def126eb8",
       "reason": "asserts 0 messages found and the refusal naming it on chat-dash with another group's messages; the ads test tells groups apart by member count"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_frame_holds_exactly_the_points_inside_it",
-      "hash": "543c780b33009c38",
-      "reason": "a property of Frame::contains over any frame and point; the other reads a wrapped name on one screen"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::no_more_than_four_chats_by_the_name_are_opened",
-      "hash": "bff676b13dcca791",
-      "reason": "asserts the stop and its line after MAX_MATCHES chats; the other asserts Again on a member count that differs"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_chat_that_changes_under_its_chat_info_stops_the_run",
-      "hash": "e53abefd953b8b26",
-      "reason": "asserts the stop and its line on info-other; the other asserts an open chat info is not clicked shut"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_chat_listed_by_the_name_cut_short_is_opened_and_told_by_its_messages",
-      "hash": "e532800ea223576a",
-      "reason": "asserts a truncated listing is opened and identified on its own recorded screens; the other is on test-group screens"
     },
     {
       "suite": "rust",
@@ -679,15 +637,63 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_group_name_that_reads_otherwise_does_not_stop_the_leave",
-      "hash": "e8c3f78121d6f473",
-      "reason": "asserts a renamed info goes on to the confirmation; the other asserts unexpected screens stop"
+      "test": "wxread::cli::contacts::an_unnamed_group_answers_its_members_names_and_no_name_of_its_own",
+      "hash": "55485527020b3f04",
+      "reason": "it needs an account with an unnamed group; no_decrypted_byte_is_written asserts the exact listing of another account, which that group would change, so the setups conflict"
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_group_the_account_is_in_is_a_target_with_its_newest_messages",
-      "hash": "7c2da4710db96823",
-      "reason": "asserts target keeps COMPARED newest messages, newest first; the other asserts where the notice is looked for"
+      "test": "wxread-leave::tests::no_screen_makes_the_path_click_ok_unless_it_quotes_the_group",
+      "hash": "f3230aa487788c30",
+      "reason": "a property over any quoted text that OK is clicked exactly when it folds to the group's name; the other test asserts Cancel and its line on one other group's screen"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::normalizing_twice_is_normalizing_once",
+      "hash": "d1cbbab0e4f5908f",
+      "reason": "Checks idempotence and whitespace removal on arbitrary text. The normalization table checks exact outputs for four fixed inputs."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_name_is_closest_to_itself",
+      "hash": "10f92a61022c011c",
+      "reason": "a property that closeness of any name to itself is Some(0); the emoji test asserts emoji fold away and one misread name is close"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_frame_holds_exactly_the_points_inside_it",
+      "hash": "543c780b33009c38",
+      "reason": "a property of Frame::contains over any frame and point; the other reads a wrapped name on one screen"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::groups_fed_the_same_ads_are_told_apart_by_their_member_count",
+      "hash": "9747a2ed84573131",
+      "reason": "Only chat-ads has identical messages in two groups. All three messages match, so the 255 vs 325 member counts must decide. The other chat has no matching messages."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::no_more_than_four_chats_by_the_name_are_opened",
+      "hash": "bff676b13dcca791",
+      "reason": "asserts the stop and its line after MAX_MATCHES chats; the other asserts Again on a member count that differs"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_info_already_open_is_not_clicked_shut",
+      "hash": "bc214cd174b444b2",
+      "reason": "The info-chat screen already shows the panel when the chat opens. It must go straight to the Leave click. The renamed panel test opens it in a separate step."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_listed_by_the_name_cut_short_is_opened_and_told_by_its_messages",
+      "hash": "e532800ea223576a",
+      "reason": "The truncated search result and its chat must yield a specific click and identification in rehearsal. The already-open panel case uses a full name and proceeds to confirmation."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_that_changes_under_its_chat_info_stops_the_run",
+      "hash": "e53abefd953b8b26",
+      "reason": "The changed member count under info-other must stop the run without a click and explain why. A renamed panel with the same count must proceed."
     },
     {
       "suite": "rust",
@@ -697,27 +703,69 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_name_read_with_its_dash_as_one_and_a_cursor_after_it_is_found_and_told",
-      "hash": "d3ab19f269da499c",
-      "reason": "asserts the clicks on the dash group's recorded screens; the other is a truncated name's screens"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_name_wrapped_onto_two_lines_is_read_whole",
-      "hash": "fb8279ba42f85187",
-      "reason": "asserts OK on confirm-wrapped; the other walks the recorded test group's path"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::a_rehearsal_clicks_nothing_past_opening_the_chat",
       "hash": "3facc2419852b3ba",
       "reason": "asserts a rehearsal is Identified with one click; the other is a truncated name's rehearsal on other screens"
     },
     {
       "suite": "rust",
+      "test": "wxread-leave::tests::an_unexpected_screen_stops_the_run_with_no_further_click",
+      "hash": "998d7964bba184b8",
+      "reason": "asserts which step each of three wrong screens stops on; the other is one chat that changed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_path_recorded_on_the_test_group_ends_in_ok",
+      "hash": "aae2915f3bdea919",
+      "reason": "asserts the clicks of the recorded run on recorded-* screens; the other asserts the renamed info"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_recorded_path_ends_in_ok_on_the_confirmation_that_quotes_the_group",
+      "hash": "07ff5b0303f1c4dd",
+      "reason": "asserts every move and its clicks on the test group's screens and that the search goes through the menus; the other is the recorded-* run"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_group_name_that_reads_otherwise_does_not_stop_the_leave",
+      "hash": "e8c3f78121d6f473",
+      "reason": "asserts a renamed info goes on to the confirmation; the other asserts unexpected screens stop"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_name_read_with_its_dash_as_one_and_a_cursor_after_it_is_found_and_told",
+      "hash": "d3ab19f269da499c",
+      "reason": "Checks the search and info clicks on the dash group’s own screens with a misread dash and cursor. The renamed panel case starts with a clean name."
+    },
+    {
+      "suite": "rust",
       "test": "wxread-leave::tests::a_plan_touches_nothing_and_each_group_is_planned",
       "hash": "5b11dc175b3e1a8e",
       "reason": "asserts Plan tries nothing and its outcomes; the other is a rehearsal's"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
+      "hash": "e78df0844074125c",
+      "reason": "asserts Again twice then the stop's line and retry; the other asserts only that a late screen is refused"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::two_messages_of_the_same_text_are_found_one_above_the_other",
+      "hash": "bc0af27fe984ac1c",
+      "reason": "asserts in_order finds a repeated notice twice; the other is a dash and cursor on screens"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_group_the_account_is_in_is_a_target_with_its_newest_messages",
+      "hash": "7c2da4710db96823",
+      "reason": "asserts target keeps COMPARED newest messages, newest first; the other asserts where the notice is looked for"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_name_wrapped_onto_two_lines_is_read_whole",
+      "hash": "fb8279ba42f85187",
+      "reason": "asserts OK on confirm-wrapped; the other walks the recorded test group's path"
     },
     {
       "suite": "rust",
@@ -733,54 +781,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
-      "hash": "e78df0844074125c",
-      "reason": "asserts Again twice then the stop's line and retry; the other asserts only that a late screen is refused"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::an_unexpected_screen_stops_the_run_with_no_further_click",
-      "hash": "998d7964bba184b8",
-      "reason": "asserts which step each of three wrong screens stops on; the other is one chat that changed"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_chat_list_behind_the_confirmation_is_not_read_into_it",
-      "hash": "928028747082043f",
-      "reason": "asserts OK on confirm with a chat-list timestamp level with it; the other edits the quote to a misread dash"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_leave_is_told_by_membership_alone",
-      "hash": "ec8047dfbc5048a2",
-      "reason": "asserts left() over memberships and not_confirmed's line; the other is the CLI's wait on a database"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_path_recorded_on_the_test_group_ends_in_ok",
-      "hash": "aae2915f3bdea919",
-      "reason": "asserts the clicks of the recorded run on recorded-* screens; the other asserts the renamed info"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_notice_the_account_wrote_after_ok_tells_it_left",
-      "hash": "93641ed69c63f336",
-      "reason": "asserts left_by_notice over each field of the notice; the other asserts where it is looked for"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::the_recorded_path_ends_in_ok_on_the_confirmation_that_quotes_the_group",
-      "hash": "07ff5b0303f1c4dd",
-      "reason": "asserts every move and its clicks on the test group's screens and that the search goes through the menus; the other is the recorded-* run"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::two_messages_of_the_same_text_are_found_one_above_the_other",
-      "hash": "bc0af27fe984ac1c",
-      "reason": "asserts in_order finds a repeated notice twice; the other is a dash and cursor on screens"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::dashes_circled_numbers_and_cursors_fold_together",
       "hash": "dc693d2b28e2f3ec",
       "reason": "asserts fold over dashes, circled numbers and cursors; the other is a chat whose messages are another group's"
@@ -793,9 +793,15 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::contacts::an_unnamed_group_answers_its_members_names_and_no_name_of_its_own",
-      "hash": "55485527020b3f04",
-      "reason": "it needs an account with an unnamed group; no_decrypted_byte_is_written asserts the exact listing of another account, which that group would change, so the setups conflict"
+      "test": "wxread-leave::tests::the_leave_is_told_by_membership_alone",
+      "hash": "ec8047dfbc5048a2",
+      "reason": "asserts left() over memberships and not_confirmed's line; the other is the CLI's wait on a database"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_notice_the_account_wrote_after_ok_tells_it_left",
+      "hash": "93641ed69c63f336",
+      "reason": "asserts left_by_notice over each field of the notice; the other asserts where it is looked for"
     }
   ],
   "kept_files": [
@@ -1057,7 +1063,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 780,
-      "test_seconds": 61.516
+      "test_seconds": 62.3
     }
   }
 }
