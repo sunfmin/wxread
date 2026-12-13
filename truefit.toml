@@ -221,7 +221,7 @@ check = ["test what_was_said_directly_is_from_its_sayer_in_the_chat_with_the_oth
 name = "a-missing-favorite-says-to-open-it"
 says = "WeChat downloads a favorite's file only when it is opened in its Favorites, so most are missing; the fix says to open that favorite."
 source = "docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md:15"
-check = ["test what_wechat_does_not_hold_says_how_to_make_it_fetch_it, a_favorites_file_wechat_does_not_hold_is_missing_with_its_thumbnail_and_fix"]
+check = ["test what_wechat_does_not_hold_says_how_to_make_it_fetch_it, a_favorites_file_is_written_unsealed_as_the_file_it_is_or_missing_with_its_thumbnail_and_fix"]
 
 [[promise]]
 name = "keys-without-favorites-say-to-open-favorites"
