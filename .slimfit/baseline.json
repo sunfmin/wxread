@@ -924,6 +924,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "deep already: a pure crate checked by Flux whose interface the effect crate uses is found, page and answer with Query, Cursor and Index; how the index's hits and the unindexed messages are searched by one text, merged without overlap and paged by cursor is all behind them, and its tests go through that interface; its churn is new message kinds made searchable, each a change in this one place"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/contacts/src/lib.rs",
+      "prod_lines": 322,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "a pure crate whose functions each answer one thing a command shows (display names, query, paging, a group and its members, the members' names from ext_buffer) with no reads or writes; its churn was features (unnamed groups, chats --with) and Flux-checkable loops, not a shallow interface"
     }
   ],
   "kept_spans": [
