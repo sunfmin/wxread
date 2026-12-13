@@ -555,33 +555,40 @@ fn a_wal_that_cannot_be_read_is_named_with_the_fix() {
 #[test]
 fn a_chat_no_database_holds_a_folder_or_a_database_the_keys_lack_is_refused_with_its_fix() {
     let world = World::new();
-    let account = account(&world);
+    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
+    let mut second = Said::text("wxid_amy", 2, T, "wxid_amy", "later");
+    second.db = "message_1";
+    account.messages = vec![Said::text("wxid_amy", 1, T - 1, "wxid_amy", "first"), second];
+    account.write();
     let keys = account.all_keys();
-    for (chat, says, lacks) in [
-        (Some("wxid_nobody"), ["no messages of chat wxid_nobody", "`wxread chats`"], None),
-        (None, ["pass --chat <id>", "`wxread chats`"], None),
-        (
-            Some("brandsessionholder"),
-            ["is WeChat's folder", "`wxread articles`"],
-            Some("an id `wxread chats` lists"),
-        ),
-        (
-            Some("brandservicesessionholder"),
-            ["is WeChat's folder", "`wxread articles`"],
-            Some("an id `wxread chats` lists"),
-        ),
-        (
-            Some("@placeholder_foldgroup"),
-            ["is WeChat's folder", "`wxread chats`"],
-            Some("an id `wxread chats` lists"),
-        ),
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    for (args, says) in [
+        (&["messages", "--chat", "wxid_nobody"][..], "no messages of chat wxid_nobody"),
+        (&["messages"], "pass --chat <id>"),
     ] {
-        let args: Vec<&str> =
-            ["messages"].into_iter().chain(chat.into_iter().flat_map(|c| ["--chat", c])).collect();
-        let error = world.run(&args, &[("WXREAD_KEYS", &keys)]).error();
-        assert!(says.iter().all(|s| error.contains(s)), "{chat:?}: {error}");
-        assert!(!lacks.is_some_and(|l| error.contains(l)), "{chat:?}: {error}");
+        let error = world.run(args, &env).error();
+        assert!(error.contains(says) && error.contains("`wxread chats`"), "{args:?}: {error}");
     }
+    let out = world.root.join("voice.wav");
+    for (folder, read_with) in [
+        ("brandsessionholder", "`wxread articles`"),
+        ("brandservicesessionholder", "`wxread articles`"),
+        ("@placeholder_foldgroup", "`wxread chats`"),
+    ] {
+        for args in [
+            &["messages", "--chat", folder][..],
+            &["voice", "1", "--chat", folder, "--out", out.to_str().unwrap()],
+            &["search", "first", "--chat", folder],
+        ] {
+            let error = world.run(args, &env).error();
+            assert!(
+                error.contains("is WeChat's folder") && error.contains(read_with),
+                "{args:?}: {error}"
+            );
+            assert!(!error.contains("an id `wxread chats` lists"), "{args:?}: {error}");
+        }
+    }
+    assert!(!out.exists(), "refused voice requests write nothing");
     let keys = account.keys(&[CONTACT_DB, "message/message_0.db"]);
     let error = world.run(&["messages", "--chat", "wxid_amy"], &[("WXREAD_KEYS", &keys)]).error();
     assert!(
