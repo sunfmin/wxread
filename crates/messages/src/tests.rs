@@ -188,6 +188,10 @@ fn a_forward_has_each_message_in_order_nested_ones_flattened_with_where_they_sit
     ] } });
     assert_eq!(read(app(19), &forward(ITEMS, true)), expected);
     assert_eq!(read(app(19), &forward(ITEMS, false)), expected);
+    let nested = ITEMS
+        .replace("<recordxml>", "<recordxml><![CDATA[")
+        .replace("</recordxml>", "]]></recordxml>");
+    assert_eq!(read(app(19), &forward(&nested, false)), expected, "recordxml as CDATA");
 }
 
 #[test]
