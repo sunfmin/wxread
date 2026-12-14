@@ -137,7 +137,7 @@ WeChat's own index of the chats' messages, the text it searches each by; the new
 _Avoid_: FTS, search index, fts db
 
 **Media**:
-A file a message or a Moment carries rather than holds: an image, a video, a voice message, a file; one of them a medium.
+Images, videos, voice messages and other files a message, Moment or favorite carries. For each medium the reader returns file or thumbnail bytes in memory, reports it missing or explains the error.
 _Avoid_: attachment, resource
 
 **Re-signing**:
@@ -149,11 +149,11 @@ The text WeChat heard in a voice message, made only when the account chose to co
 _Avoid_: transcript, speech-to-text, caption
 
 **Thumbnail**:
-The small copy WeChat keeps of an image or a video beside its file, often when it holds no file.
+A small copy of an image or video that WeChat may keep even when the file is missing.
 _Avoid_: preview, thumb
 
 **Missing**:
-A media message's or a favorite's file, or an avatar, that WeChat on this Mac does not hold (it never downloaded it, or cleared it): an answer, not an error, with the thumbnail when there is one and what makes WeChat fetch it.
+WeChat on this Mac never fetched a file or avatar, or cleared it. The answer gives the thumbnail if available and tells how to fetch the original.
 _Avoid_: not found, absent, deleted
 
 **Favorite**:

@@ -89,21 +89,9 @@ fn fetched(
         return sticker(&asked.id, md5.as_deref(), url.as_deref(), &asked.out);
     }
     let at = wxread_answer::rfc3339(found.row.create_time).unwrap_or_default();
-    let mut key = None;
-    let bytes = |thumbnail: bool, key: &mut _| -> anyhow::Result<Option<Vec<u8>>> {
-        match media {
-            Media::Voice => Ok(media::voices(account, None, Some(server_id))?
-                .into_iter()
-                .next()
-                .map(|(_, sound)| sound)),
-            _ => match media::find(&account.dir(), media, &found.chat_dir, thumbnail) {
-                Some(path) if media.sealed() => media::decrypted(account, &path, key).map(Some),
-                Some(path) => media::read(&path).map(Some),
-                None => Ok(None),
-            },
-        }
-    };
-    if let Some(bytes) = bytes(asked.thumbnail, &mut key)? {
+    let bytes =
+        |thumbnail| media::message_bytes(account, media, &found.chat_dir, server_id, thumbnail);
+    if let Some(bytes) = bytes(asked.thumbnail)? {
         return media::write(&asked.out, &bytes);
     }
     // A note's item is fetched by opening its message.
@@ -112,7 +100,7 @@ fn fetched(
         let fix = wxread_media::thumbnail_fix(media.kind(), &message, &found.chat, &at);
         return Ok(missing(None, &fix));
     }
-    let thumbnail = if media.has_thumbnail() { bytes(true, &mut key)? } else { None };
+    let thumbnail = if media.has_thumbnail() { bytes(true)? } else { None };
     let written = thumbnail.map(|t| media::write(&asked.out, &t)).transpose()?;
     let fix = wxread_media::fetch_fix(media.kind(), &message, &found.chat, &at, written.is_some());
     Ok(missing(written, &fix))
@@ -141,18 +129,7 @@ fn moment(world: &World, asked: &Asked, id: MediaId) -> anyhow::Result<Value> {
         .unwrap_or(&moment.author.id);
     let at = moment.at.as_deref().unwrap_or("an unknown time");
     let source = format!("{author}'s Moment of {at} (in WeChat's Moments)");
-    let mut key = None;
-    let dir = account.dir();
-    // Both a Moment's kinds, image and video, have a thumbnail.
-    let mut bytes = |thumbnail: bool| -> anyhow::Result<Option<Vec<u8>>> {
-        match media::find(&dir, media, "", thumbnail) {
-            Some(path) if media.sealed() => {
-                media::unsealed(&account, &path, &mut key, &source).map(Some)
-            }
-            Some(path) => media::read(&path).map(Some),
-            None => Ok(None),
-        }
-    };
+    let bytes = |thumbnail| media::moment_bytes(&account, media, thumbnail, &source);
     if let Some(bytes) = bytes(asked.thumbnail)? {
         return media::write(&asked.out, &bytes);
     }
@@ -179,22 +156,14 @@ fn favorite(world: &World, asked: &Asked) -> anyhow::Result<Value> {
         return Err(anyhow!(wxread_favorites::no_thumbnail(&id, stored.kind)));
     }
     let source = format!("favorite {} (in Favorites, 收藏)", id.favorite);
-    let dir = account.dir();
-    let mut key = None;
-    let mut bytes = |path: Option<&String>| -> anyhow::Result<Option<Vec<u8>>> {
-        match path.map(|p| dir.join(p)).filter(|p| p.is_file()) {
-            Some(p) => media::unsealed(&account, &p, &mut key, &source).map(Some),
-            None => Ok(None),
-        }
-    };
-    let wanted = if asked.thumbnail { stored.thumbnail.as_ref() } else { Some(&stored.file) };
-    if let Some(bytes) = bytes(wanted)? {
+    let bytes = |thumbnail| media::favorite_bytes(&account, &stored, thumbnail, &source);
+    if let Some(bytes) = bytes(asked.thumbnail)? {
         return media::write(&asked.out, &bytes);
     }
     if asked.thumbnail {
         return Ok(missing(None, &wxread_favorites::fetch_fix(&id, stored.kind, true, false)));
     }
-    let thumbnail = bytes(stored.thumbnail.as_ref())?;
+    let thumbnail = bytes(true)?;
     let written = thumbnail.map(|t| media::write(&asked.out, &t)).transpose()?;
     let fix = wxread_favorites::fetch_fix(&id, stored.kind, false, written.is_some());
     Ok(missing(written, &fix))

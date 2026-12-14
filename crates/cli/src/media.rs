@@ -47,7 +47,7 @@ fn months(dir: &Path) -> Vec<PathBuf> {
 /// The files of `media`, a message of the chat whose directory is
 /// `chat_dir`, under the account directory `dir` that are its file, or
 /// with `thumbnail` its thumbnail: the one to take, if one is there.
-pub fn find(dir: &Path, media: &Media, chat_dir: &str, thumbnail: bool) -> Option<PathBuf> {
+fn find(dir: &Path, media: &Media, chat_dir: &str, thumbnail: bool) -> Option<PathBuf> {
     let shelf = dir.join(media.shelf(chat_dir)?);
     let names = media.names(thumbnail);
     let sized = |path: PathBuf| {
@@ -92,7 +92,7 @@ pub fn held(
 }
 
 /// The account's media databases, by their path under db_storage.
-pub fn media_dbs(account: &Account) -> anyhow::Result<Vec<String>> {
+fn media_dbs(account: &Account) -> anyhow::Result<Vec<String>> {
     let mut found: Vec<(u32, String)> = account
         .databases()?
         .into_iter()
@@ -138,7 +138,7 @@ fn voice_rows(
 /// kvcomm file's code and the account's id, the one that opens the
 /// account's first image sealed under one, a message's, else a favorite's
 /// thumbnail, else a Moment's image; None when none does.
-pub fn image_key(account: &Account) -> Option<ImageKey> {
+fn image_key(account: &Account) -> Option<ImageKey> {
     let attach = account.dir().join("msg/attach");
     let images = months(&attach).into_iter().flat_map(|chat| months(&chat)).map(|m| m.join("Img"));
     let thumbs = months(&account.dir().join(wxread_favorites::SHELF).join("thumb"));
@@ -193,52 +193,78 @@ fn kvcomm_place(account: &Account) -> (PathBuf, bool) {
     }
 }
 
-/// An image `.dat` at `path`, decrypted in memory, `key` finding the
-/// account's image key when it is sealed under one.
-pub fn decrypted(
+/// The requested file or thumbnail of a message or note item. Stickers
+/// come from the CDN separately. A message image must decode as an image.
+pub(crate) fn message_bytes(
     account: &Account,
-    path: &Path,
-    key: &mut Option<Option<ImageKey>>,
-) -> anyhow::Result<Vec<u8>> {
-    let dat = read(path)?;
-    let key = key_of(account, &dat, key)?;
-    let path = path.display().to_string();
-    image::decrypt(&dat, key.as_ref())
-        .map_err(|r| anyhow!(wxread_media::image_refused(&path, r, "the message")))
+    media: &Media,
+    chat_dir: &str,
+    server_id: i64,
+    thumbnail: bool,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    if let Media::Voice = media {
+        return Ok(voices(account, None, Some(server_id))?
+            .into_iter()
+            .next()
+            .map(|(_, sound)| sound));
+    }
+    let Some(path) = find(&account.dir(), media, chat_dir, thumbnail) else {
+        return Ok(None);
+    };
+    let dat = read(&path)?;
+    if !media.sealed() {
+        return Ok(Some(dat));
+    }
+    let key = key_of(account, &dat)?;
+    image::decrypt(&dat, key.as_ref()).map(Some).map_err(|r| {
+        anyhow!(wxread_media::image_refused(&path.display().to_string(), r, "the message"))
+    })
 }
 
-/// A favorite's file at `path` in memory: unsealed when WeChat sealed it
-/// (an image, a note, a PDF alike), `key` finding the account's image key
-/// when it is sealed under one; else as it is. `source` names the
-/// favorite, which a refusal says to open.
-pub fn unsealed(
+/// A Moment's cached file or thumbnail. Its images may already be plain.
+pub(crate) fn moment_bytes(
     account: &Account,
-    path: &Path,
-    key: &mut Option<Option<ImageKey>>,
+    media: &Media,
+    thumbnail: bool,
     source: &str,
-) -> anyhow::Result<Vec<u8>> {
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let Some(path) = find(&account.dir(), media, "", thumbnail) else {
+        return Ok(None);
+    };
+    if media.sealed() { unsealed(account, &path, source).map(Some) } else { read(&path).map(Some) }
+}
+
+/// A favorite's item or its thumbnail. Even a note or PDF may be sealed.
+pub(crate) fn favorite_bytes(
+    account: &Account,
+    stored: &wxread_favorites::Stored,
+    thumbnail: bool,
+    source: &str,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let name = if thumbnail { stored.thumbnail.as_ref() } else { Some(&stored.file) };
+    name.map(|n| account.dir().join(n))
+        .filter(|p| p.is_file())
+        .map(|p| unsealed(account, &p, source))
+        .transpose()
+}
+
+/// A file as it is, unsealed in memory when WeChat sealed it.
+fn unsealed(account: &Account, path: &Path, source: &str) -> anyhow::Result<Vec<u8>> {
     let dat = read(path)?;
     if !image::is_sealed(&dat) {
         return Ok(dat);
     }
-    let key = key_of(account, &dat, key)?;
-    let path = path.display().to_string();
+    let key = key_of(account, &dat)?;
     image::unseal(&dat, key.as_ref())
-        .map_err(|r| anyhow!(wxread_media::image_refused(&path, r, source)))
+        .map_err(|r| anyhow!(wxread_media::image_refused(&path.display().to_string(), r, source)))
 }
 
-/// The image key `dat` is sealed under, found once: None for one that
-/// needs none.
-fn key_of(
-    account: &Account,
-    dat: &[u8],
-    key: &mut Option<Option<ImageKey>>,
-) -> anyhow::Result<Option<ImageKey>> {
+/// Only a file that needs an image key looks for one.
+fn key_of(account: &Account, dat: &[u8]) -> anyhow::Result<Option<ImageKey>> {
     if !image::needs_key(dat) {
         return Ok(None);
     }
-    let found = *key.get_or_insert_with(|| image_key(account));
-    let found = found.ok_or_else(|| {
+    let found = image_key(account).ok_or_else(|| {
         let (place, windows) = kvcomm_place(account);
         anyhow!(wxread_media::no_image_key(account.id(), &place.display().to_string(), windows))
     })?;
