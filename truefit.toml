@@ -197,7 +197,7 @@ check = ["test without_wechats_index_every_message_is_read_and_the_same_are_foun
 name = "an-index-entry-is-answered-only-by-its-row"
 says = "An entry does not name its database, so where two ranges hold its `local_id` each is tried, and only a row whose time and order match the entry is answered; an entry whose message is gone (deleted since) answers nothing."
 source = "docs/adr/0009-search-reads-wechats-index-entries-and-reads-the-rest-message-by-message.md:12"
-check = ["test the_index_answers_what_it_covers_newest_first"]
+check = ["test the_index_covers_unambiguous_ranges_and_returns_their_hits_newest_first"]
 
 [[promise]]
 name = "a-favorite-is-its-kind-never-dropped"

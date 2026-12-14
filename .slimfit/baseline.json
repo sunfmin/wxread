@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11614,
-      "tests": 476,
+      "test_lines": 11610,
+      "tests": 474,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8551,
+      "covered_lines": 8553,
       "uncovered_lines": 763
     }
   },
@@ -790,6 +790,30 @@
       "test": "silk::decode::a_voice_asked_for_at_another_rate_is_resampled_to_it",
       "hash": "5f697455fcc0f3c1",
       "reason": "The resampler unit test counts outputs from 80 synthetic samples at 16 to 12 kHz. Decoding the encoded 24 kHz tone at 16 kHz checks 19,200 samples and 437 to 443 rising crossings through the public decoder. The rates, input and pitch check require a separate decode."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::paging_returns_each_message_once",
+      "hash": "19a6711527b831d8",
+      "reason": "Generated hits repeat across two databases, three chats and tied times. Bounded pages and parsed cursors must reconstruct the entire generated order at limits 1 through 6. A fixed CLI result set cannot supply those cases."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::whitespace_in_the_query_or_the_text_never_decides_a_match",
+      "hash": "1c94516391d28a71",
+      "reason": "Generated substrings, positions and whitespace including ideographic spaces exercise three match invariants with shrinking. Folding them into the literal examples would lose the generated cases or obscure the failing counterexample."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::a_page_is_newest_first_across_chats_each_once",
+      "hash": "a40476f90dcdebe4",
+      "reason": "A duplicate hit and three rows tied on the same second and local ID pin exact chat and database tie breaks, exact and short page cursors and a time range. The unindexed CLI account has distinct times and lacks duplicate hits, and the property derives its expected order from page itself."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::an_answer_is_the_message_with_its_chat_and_what_matched",
+      "hash": "4d141f59a8f70b1b",
+      "reason": "The help test compares field names on a different CLI message. This answer checks every JSON value with Amy's remark and the empty chat display name when none is supplied. Both display inputs require the pure interface."
     }
   ],
   "kept_files": [
@@ -1059,8 +1083,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 765,
-      "test_seconds": 31.248
+      "uncovered_lines": 763,
+      "test_seconds": 31.74
     }
   }
 }
