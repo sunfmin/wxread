@@ -2,7 +2,9 @@
 //! repo of its own with a bare origin, against tests/release/stand-in for gh
 //! and the build's programs: a cut commits its version and tags it, runs again
 //! a run GitHub never gave a runner, and one whose run fails or does not finish
-//! takes its tag away again, here and on origin; and the SKILL.md the repo
+//! takes its tag away again, here and on origin; the formula's desc, this
+//! crate's description, refused when it breaks the tap's standard, and its
+//! `# audience: agent` beside the agent skill; and the SKILL.md the repo
 //! ships.
 
 use std::path::{Path, PathBuf};
@@ -31,8 +33,20 @@ fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 /// `release.sh <args>` in a repo at version 1.2.2, whose `gh run view`
-/// answers `views` in turn, with `env`.
+/// answers `views` in turn, with `env`: this crate's description, and the
+/// agent skill.
 fn release(args: &[&str], views: &[&str], env: &[(&str, &str)]) -> Ran {
+    release_with(env!("CARGO_PKG_DESCRIPTION"), true, args, views, env)
+}
+
+/// `release`, the cli's description `desc`, the agent skill there if `skill`.
+fn release_with(
+    desc: &str,
+    skill: bool,
+    args: &[&str],
+    views: &[&str],
+    env: &[(&str, &str)],
+) -> Ran {
     let root = tempfile::tempdir().unwrap();
     let (repo, origin, bin, state) = (
         root.path().join("repo"),
@@ -52,6 +66,13 @@ fn release(args: &[&str], views: &[&str], env: &[(&str, &str)]) -> Ran {
     )
     .unwrap();
     std::fs::write(repo.join("Cargo.lock"), "").unwrap();
+    std::fs::create_dir_all(repo.join("crates/cli")).unwrap();
+    let cli = format!("[package]\nname = \"wxread\"\ndescription = \"{desc}\"\n");
+    std::fs::write(repo.join("crates/cli/Cargo.toml"), cli).unwrap();
+    if skill {
+        std::fs::create_dir_all(repo.join("skills/wxread")).unwrap();
+        std::fs::write(repo.join("skills/wxread/SKILL.md"), SKILL).unwrap();
+    }
     std::fs::write(repo.join(".gitignore"), "target/\ndist/\n").unwrap();
     for tool in ["gh", "rustup", "cargo", "lipo", "ruby", "arch", "sleep"] {
         std::os::unix::fs::symlink(here.join("tests/release/stand-in"), bin.join(tool)).unwrap();
@@ -149,6 +170,45 @@ fn a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula() {
     ] {
         assert!(formula.contains(line), "{line}: {formula}");
     }
+    // the desc's one home is this crate's description; the skill makes it an
+    // agent's tool
+    let desc = format!("  desc \"{}\"\n", env!("CARGO_PKG_DESCRIPTION"));
+    assert!(formula.contains(&desc), "{desc}: {formula}");
+    assert_eq!(formula.lines().filter(|l| *l == "# audience: agent").count(), 1, "{formula}");
+}
+
+#[test]
+fn a_repo_without_its_agent_skill_writes_no_audience_marker() {
+    let ran = release_with("Does a thing", false, &["cut", "v1.2.3"], &["completed success"], &[]);
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    let formula = std::fs::read_to_string(ran.repo.join("dist/wxread.rb")).unwrap();
+    assert!(!formula.contains("# audience"), "{formula}");
+}
+
+/// One standard for every formula's desc: what the tool does, in at most 80
+/// characters, not its name, not a binary or a command parser, no period.
+#[test]
+fn the_dry_run_refuses_a_desc_the_tap_does_not_take() {
+    let long = "a".repeat(81);
+    for (desc, why) in [
+        ("The x binary: parses a command", "says 'binary'"),
+        ("Parses a command line", "says 'parses a command'"),
+        ("", "is empty"),
+        ("wxread reads WeChat", "starts with the tool's name, wxread"),
+        ("Reads WeChat.", "ends with a period"),
+        (long.as_str(), "is over 80 characters"),
+    ] {
+        let ran = release(&["desc", desc], &[], &[]);
+        assert_eq!(ran.code, 1, "{desc}: {}", ran.said);
+        assert!(ran.said.contains(&format!("the desc '{desc}' {why}")), "{desc}: {}", ran.said);
+        let built = release_with(desc, true, &["build", "v1.2.2", "out"], &[], &[]);
+        assert_eq!(built.code, 1, "{desc}: {}", built.said);
+        assert!(built.said.contains(why), "{desc}: {}", built.said);
+        assert!(!built.argv.contains("cargo build"), "{desc}: {}", built.argv);
+    }
+    let ran = release(&["desc"], &[], &[]);
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    assert_eq!(ran.said, format!("{}\n", env!("CARGO_PKG_DESCRIPTION")));
 }
 
 const NO_RUNNER: &str = "release: failure: The job was not acquired by Runner of type hosted";
@@ -242,7 +302,10 @@ fn a_build_refuses_what_is_not_cargos_version_tag() {
         (&["build", "v1.2", "out"][..], "'v1.2' is not a version tag vX.Y.Z"),
         (&["cut", "release"][..], "'release' is not a version tag vX.Y.Z"),
         (&["build", "v1.2.3", "out"][..], "v1.2.3 is not v1.2.2, the version in Cargo.toml"),
-        (&["publish"][..], "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z>"),
+        (
+            &["publish"][..],
+            "usage: release.sh build <vX.Y.Z> <outdir> | desc [<text>] | cut <vX.Y.Z>",
+        ),
     ] {
         let ran = release(args, &[], &[]);
         assert_ne!(ran.code, 0, "{args:?}: {}", ran.said);

@@ -62,9 +62,10 @@ STUB
 # v1.2.3, which must fail, its calls in $work/<name>/calls.
 try_cut() {
   local dir=$work/$1
-  mkdir -p "$dir/repo/packaging"
+  mkdir -p "$dir/repo/packaging" "$dir/repo/crates/cli"
   cp "$here/release.sh" "$dir/repo/packaging/"
   printf '[workspace.package]\nversion = "1.2.3"\n' >"$dir/repo/Cargo.toml"
+  printf '[package]\ndescription = "Does a thing"\n' >"$dir/repo/crates/cli/Cargo.toml"
   : >"$dir/calls"
   [ "$2" = none ] || touch "$dir/release"
   if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_BUILD=$3 \
