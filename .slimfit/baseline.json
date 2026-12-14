@@ -2,7 +2,7 @@
   "suites": {
     "rust": {
       "prod_lines": 14758,
-      "test_lines": 11649,
+      "test_lines": 11659,
       "tests": 475,
       "failures": 0,
       "test_seconds": 24.991,

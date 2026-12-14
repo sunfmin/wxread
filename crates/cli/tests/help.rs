@@ -570,6 +570,17 @@ fn messages_and_search_help_say_what_a_solitaire_is() {
 }
 
 #[test]
+fn search_help_lists_each_kind_once_across_searched_and_unsearched_messages() {
+    let help = help_of("search");
+    let kinds = part(&help, "What a message is searched by");
+    for kind in wxread_messages::Kind::ALL {
+        let item = format!("- `{}`: ", kind.name());
+        let count = kinds.iter().filter(|line| line.starts_with(&item)).count();
+        assert_eq!(count, 1, "search --help must list {} exactly once", kind.name());
+    }
+}
+
+#[test]
 fn resign_answers_exactly_the_keys_its_help_names() {
     // The object the command prints is the pure crate's answer;
     // tests/resign.rs runs the command itself against a signed app.
