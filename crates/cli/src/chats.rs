@@ -9,7 +9,7 @@ use anyhow::anyhow;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use wxread_answer::Limit;
-use wxread_chats::{Contact, Contacts, Cursor, Kind, Rooms, Row};
+use wxread_chats::{Contacts, Cursor, Kind, Rooms, Row};
 use wxread_contacts::Room;
 use wxread_messages::RECENT;
 use wxread_schema::{CONTACT_DB, SESSION_DB};
@@ -40,7 +40,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let account = Account::open(world, asked.account.as_deref(), &needed)?;
     let sessions = account.database(SESSION_DB)?;
     let contact_db = account.database(CONTACT_DB)?;
-    let contacts = contacts(&account)?;
+    let contacts = crate::contacts::Contacts::read(account.id(), &contact_db)?.for_chats();
     let rooms = rooms(&contact_db)?;
     let rows = rows(&sessions, &contacts)?;
     let query = asked.query.as_deref();
@@ -141,16 +141,6 @@ fn rows(sessions: &Connection, contacts: &Contacts) -> anyhow::Result<Vec<Row>> 
         .and_then(Iterator::collect)
         .map_err(sql)?;
     Ok(rows)
-}
-
-/// What the account calls each contact, by its id: an unnamed group by
-/// its members' names.
-fn contacts(account: &Account) -> anyhow::Result<Contacts> {
-    let rows = crate::contacts::contacts(account, false)?;
-    Ok(rows
-        .into_iter()
-        .map(|(id, r)| (id, Contact { remark: r.remark, nick_name: r.name, members: r.members }))
-        .collect())
 }
 
 /// The members of every group `chatroom_member` or `chat_room` keeps a

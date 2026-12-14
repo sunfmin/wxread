@@ -16,10 +16,9 @@ use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail};
-use rusqlite::Connection;
 use serde_json::{Value, json};
 use wxread_answer::Limit;
-use wxread_contacts::{Contacts, Group};
+use wxread_contacts::Group;
 use wxread_leave::{
     COMPARED, IDLE_SECONDS, IDLE_WAIT_SECONDS, LEFT_WAIT_SECONDS, Look, Mode, Move, Newest,
     Outcome, POLL_MILLIS, Path, Refusal, Said, Target, WeChat,
@@ -28,7 +27,7 @@ use wxread_messages::{Order, Range, Start};
 use wxread_schema::CONTACT_DB;
 
 use crate::account::Account;
-use crate::contacts::{contacts, group_in, members, own_id};
+use crate::contacts::{Contacts, members};
 use crate::media::MEDIA_DB_PATHS;
 use crate::store::{MESSAGE_DBS, MessageDb, NoMessages, Part, Store};
 use crate::world::World;
@@ -64,9 +63,8 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
         Account::open(world, asked.account.as_deref(), &[CONTACT_DB, MESSAGE_DBS, MEDIA_DB_PATHS])?;
     // Every database is read out of its file once a run, here: only the
     // membership after a leave is read again.
-    let contacts = contacts(&account, false)?;
-    let own = own_id(&account, &contacts);
     let contact_db = account.database(CONTACT_DB)?;
+    let contacts = Contacts::read(account.id(), &contact_db)?;
     let store = Store::open(&account, &contact_db)?;
     let mut read = Vec::new();
     let mut faults = Vec::new();
@@ -74,7 +72,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     // the account leaving is looked for.
     let mut holding: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for id in &ids {
-        match target(&contact_db, &contacts, &own, &store, id) {
+        match target(&contacts, &store, id) {
             Ok(target) => read.push(target),
             Err(e) => faults.push(format!("{e:#}")),
         }
@@ -83,6 +81,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     if !faults.is_empty() {
         bail!("{}", faults.join("; and "));
     }
+    let own = contacts.own;
     let read_in = began.elapsed();
     let mut groups: Vec<Value> =
         read.iter().map(|(group, last, _)| group_json(group, last)).collect();
@@ -221,18 +220,15 @@ fn ids(given: &[String]) -> anyhow::Result<Vec<String>> {
     Ok(ids)
 }
 
-/// The group `id`, read out of `db` (whose contacts are `contacts`, the
-/// account's own id `own`), its newest message as `store` reads it (null
-/// for none), and it as a leave's target, with its newest messages; None
-/// when the account is not among its members.
+/// Group `id`, its newest message (null for none), and its leave target
+/// with the newest messages if the account is still a member.
 fn target(
-    db: &Connection,
-    contacts: &Contacts,
-    own: &str,
+    contacts: &Contacts<'_>,
     store: &Store<'_>,
     id: &str,
 ) -> anyhow::Result<(Group, Value, Option<Target>)> {
-    let group = group_in(db, contacts, id, own)?;
+    let group = contacts.group(id)?;
+    let own = &contacts.own;
     let limit = Limit::new(COMPARED).ok_or_else(|| anyhow!("no page holds {COMPARED} messages"))?;
     let range = Range::parse(None, None).map_err(|e| anyhow!(e))?;
     let newest = match store.page(id, range, Start::First(Order::NewestFirst), limit) {

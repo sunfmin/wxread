@@ -41,6 +41,15 @@ const OPUS: &[u8] = b"#!OPUS_RAW_V1\x02\x01\0 the sound";
 const PDF: &[u8] = b"%PDF-1.7 topo";
 const STICKER: &[u8] = b"GIF89a the sticker";
 
+#[test]
+fn unreadable_media_names_the_file_and_points_to_doctor() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("missing.dat");
+    let error = wxread::media::read(&path).unwrap_err().to_string();
+    assert!(error.starts_with(&format!("{} cannot be read (", path.display())), "{error}");
+    assert!(error.contains("run `wxread doctor`"), "{error}");
+}
+
 /// Serves `STICKER` at `/s`, other bytes at `/bad`, and nothing else,
 /// as WeChat's CDN would, for as long as the tests run; its address.
 fn cdn() -> String {
@@ -86,6 +95,44 @@ fn said(id: i64, local_type: i64, content: &str, packed: Vec<u8>) -> Said {
 
 fn image(id: i64, name: &str) -> Said {
     said(id, 3, r#"<msg><img md5="m"/></msg>"#, field(3, &field(4, name.as_bytes())))
+}
+
+#[test]
+fn a_truncated_file_names_its_source_and_never_falls_back_to_the_thumbnail() {
+    let world = World::new();
+    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
+    account.messages = vec![image(9101, "img1")];
+    account.favorites = vec![crate::synthetic::Saved {
+        id: 3,
+        fav_type: 2,
+        saved: T,
+        from: GROUP,
+        sender: "wxid_bob",
+        content: r#"<favitem type="2"><datalist><dataitem datatype="2" dataid="img1"/></datalist></favitem>"#.into(),
+    }];
+    let dir = format!("msg/attach/{}/2025-10/Img", wxread_media::chat_dir(GROUP));
+    let thumb = seal(&jpeg(1, 300), Format::V1 { xor: 0 });
+    let short = thumb[..32].to_vec();
+    account.files = vec![
+        (format!("{dir}/img1.dat"), short.clone()),
+        (format!("{dir}/img1_t.dat"), thumb.clone()),
+        (wxread_favorites::path("img1", None, "data"), short),
+        (wxread_favorites::path("img1", None, "thumb"), thumb),
+    ];
+    account.write();
+    let keys = world.file("keys.json", &account.all_keys());
+    let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys)).unwrap();
+    for (id, remedy) in [("9101", "open the message"), ("fav:3:img1", "open favorite 3")] {
+        let asked = wxread::file::Asked {
+            id: id.into(),
+            account: None,
+            thumbnail: false,
+            out: out(&world, "result"),
+        };
+        let error = wxread::file::get(&wx, &asked).unwrap_err().to_string();
+        assert!(error.contains("is cut short") && error.contains(remedy), "{id}: {error}");
+        assert!(!asked.out.exists(), "{id} wrote a file");
+    }
 }
 
 fn sticker(id: i64, url: &str, md5: &str) -> Said {

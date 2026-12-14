@@ -26,15 +26,18 @@ The secret that opens one database; each database has its own, and only the runn
 _Avoid_: password, passphrase, DB key
 
 **Contact**:
-A WeChat identity the account knows, by its id: a person, a group, or an official account (its id `gh_…`).
+A person, group or official account (`gh_…`) known by id.
 _Avoid_: friend, buddy
 
+**Contacts**:
+One database read supplies names, group members and notices. `group leave` reads membership afresh when checking for a departure.
+
 **Group**:
-A contact that is many people in one chat, its id `<n>@chatroom`, with an owner, its members and a notice.
+A contact (`<n>@chatroom`) with an owner, members and a notice in one chat.
 _Avoid_: chatroom, room, group chat
 
 **Member**:
-A person in a group, whether or not the account has them as a contact, with the name they set in that group, if any.
+Someone in a group, possibly outside the account's contacts, with any name they set there.
 _Avoid_: participant, user
 
 **Leave**:
@@ -54,7 +57,7 @@ What the account calls a contact, set by the account and seen only by it (备注
 _Avoid_: alias, nickname, note
 
 **Display name**:
-A contact's name as WeChat shows it: the account's remark, else their name in the group it is shown in, else their own name, else the name the message or post gives them. A group with no name of its own is shown by its members' display names. Every answer names a person, group, official account or chat as `{id, display_name}` (docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md).
+WeChat uses the first available name in this order — the account's remark, the name in this group, the contact's own name, then the name on the message or post. An unnamed group uses its members' display names. Every answer names a person, group, official account or chat as `{id, display_name}` (docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md).
 _Avoid_: name, label, shown name
 
 **Official account**:
@@ -137,7 +140,7 @@ WeChat's own index of the chats' messages, the text it searches each by; the new
 _Avoid_: FTS, search index, fts db
 
 **Media**:
-A file a message or a Moment carries rather than holds: an image, a video, a voice message, a file; one of them a medium.
+Images, videos, voice messages and other files a message, Moment or favorite carries. For each medium the reader returns file or thumbnail bytes in memory, reports it missing or explains the error.
 _Avoid_: attachment, resource
 
 **Re-signing**:
@@ -149,11 +152,11 @@ The text WeChat heard in a voice message, made only when the account chose to co
 _Avoid_: transcript, speech-to-text, caption
 
 **Thumbnail**:
-The small copy WeChat keeps of an image or a video beside its file, often when it holds no file.
+A small copy of an image or video that WeChat may keep even when the file is missing.
 _Avoid_: preview, thumb
 
 **Missing**:
-A media message's or a favorite's file, or an avatar, that WeChat on this Mac does not hold (it never downloaded it, or cleared it): an answer, not an error, with the thumbnail when there is one and what makes WeChat fetch it.
+WeChat on this Mac never fetched a file or avatar, or cleared it. The answer gives the thumbnail if available and tells how to fetch the original.
 _Avoid_: not found, absent, deleted
 
 **Favorite**:

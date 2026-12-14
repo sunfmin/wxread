@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14787,
-      "test_lines": 11588,
-      "tests": 483,
+      "prod_lines": 14791,
+      "test_lines": 11636,
+      "tests": 474,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8537,
-      "uncovered_lines": 780
+      "covered_lines": 8550,
+      "uncovered_lines": 761
     }
   },
   "loosened": [
@@ -34,27 +34,9 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::messages::from_and_to_bound_the_times_read",
-      "hash": "55634e4221091aab",
-      "reason": "Its other_test (a_page_with_no_voice_message_reads_no_media_database) checks a different behaviour on a different setup: an account rewritten with a voice and keys that withhold the media database, where from_and_to needs every key over the plain account; folding one into the other changes the account or keys the other reads, and a merged test would hide whether time bounds or lazy media reading failed."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
-      "hash": "144b1a78d5ceb05f",
-      "reason": "No assertion maps onto a_page_with_no_voice_message_reads_no_media_database, which checks only that the chat's page is not empty without the media key and that the group's page names that key: this test checks the exact order of one second's messages across two databases and the WAL, their senders, --oldest-first, that --limit/--cursor pages join into the whole in both orders, and that a cursor of the other order is refused. Its time is its 32 runs of the binary, which a merge would not save; paging with the media key withheld would fail on any needless media read, hiding which behaviour failed."
-    },
-    {
-      "suite": "rust",
       "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
       "hash": "e9a934854569a3f8",
       "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::contacts::paging_with_next_returns_each_contact_once",
-      "hash": "e1a5345ea691a43f",
-      "reason": "it asserts that paging at limits 1, 2 and 4 returns the whole listing once, which no other test checks; folding it into the query test would let a failing search hide a paging break"
     },
     {
       "suite": "rust",
@@ -463,12 +445,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-messages::tests::a_forward_has_each_message_in_order_nested_ones_flattened_with_where_they_sit",
-      "hash": "481dde456bc18735",
-      "reason": "it checks, in milliseconds through the pure crate, that a forward has each message in order nested ones flattened with where they sit; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-messages::tests::a_group_notice_without_its_text_or_its_poster_reads_what_it_holds",
       "hash": "698aeb934e08b2bf",
       "reason": "it checks, in milliseconds through the pure crate, that a group notice without its text or its poster reads what it holds; a_group_notice_has_its_text_its_poster_and_its_time, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
@@ -772,6 +748,60 @@
       "test": "wxread::cli::watch::a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix",
       "hash": "bf2962bb8d209e21",
       "reason": "This watch must discover message_1.db without its key and name that database and sudo wxread keys. The other watch loses directory access and must suggest wxread doctor. Each failure exits the process, so a single watch cannot report both."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::paging_with_lists_every_chat_holding_them_once_in_order",
+      "hash": "8bb61a895453ae9c",
+      "reason": "Generated room sizes, missing rows, tied sorts and variable limits check the total, size order, per-page bound and exact reconstruction after cursor parsing. One CLI account at limit one cannot represent that input space."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::a_query_finds_a_chat_by_its_id_its_shown_name_or_its_own_name_whatever_the_case",
+      "hash": "66faf13d085dca22",
+      "reason": "The CLI account has two matching groups and different names. The six-row query fixture isolates a stranger without a contact, a hidden nickname under a remark, mixed case, partial matches and an empty query returning every row. Combining the rows changes the expected matches."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::with_an_id_that_is_no_contact_or_a_group_is_refused_with_its_fix",
+      "hash": "c38ba18adfc6403d",
+      "reason": "The CLI rejects each bad ID separately. One holding call with both bad IDs must include both diagnoses and both remedies, a distinct error aggregation check that two successful fixture queries cannot exercise."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::a_folder_is_no_chat_and_its_refusal_names_what_reads_it",
+      "hash": "8df6a86b47113641",
+      "reason": "The messages test compares its error with the folder method itself. These independent literals check the subscription ID, name, absence of group advice, folded group selector and service command. A forwarding failure and incorrect advice must be distinguishable."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::decode::a_voice_asked_for_at_another_rate_is_resampled_to_it",
+      "hash": "5f697455fcc0f3c1",
+      "reason": "The resampler unit test counts outputs from 80 synthetic samples at 16 to 12 kHz. Decoding the encoded 24 kHz tone at 16 kHz checks 19,200 samples and 437 to 443 rising crossings through the public decoder. The rates, input and pitch check require a separate decode."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::paging_returns_each_message_once",
+      "hash": "19a6711527b831d8",
+      "reason": "Generated hits repeat across two databases, three chats and tied times. Bounded pages and parsed cursors must reconstruct the entire generated order at limits 1 through 6. A fixed CLI result set cannot supply those cases."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::whitespace_in_the_query_or_the_text_never_decides_a_match",
+      "hash": "1c94516391d28a71",
+      "reason": "Generated substrings, positions and whitespace including ideographic spaces exercise three match invariants with shrinking. Folding them into the literal examples would lose the generated cases or obscure the failing counterexample."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::a_page_is_newest_first_across_chats_each_once",
+      "hash": "a40476f90dcdebe4",
+      "reason": "A duplicate hit and three rows tied on the same second and local ID pin exact chat and database tie breaks, exact and short page cursors and a time range. The unindexed CLI account has distinct times and lacks duplicate hits, and the property derives its expected order from page itself."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-search::tests::an_answer_is_the_message_with_its_chat_and_what_matched",
+      "hash": "4d141f59a8f70b1b",
+      "reason": "The help test compares field names on a different CLI message. This answer checks every JSON value with Amy's remark and the empty chat display name when none is supplied. Both display inputs require the pure interface."
     }
   ],
   "kept_files": [
@@ -918,6 +948,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "run takes the account and start time and writes the watch lines. It hides notifications, polling, stop signals and reopening files. A database read now owns its WAL position. The pure watch module owns chat marks and ordering. Tests exercise the complete process through its output and exit status."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/moments/src/lib.rs",
+      "prod_lines": 246,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "page and moment share unsigned ID ordering, XML fallback, display names, deleted comment filtering and the media IDs used by file get. Tests exercise those outputs and cursor round trips through the same interface. Splitting the parser would spread those rules between listing and retrieval. SQLite and cache access already stay in the CLI under ADRs 0002 and 0011."
     }
   ],
   "kept_spans": [
@@ -938,24 +976,6 @@
       "function": "recognize",
       "hash": "5ff1dcb1d34bc5bc",
       "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests"
-    },
-    {
-      "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 346,
-      "end": 412,
-      "function": "Session::start",
-      "hash": "76e3abd7c4119e46",
-      "reason": "Session::start, go, its Drop and watch drive the running WeChat's window through macOS accessibility (front app, idle wait up to IDLE_WAIT_SECONDS, clicks, looks with real patience): a fast test has no WeChat window and may not sleep, so it could only run these lines, not assert what they decide; what each screen decides (the next Move, refusals, identity) is wxread_leave::Path's, tested in that pure crate"
-    },
-    {
-      "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 123,
-      "end": 152,
-      "function": "run (closure)",
-      "hash": "03af9c532c01d894",
-      "reason": "the closure passed to wxread_leave::run starts the Session on WeChat's real window (waiting for the Mac to be idle), drives each group's path in it and confirms the leave by polling the databases every POLL_MILLIS for up to LEFT_WAIT_SECONDS: no fast test has a WeChat window, may sleep or poll, so it could only run these lines; the order, stops and outcomes it feeds are wxread_leave::run's, tested in that pure crate"
     },
     {
       "suite": "rust",
@@ -986,15 +1006,6 @@
     },
     {
       "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 463,
-      "end": 474,
-      "function": "wait_for_idle",
-      "hash": "18fcfe944a12087f",
-      "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
-    },
-    {
-      "suite": "rust",
       "file": "crates/cli/src/capture.rs",
       "start": 79,
       "end": 86,
@@ -1022,9 +1033,45 @@
     },
     {
       "suite": "rust",
+      "file": "crates/cli/src/media.rs",
+      "start": 295,
+      "end": 298,
+      "function": "fetch (closure)",
+      "hash": "dc5b72d8afcb43b8",
+      "reason": "file get must report a transport failure separately from a missing sticker. fetch always launches macOS curl, and only its process exit and stderr decide this error. A fast test through fetch cannot supply either without starting that process."
+    },
+    {
+      "suite": "rust",
       "file": "crates/cli/src/leave.rs",
-      "start": 187,
-      "end": 190,
+      "start": 342,
+      "end": 408,
+      "function": "Session::start",
+      "hash": "76e3abd7c4119e46",
+      "reason": "Session::start, go, its Drop and watch drive the running WeChat's window through macOS accessibility (front app, idle wait up to IDLE_WAIT_SECONDS, clicks, looks with real patience): a fast test has no WeChat window and may not sleep, so it could only run these lines, not assert what they decide; what each screen decides (the next Move, refusals, identity) is wxread_leave::Path's, tested in that pure crate"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 122,
+      "end": 151,
+      "function": "run (closure)",
+      "hash": "03af9c532c01d894",
+      "reason": "the closure passed to wxread_leave::run starts the Session on WeChat's real window (waiting for the Mac to be idle), drives each group's path in it and confirms the leave by polling the databases every POLL_MILLIS for up to LEFT_WAIT_SECONDS: no fast test has a WeChat window, may sleep or poll, so it could only run these lines; the order, stops and outcomes it feeds are wxread_leave::run's, tested in that pure crate"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 459,
+      "end": 470,
+      "function": "wait_for_idle",
+      "hash": "18fcfe944a12087f",
+      "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 186,
+      "end": 189,
       "function": "run (closure)",
       "hash": "323addee9801ad73",
       "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
@@ -1032,8 +1079,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 779,
-      "test_seconds": 61.208
+      "uncovered_lines": 761,
+      "test_seconds": 31.118
     }
   }
 }

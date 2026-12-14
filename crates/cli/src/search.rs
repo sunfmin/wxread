@@ -15,6 +15,7 @@ use wxread_schema::{CONTACT_DB, FTS_CONTENT, MESSAGE_FTS_DB};
 use wxread_search::{BY_INDEX, BY_MESSAGE, Cursor, Db, Entry, Found, Index, Indexed, Query};
 
 use crate::account::Account;
+use crate::contacts::Contacts;
 use crate::media;
 use crate::store::{MESSAGE_DBS, Part, Store};
 use crate::world::World;
@@ -91,7 +92,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     }
     let page = wxread_search::page(found, range, cursor.as_ref(), limit);
     let mut names: BTreeMap<String, Names> = BTreeMap::new();
-    let shown_chats = crate::contacts::display_names(&account)?;
+    let shown_chats = Contacts::read(account.id(), &contact_db)?.display_names();
     // A voice message has no text to be found by, so no voice is on the
     // page and the media databases are not read.
     let (dir, voices) = (account.dir(), BTreeSet::new());

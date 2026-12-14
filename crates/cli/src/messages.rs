@@ -9,6 +9,7 @@ use wxread_messages::{CHAT_FLAG, Cursor, Order, Range, Start};
 use wxread_schema::CONTACT_DB;
 
 use crate::account::Account;
+use crate::contacts::Contacts;
 use crate::media::MEDIA_DB_PATHS;
 use crate::store::{MESSAGE_DBS, Store};
 use crate::world::World;
@@ -43,10 +44,11 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let contact_db = account.database(CONTACT_DB)?;
     let store = Store::open(&account, &contact_db)?;
     let page = store.page(&chat, range, start, limit)?;
+    let shown = Contacts::read(account.id(), &contact_db)?.display_names();
     Ok(json!({
         "account": account.id(),
         "own_id": store.own(),
-        "chat": crate::contacts::chat(&account, &chat)?,
+        "chat": crate::contacts::named(&shown, &chat),
         "messages": page.messages,
         "next": page.next.map(|n| n.text()),
     }))

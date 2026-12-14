@@ -8,7 +8,7 @@ use anyhow::anyhow;
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Value, json};
 use wxread_answer::Limit;
-use wxread_contacts::{Contact, Contacts, Cursor, Group, NoticeRow, Person, Room, Row};
+use wxread_contacts::{Contact, Cursor, Group, NoticeRow, Person, Room, Row};
 use wxread_schema::{CONTACT_DB, HEAD_IMAGE_DB};
 
 use crate::account::Account;
@@ -29,7 +29,7 @@ pub fn list(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let cursor = asked.cursor.as_deref().map(Cursor::parse).transpose().map_err(|e| anyhow!(e))?;
     let account = Account::open(world, asked.account.as_deref(), &[CONTACT_DB, HEAD_IMAGE_DB])?;
     let page = wxread_contacts::page(
-        contacts(&account, true)?,
+        with_avatars(&account)?,
         asked.query.as_deref(),
         cursor.as_ref(),
         limit,
@@ -44,35 +44,16 @@ pub fn list(world: &World, asked: &Asked) -> anyhow::Result<Value> {
 /// What `contact <id>` answers of `world`.
 pub fn one(world: &World, account: Option<&str>, id: &str) -> anyhow::Result<Value> {
     let account = Account::open(world, account, &[CONTACT_DB, HEAD_IMAGE_DB])?;
-    let contact = wxread_contacts::find(&contacts(&account, true)?, id).map_err(|e| anyhow!(e))?;
+    let contact = wxread_contacts::find(&with_avatars(&account)?, id).map_err(|e| anyhow!(e))?;
     Ok(json!({"account": account.id(), "contact": contact_json(&contact)}))
 }
 
 /// What `group <id>` answers of `world`.
 pub fn group(world: &World, account: Option<&str>, id: &str) -> anyhow::Result<Value> {
     let account = Account::open(world, account, &[CONTACT_DB])?;
-    let group = read_group(&account, &contacts(&account, false)?, id)?;
-    Ok(json!({"account": account.id(), "group": group_json(&group)}))
-}
-
-/// Group `id` of `account`, whose contacts are `contacts`, as `group`
-/// answers it.
-pub fn read_group(account: &Account, contacts: &Contacts, id: &str) -> anyhow::Result<Group> {
     let db = account.database(CONTACT_DB)?;
-    group_in(&db, contacts, id, &own_id(account, contacts))
-}
-
-/// Group `id` as `group` answers it, read out of `db`, the account's
-/// contact database already open, whose contacts are `contacts` and whose
-/// own id is `own`: what reads many groups without opening it again.
-pub fn group_in(
-    db: &Connection,
-    contacts: &Contacts,
-    id: &str,
-    own: &str,
-) -> anyhow::Result<Group> {
-    wxread_contacts::group(id, contacts, room(db, id)?, notice(db, id)?, own)
-        .map_err(|e| anyhow!(e))
+    let group = Contacts::read(account.id(), &db)?.group(id)?;
+    Ok(json!({"account": account.id(), "group": group_json(&group)}))
 }
 
 /// The ids of group `id`'s members, as `db`, the account's contact
@@ -128,45 +109,75 @@ fn sql(e: rusqlite::Error) -> anyhow::Error {
     anyhow!(wxread_account::not_wechats(CONTACT_DB, &e.to_string()))
 }
 
-/// The account's own id, as `contacts` knows it.
-pub fn own_id(account: &Account, contacts: &Contacts) -> String {
-    wxread_messages::names::account_id(account.id(), |id| contacts.contains_key(id))
+/// Only `contacts` and `contact` read the head image database.
+fn with_avatars(account: &Account) -> anyhow::Result<wxread_contacts::Contacts> {
+    let avatars = held(&account.database(HEAD_IMAGE_DB)?)?;
+    let db = account.database(CONTACT_DB)?;
+    Ok(Contacts::from_db(account.id(), &db, avatars)?.rows)
 }
 
-/// The rows of `contact`, by id, each group with no name of its own with
-/// the names of its members it is shown by; each with whether WeChat
-/// holds its avatar when `avatars` asks, which reads the head image
-/// database.
-pub fn contacts(account: &Account, avatars: bool) -> anyhow::Result<Contacts> {
-    let held = if avatars { held(&account.database(HEAD_IMAGE_DB)?)? } else { BTreeSet::new() };
-    let db = account.database(CONTACT_DB)?;
-    let mut query = db
-        .prepare("SELECT username, alias, nick_name, remark, description FROM contact")
-        .map_err(sql)?;
-    let rows: Vec<Row> = query
-        .query_map([], |r| {
-            let id = r.get::<_, Option<String>>(0)?.unwrap_or_default();
-            Ok(Row {
-                has_avatar: held.contains(&id),
-                id,
-                alias: r.get(1)?,
-                name: r.get(2)?,
-                remark: r.get(3)?,
-                signature: r.get(4)?,
-                members: Vec::new(),
-            })
-        })
-        .and_then(Iterator::collect)
-        .map_err(sql)?;
-    let mut contacts = wxread_contacts::by_id(rows);
-    let own = own_id(account, &contacts);
-    for id in wxread_contacts::unnamed_groups(&contacts) {
-        let members = wxread_contacts::others(&contacts, &room(&db, &id)?, &own);
-        if let Some(row) = contacts.get_mut(&id) {
-            row.members = members;
-        }
+/// Names, groups and notices from one read of the contact database.
+pub(crate) struct Contacts<'a> {
+    db: &'a Connection,
+    rows: wxread_contacts::Contacts,
+    pub(crate) own: String,
+}
+
+impl<'a> Contacts<'a> {
+    pub(crate) fn read(account: &str, db: &'a Connection) -> anyhow::Result<Self> {
+        Self::from_db(account, db, BTreeSet::new())
     }
-    Ok(contacts)
+
+    fn from_db(account: &str, db: &'a Connection, held: BTreeSet<String>) -> anyhow::Result<Self> {
+        let mut query = db
+            .prepare("SELECT username, alias, nick_name, remark, description FROM contact")
+            .map_err(sql)?;
+        let rows: Vec<Row> = query
+            .query_map([], |r| {
+                let id = r.get::<_, Option<String>>(0)?.unwrap_or_default();
+                Ok(Row {
+                    has_avatar: held.contains(&id),
+                    id,
+                    alias: r.get(1)?,
+                    name: r.get(2)?,
+                    remark: r.get(3)?,
+                    signature: r.get(4)?,
+                    members: Vec::new(),
+                })
+            })
+            .and_then(Iterator::collect)
+            .map_err(sql)?;
+        let mut contacts = wxread_contacts::by_id(rows);
+        let own = wxread_messages::names::account_id(account, |id| contacts.contains_key(id));
+        for id in wxread_contacts::unnamed_groups(&contacts) {
+            let members = wxread_contacts::others(&contacts, &room(db, &id)?, &own);
+            if let Some(row) = contacts.get_mut(&id) {
+                row.members = members;
+            }
+        }
+        Ok(Self { db, rows: contacts, own })
+    }
+
+    pub(crate) fn group(&self, id: &str) -> anyhow::Result<Group> {
+        wxread_contacts::group(id, &self.rows, room(self.db, id)?, notice(self.db, id)?, &self.own)
+            .map_err(|e| anyhow!(e))
+    }
+
+    /// What `chats` needs to name a contact, including an unnamed group.
+    pub(crate) fn for_chats(self) -> wxread_chats::Contacts {
+        use wxread_chats::Contact;
+        self.rows
+            .into_iter()
+            .map(|(id, r)| {
+                (id, Contact { remark: r.remark, nick_name: r.name, members: r.members })
+            })
+            .collect()
+    }
+
+    pub(crate) fn display_names(self) -> BTreeMap<String, String> {
+        let contacts = self.rows.into_values().map(wxread_contacts::contact);
+        contacts.map(|c| (c.id, c.display_name)).collect()
+    }
 }
 
 /// What WeChat shows each contact as, by id: its `display_name` as
@@ -174,14 +185,8 @@ pub fn contacts(account: &Account, avatars: bool) -> anyhow::Result<Contacts> {
 /// an account by (in a group, a member's name in it comes before their
 /// own; [`wxread_messages::Names`] has that).
 pub fn display_names(account: &Account) -> anyhow::Result<BTreeMap<String, String>> {
-    let contacts = contacts(account, false)?.into_values().map(wxread_contacts::contact);
-    Ok(contacts.map(|c| (c.id, c.display_name)).collect())
-}
-
-/// The chat `id` as an answer names it: `{id, display_name}`, shown as
-/// [`display_names`] shows it.
-pub fn chat(account: &Account, id: &str) -> anyhow::Result<Value> {
-    Ok(named(&display_names(account)?, id))
+    let db = account.database(CONTACT_DB)?;
+    Ok(Contacts::read(account.id(), &db)?.display_names())
 }
 
 /// The chat `id` as an answer names it, shown by `shown`, what

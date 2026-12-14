@@ -485,15 +485,11 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
         error.contains("an --oldest-first read") && error.contains("pass --oldest-first"),
         "{error}"
     );
+    from_and_to_bound_the_times_read(&world, &env);
 }
 
-#[test]
-fn from_and_to_bound_the_times_read() {
-    let world = World::new();
-    let account = account(&world);
-    let env = [("WXREAD_KEYS", account.all_keys())];
-    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-    let json = |args: &[&str]| world.run(args, &env).ok();
+fn from_and_to_bound_the_times_read(world: &World, env: &[(&str, &str)]) {
+    let json = |args: &[&str]| world.run(args, env).ok();
     let run = |args: &[&str]| ids(&json(args));
     assert_eq!(run(&["messages", "--chat", "wxid_amy", "--to", "2025-10-09T08:53:20Z"]), ["99"]);
     assert_eq!(

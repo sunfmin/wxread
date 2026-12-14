@@ -158,7 +158,8 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
     assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0, "nothing is in the temp directory");
     assert_eq!(
         (&json["account"], &json["query"], &json["searched"], &json["next"]),
-        (&json!("wxid_me_1a2b"), &json!("crag"), &json!("wechat_index"), &Value::Null)
+        (&json!("wxid_me_1a2b"), &json!("crag"), &json!("wechat_index"), &Value::Null),
+        "indexed search header"
     );
     assert_eq!(ids(&json), CRAG, "{json}");
     let by_id = |id: &str| {
@@ -172,11 +173,12 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
             &json!({"id": "wxid_amy", "display_name": "Amy W"}),
             &json!({"id": "wxid_me", "display_name": "Me"}),
             &json!("link")
-        )
+        ),
+        "indexed link chat, sender and kind"
     );
-    assert_eq!(topo["matched"], "Crag topo for Saturday");
-    assert_eq!(topo["link"]["title"], "Crag topo");
-    assert_eq!(topo["at"], "2025-10-09T08:53:22Z");
+    assert_eq!(topo["matched"], "Crag topo for Saturday", "indexed match");
+    assert_eq!(topo["link"]["title"], "Crag topo", "indexed title");
+    assert_eq!(topo["at"], "2025-10-09T08:53:22Z", "indexed time");
     // Read message by message: the text of its kind is what matched.
     let rope = by_id("9006");
     assert_eq!(
@@ -185,20 +187,23 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
             &json!({"id": GROUP, "display_name": "Hiking"}),
             &json!("Bobby"),
             &json!("Rope guide\nfor the CRAG")
-        )
+        ),
+        "unindexed link chat, sender and match"
     );
     assert_eq!(
         (&by_id("9007")["kind"], &by_id("9007")["matched"]),
-        (&json!("file"), &json!("Crag-rules.pdf"))
+        (&json!("file"), &json!("Crag-rules.pdf")),
+        "unindexed file kind and match"
     );
-    assert_eq!(by_id("9005")["content"], "crag closed");
-    assert_eq!(by_id("9008")["matched"], "CRAG again");
+    assert_eq!(by_id("9005")["content"], "crag closed", "group content");
+    assert_eq!(by_id("9008")["matched"], "CRAG again", "second database match");
     // A word, a link's title and a file's name, each alone.
-    assert_eq!(ids(&search(&world, &keys, &["saturday"])), ["9002", "9001"]);
-    assert_eq!(ids(&search(&world, &keys, &["topo"])), ["9002"]);
-    assert_eq!(ids(&search(&world, &keys, &["MAP.pdf"])), ["9003"]);
-    assert_eq!(ids(&search(&world, &keys, &["rules"])), ["9007"]);
+    assert_eq!(ids(&search(&world, &keys, &["saturday"])), ["9002", "9001"], "saturday");
+    assert_eq!(ids(&search(&world, &keys, &["topo"])), ["9002"], "topo");
+    assert_eq!(ids(&search(&world, &keys, &["MAP.pdf"])), ["9003"], "MAP.pdf");
+    assert_eq!(ids(&search(&world, &keys, &["rules"])), ["9007"], "rules");
     nothing_matches(&world, &keys);
+    chat_from_and_to_narrow_it(&world, &keys);
     // Paging with next answers each match once, in the same order.
     // The unpaged searches above and in chat_from_and_to_narrow_it
     // already check both lists against the same account.
@@ -214,7 +219,10 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
                 }
                 let json = search(&world, &keys, &args);
                 let page = ids(&json);
-                assert!(page.len() <= limit.parse().unwrap(), "{json}");
+                assert!(
+                    page.len() <= limit.parse().unwrap(),
+                    "limit {limit}, chat {chat:?}: {json}"
+                );
                 paged.extend(page);
                 match json["next"].as_str() {
                     Some(next) => cursor = Some(next.to_string()),
@@ -250,41 +258,13 @@ fn without_wechats_index_every_message_is_read_and_the_same_are_found() {
 }
 
 #[test]
-fn a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it() {
+fn feed_and_whitespace_queries_with_and_without_the_index() {
     // WeChat's appmsg title of a feed is its placeholder for old clients;
     // the feed's text is only in its <finderFeed><desc>.
     const PLACEHOLDER: &str = "当前微信版本不支持展示该内容，请升级至最新版本。";
     let feed = format!(
         "<msg><appmsg><title>{PLACEHOLDER}</title><des>{PLACEHOLDER}</des><type>51</type><finderFeed><nickname>Crag TV</nickname><desc>周末抱石 at dawn</desc></finderFeed></appmsg></msg>"
     );
-    for indexed in [false, true] {
-        let world = World::new();
-        let mut account = unwritten(&world, indexed);
-        account.recent_messages.push(said(
-            "message_0",
-            GROUP,
-            10,
-            "wxid_bob",
-            app(51),
-            &feed,
-            None,
-        ));
-        account.write();
-        let keys = account.all_keys();
-        let json = search(&world, &keys, &["周末"]);
-        assert_eq!(ids(&json), ["9010"], "indexed {indexed}: {json}");
-        let found = &json["messages"][0];
-        assert_eq!(found["matched"], "周末抱石 at dawn\nCrag TV");
-        assert_eq!(
-            (&found["link"]["to"], &found["link"]["title"], &found["link"]["summary"]),
-            (&json!("channels_feed"), &json!("周末抱石 at dawn"), &json!("Crag TV"))
-        );
-        assert_eq!(ids(&search(&world, &keys, &["crag tv"])), ["9010"]);
-    }
-}
-
-#[test]
-fn the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_message() {
     // Amy's chat in message_0 is indexed; Bob's in message_1 is read
     // message by message.
     for indexed in [false, true] {
@@ -310,40 +290,62 @@ fn the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_mes
             packed,
             Some(packed),
         ));
+        account.recent_messages.push(said(
+            "message_0",
+            GROUP,
+            12,
+            "wxid_bob",
+            app(51),
+            &feed,
+            None,
+        ));
         account.write();
         let keys = account.all_keys();
+        let json = search(&world, &keys, &["周末"]);
+        assert_eq!(ids(&json), ["9012"], "indexed {indexed}: {json}");
+        let found = &json["messages"][0];
+        assert_eq!(found["matched"], "周末抱石 at dawn\nCrag TV", "feed match, indexed {indexed}");
+        assert_eq!(
+            (&found["link"]["to"], &found["link"]["title"], &found["link"]["summary"]),
+            (&json!("channels_feed"), &json!("周末抱石 at dawn"), &json!("Crag TV")),
+            "feed fields, indexed {indexed}"
+        );
+        assert_eq!(
+            ids(&search(&world, &keys, &["crag tv"])),
+            ["9012"],
+            "feed nickname, indexed {indexed}"
+        );
         for query in ["15万行", "15 万行", " 1 5万 行 ", "Claude写了"] {
             let json = search(&world, &keys, &[query]);
             let want: &[&str] = if query == "Claude写了" { &["9010"] } else { &["9011", "9010"] };
             assert_eq!(ids(&json), want, "indexed {indexed}, {query:?}: {json}");
-            assert_eq!(json["query"], query, "the query is answered as given");
+            assert_eq!(
+                json["query"], query,
+                "query {query:?} returned as given, indexed {indexed}"
+            );
         }
     }
 }
 
-#[test]
-fn chat_from_and_to_narrow_it() {
-    let world = World::new();
-    let keys = account(&world, true).all_keys();
-    let run = |args: &[&str]| ids(&search(&world, &keys, args));
-    assert_eq!(run(&["crag", "--chat", GROUP]), GROUP_CRAG);
-    assert_eq!(run(&["crag", "--chat", "wxid_bob"]), ["9008"]);
-    assert_eq!(
-        run(&["crag", "--from", "2025-10-09T08:53:23Z"]),
-        ["9008", "9007", "9006", "9005", "9003"]
-    );
-    assert_eq!(run(&["crag", "--to", "2025-10-09T08:53:23Z"]), ["9002", "9001"]);
-    assert_eq!(
-        run(&[
+fn chat_from_and_to_narrow_it(world: &World, keys: &str) {
+    let check = |args: &[&str], want: &[&str]| {
+        assert_eq!(ids(&search(world, keys, args)), want, "filters {args:?}");
+    };
+    check(&["crag", "--chat", GROUP], &GROUP_CRAG);
+    check(&["crag", "--chat", "wxid_bob"], &["9008"]);
+    check(&["crag", "--from", "2025-10-09T08:53:23Z"], &["9008", "9007", "9006", "9005", "9003"]);
+    check(&["crag", "--to", "2025-10-09T08:53:23Z"], &["9002", "9001"]);
+    check(
+        &[
             "crag",
             "--chat",
             "wxid_amy",
             "--from",
             "2025-10-09T08:53:22Z",
             "--to",
-            "2025-10-09T08:53:24Z"
-        ]),
-        ["9003", "9002"]
+            "2025-10-09T08:53:24Z",
+        ],
+        &["9003", "9002"],
     );
 }
 

@@ -21,6 +21,7 @@ use wxread_sqlcipher::PAGE;
 use wxread_watch::{Marks, Said};
 
 use crate::account::{self, Account};
+use crate::contacts::Contacts;
 use crate::media::MEDIA_DB_PATHS;
 use crate::store::{MESSAGE_DBS, MessageDb, Store};
 use crate::world::World;
@@ -70,8 +71,8 @@ pub fn run(world: &World, asked: &Asked, out: &mut dyn Write) -> anyhow::Result<
     })
     .and_then(|mut w| w.watch(account.storage(), notify::RecursiveMode::Recursive).map(|()| w));
     let _watcher = watcher.map_err(|e| unwatched(account.storage(), &e))?;
-    let shown = crate::contacts::display_names(&account)?;
     let contact_db = account.database(CONTACT_DB)?;
+    let shown = Contacts::read(account.id(), &contact_db)?.display_names();
     let mut store = Store::empty(&account, &contact_db)?;
     let mut reads = Vec::new();
     added(&account, &mut store, &mut reads)?;

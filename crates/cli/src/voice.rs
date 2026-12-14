@@ -87,9 +87,10 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let shown = path.display().to_string();
     std::fs::write(&path, &bytes)
         .map_err(|e| anyhow!(wxread_voice::unwritable(&shown, &e.to_string())))?;
+    let names = crate::contacts::display_names(&account)?;
     Ok(json!({
         "account": account.id(),
-        "chat": crate::contacts::chat(&account, &chat)?,
+        "chat": crate::contacts::named(&names, &chat),
         "id": id.to_string(),
         "path": shown,
         "format": format,

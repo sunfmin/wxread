@@ -30,23 +30,22 @@ fn matched(local_type: i64, content: &str) -> Option<String> {
 }
 
 #[test]
-fn a_query_finds_its_text_whatever_the_case() {
-    let q = query("  Topo ");
-    assert!(q.finds("the route TOPO is here"));
-    assert!(query("攀岩").finds("周六去攀岩吗"));
+fn a_query_ignores_case_and_whitespace_but_needs_text() {
+    for (needle, text, expected) in [
+        ("  Topo ", "the route TOPO is here", true),
+        ("攀岩", "周六去攀岩吗", true),
+        ("15万行", "这两天 claude 写了 15 万行代码", true),
+        ("15 万行", "又写了15万行", true),
+        ("Claude 写了", "这两天 CLAUDE\t写了\n15 万行", true),
+        ("topo", "top o", true),
+        ("15 万行", "15 千行", false),
+    ] {
+        assert_eq!(query(needle).finds(text), expected, "{needle:?} in {text:?}");
+    }
     for blank in ["", "  "] {
         let why = Query::parse(blank).unwrap_err();
-        assert!(why.contains("`wxread search <text>`"), "{why}");
+        assert!(why.contains("`wxread search <text>`"), "{blank:?}: {why}");
     }
-}
-
-#[test]
-fn a_query_finds_its_text_whatever_the_spaces_between_its_words() {
-    assert!(query("15万行").finds("这两天 claude 写了 15 万行代码"));
-    assert!(query("15 万行").finds("又写了15万行"));
-    assert!(query("Claude 写了").finds("这两天 CLAUDE\t写了\n15 万行"));
-    assert!(query("topo").finds("top o"));
-    assert!(!query("15 万行").finds("15 千行"));
 }
 
 #[test]
@@ -69,6 +68,14 @@ fn each_kind_is_searched_by_the_text_wechat_indexes() {
         Some("Gym\n1 x Rd".into())
     );
     assert_eq!(matched(42, r#"<msg username="wxid_x" nickname="Rex"/>"#), Some("Rex".into()));
+    for (sub, tag) in [(2000, "pay_memo"), (2001, "sendertitle")] {
+        let payment = format!(
+            "<msg><appmsg><type>{sub}</type><title>Lunch</title><wcpayinfo><{tag}>x share</{tag}></wcpayinfo></appmsg></msg>"
+        );
+        assert_eq!(matched(app(sub), &payment), Some("x share".into()), "{tag}");
+    }
+    let forward = r#"<msg><appmsg><type>19</type><title>Ride</title><recorditem><![CDATA[<recordinfo><datalist><dataitem datatype="1"><datadesc>Meet</datadesc></dataitem><dataitem datatype="5"><datatitle>Route x</datatitle></dataitem></datalist></recordinfo>]]></recorditem></appmsg></msg>"#;
+    assert_eq!(matched(app(19), forward), Some("Ride\nMeet\nRoute x".into()));
     let record = r#"<recordinfo><datalist><dataitem datatype="8" dataid="b"><datafmt>.htm</datafmt></dataitem><dataitem datatype="1" dataid="p"><datadesc>Meet x</datadesc></dataitem><dataitem datatype="6" dataid="l"><locitem><poiname>Gate</poiname><label>1 x Rd</label></locitem></dataitem><dataitem datatype="8" dataid="f"><datatitle>x.gpx</datatitle></dataitem><dataitem datatype="2" dataid="i"></dataitem></datalist></recordinfo>"#;
     let note = format!(
         "<msg><appmsg><type>24</type><recorditem><![CDATA[{record}]]></recorditem></appmsg></msg>"
@@ -108,8 +115,12 @@ fn dbs() -> Vec<Db> {
     ]
 }
 
+fn entry(text: &str, session: i64, local_id: i64, create_time: i64) -> Entry {
+    Entry { text: text.into(), session, local_id, sort_seq: create_time * 1000, create_time }
+}
+
 #[test]
-fn a_range_covers_the_one_database_of_its_stamp_that_holds_its_chat() {
+fn the_index_covers_unambiguous_ranges_and_returns_their_hits_newest_first() {
     let ranges = [
         Indexed { session: 1, stamp: 100, first: 1, last: 5 },
         Indexed { session: 1, stamp: 200, first: 3, last: 9 },
@@ -121,25 +132,13 @@ fn a_range_covers_the_one_database_of_its_stamp_that_holds_its_chat() {
         Indexed { session: 1, stamp: 999, first: 5, last: 1 },
     ];
     let index = Index::new(sessions(), &ranges, &dbs());
-    assert_eq!(index.covered("wxid_amy", "message_0"), Some((1, 5)));
-    assert_eq!(index.covered("wxid_amy", "message_1"), Some((3, 9)));
-    assert_eq!(index.covered("9@chatroom", "message_0"), None);
-    assert_eq!(index.covered("9@chatroom", "biz_message_0"), None);
-    assert_eq!(index.covered("wxid_bob", "message_2"), None);
-    assert_eq!(Index::default().covered("wxid_amy", "message_0"), None);
-}
+    assert_eq!(index.covered("wxid_amy", "message_0"), Some((1, 5)), "first range");
+    assert_eq!(index.covered("wxid_amy", "message_1"), Some((3, 9)), "second range");
+    assert_eq!(index.covered("9@chatroom", "message_0"), None, "ambiguous group stamp");
+    assert_eq!(index.covered("9@chatroom", "biz_message_0"), None, "ambiguous business stamp");
+    assert_eq!(index.covered("wxid_bob", "message_2"), None, "unstamped database");
+    assert_eq!(Index::default().covered("wxid_amy", "message_0"), None, "no index");
 
-fn entry(text: &str, session: i64, local_id: i64, create_time: i64) -> Entry {
-    Entry { text: text.into(), session, local_id, sort_seq: create_time * 1000, create_time }
-}
-
-#[test]
-fn the_index_answers_what_it_covers_newest_first() {
-    let ranges = [
-        Indexed { session: 1, stamp: 100, first: 1, last: 5 },
-        Indexed { session: 1, stamp: 200, first: 3, last: 9 },
-    ];
-    let index = Index::new(sessions(), &ranges, &dbs());
     let entries = vec![
         entry("rope x", 1, 2, 10),
         entry("x again", 1, 4, 30),
@@ -156,16 +155,20 @@ fn the_index_answers_what_it_covers_newest_first() {
     // in each tells.
     assert_eq!(
         found,
-        [("wxid_amy", "message_1", 4), ("wxid_amy", "message_0", 4), ("wxid_amy", "message_0", 2)]
+        [("wxid_amy", "message_1", 4), ("wxid_amy", "message_0", 4), ("wxid_amy", "message_0", 2)],
+        "both candidate databases, newest first"
     );
-    assert_eq!(hits[0].matched, "x again");
+    assert_eq!(hits[0].matched, "x again", "matched index text");
     let mut there = row("message_1", 4, 30, 1, "x again");
-    assert!(hits[0].is(&there));
+    assert!(hits[0].is(&there), "matching row");
     there.sort_seq += 1;
-    assert!(!hits[0].is(&there));
+    assert!(!hits[0].is(&there), "different sort sequence");
     let range = Range { from: Some(5), to: Some(20) };
-    assert_eq!(index.hits(&query("x"), entries.clone(), None, range, None).len(), 1);
-    assert!(index.hits(&query("x"), entries, Some("wxid_bob"), Range::default(), None).is_empty());
+    assert_eq!(index.hits(&query("x"), entries.clone(), None, range, None).len(), 1, "time range");
+    assert!(
+        index.hits(&query("x"), entries, Some("wxid_bob"), Range::default(), None).is_empty(),
+        "other chat"
+    );
 }
 
 #[test]

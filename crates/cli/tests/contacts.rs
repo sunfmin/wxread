@@ -63,14 +63,9 @@ fn query_finds_a_contact_by_remark_by_name_and_by_id() {
     assert_eq!(found("nobody"), Vec::<String>::new());
 }
 
-#[test]
-fn paging_with_next_returns_each_contact_once() {
-    let world = World::new();
-    let account = account(&world);
-    let keys = keys(&account);
-    let env = [("WXREAD_KEYS", keys.as_str())];
-    let whole: Vec<String> =
-        ids(&world.run(&["contacts"], &env).ok()).into_iter().map(String::from).collect();
+fn paging_with_next_returns_each_contact_once(world: &World, keys: &str, listed: &Value) {
+    let env = [("WXREAD_KEYS", keys)];
+    let whole = ids(listed);
     for limit in ["1", "2", "4"] {
         let mut paged = Vec::new();
         let mut cursor = None::<String>;
@@ -193,9 +188,10 @@ fn a_limit_or_cursor_that_is_not_one_is_refused_with_its_fix() {
 
 /// `contacts` lists every contact by id with what WeChat holds, `contact`
 /// answers one contact in full, `group` answers its name, notice, owner
-/// and every member named in it; and none writes a decrypted byte.
+/// and every member named in it. None writes a decrypted byte. Paging
+/// returns the same contacts in the same order.
 #[test]
-fn no_decrypted_byte_is_written() {
+fn contacts_and_pages_agree_and_no_decrypted_byte_is_written() {
     let world = World::new();
     let account = account(&world);
     let keys = keys(&account);
@@ -256,4 +252,5 @@ fn no_decrypted_byte_is_written() {
         }),
         "group answers its name, notice, owner and members"
     );
+    paging_with_next_returns_each_contact_once(&world, &keys, &listed);
 }
