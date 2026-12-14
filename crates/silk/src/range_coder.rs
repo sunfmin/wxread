@@ -162,3 +162,19 @@ impl RangeCoderState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_payload_of_the_most_bytes_is_taken_whole_and_one_more_is_refused() {
+        let mut rc = RangeCoderState::default();
+        rc.dec_init(&[0x5A; MAX_ARITHM_BYTES]);
+        assert_eq!((rc.error, rc.buffer_length), (0, MAX_ARITHM_BYTES));
+
+        let mut rc = RangeCoderState::default();
+        rc.dec_init(&[0x5A; MAX_ARITHM_BYTES + 1]);
+        assert_eq!(rc.error, RANGE_CODER_DEC_PAYLOAD_TOO_LONG);
+    }
+}
