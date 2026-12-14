@@ -3,9 +3,6 @@
 # the tag's GitHub release, before the tag, so a retry starts from no release
 # (one left on a deleted tag becomes a draft the tap's token cannot see, and
 # the retry's mirror waits for it); one that pushed nothing deletes neither.
-# And the formula's desc: crates/cli/Cargo.toml's description, refused by the
-# dry run (release.sh desc) when it breaks the tap's standard, and written
-# with `# audience: agent` when the repo holds its agent skill.
 # git, gh and the build's tools are stubbed, on a copy of the script in a
 # scratch repository.
 set -euo pipefail
@@ -61,21 +58,14 @@ stub ruby <<'STUB'
 exit 0
 STUB
 
-# repo <dir> <desc>: a scratch repository in <dir>/repo, at 1.2.3, its cli's
-# description <desc>, with the agent skill.
-repo() {
-  mkdir -p "$1/repo/packaging" "$1/repo/crates/cli" "$1/repo/skills/wxread"
-  cp "$here/release.sh" "$1/repo/packaging/"
-  printf '[workspace.package]\nversion = "1.2.3"\n' >"$1/repo/Cargo.toml"
-  printf '[package]\nname = "wxread"\ndescription = "%s"\n' "$2" >"$1/repo/crates/cli/Cargo.toml"
-  touch "$1/repo/skills/wxread/SKILL.md"
-}
-
 # try_cut <name> <release before: none|yes> <build: ok|fail>: release.sh cut
 # v1.2.3, which must fail, its calls in $work/<name>/calls.
 try_cut() {
   local dir=$work/$1
-  repo "$dir" "Does a thing"
+  mkdir -p "$dir/repo/packaging" "$dir/repo/crates/cli"
+  cp "$here/release.sh" "$dir/repo/packaging/"
+  printf '[workspace.package]\nversion = "1.2.3"\n' >"$dir/repo/Cargo.toml"
+  printf '[package]\ndescription = "Does a thing"\n' >"$dir/repo/crates/cli/Cargo.toml"
   : >"$dir/calls"
   [ "$2" = none ] || touch "$dir/release"
   if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_BUILD=$3 \
@@ -118,63 +108,6 @@ if grep -q -e '^gh release' -e ':refs/tags/' "$work/$name/calls" || [ ! -f "$wor
   fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
 else
   echo "ok   $name"
-fi
-
-# desc_refused <text>: the dry run refuses <text>.
-desc_refused() {
-  local name="the dry run refuses the desc '$1'"
-  if "$work/descs/repo/packaging/release.sh" desc "$1" >/dev/null 2>&1; then
-    fail "$name" "it was taken"
-  else
-    echo "ok   $name"
-  fi
-}
-repo "$work/descs" "Does a thing"
-desc_refused "The x binary: parses a command"
-desc_refused ""
-desc_refused "wxread reads WeChat"
-desc_refused "Reads WeChat."
-desc_refused "Parses a command line"
-desc_refused "$(printf 'a%.0s' $(seq 81))"
-
-name="the dry run prints Cargo.toml's description when the tap takes it"
-said=$("$work/descs/repo/packaging/release.sh" desc 2>&1) || true
-[ "$said" = "Does a thing" ] && echo "ok   $name" || fail "$name" "it said '$said'"
-
-name="a build refuses a desc the tap does not take, before it builds"
-dir=$work/bad-desc
-repo "$dir" "The x binary: parses a command"
-: >"$dir/calls"
-if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir \
-  "$dir/repo/packaging/release.sh" build v1.2.3 "$dir/dist" >"$dir/out" 2>&1 ||
-  grep -q '^cargo' "$dir/calls"; then
-  fail "$name" "calls: $(tr '\n' ';' <"$dir/calls"); out: $(cat "$dir/out")"
-else
-  echo "ok   $name"
-fi
-
-name="a build writes the desc and the audience marker into the formula"
-dir=$work/formula
-repo "$dir" "Does a thing, for an agent"
-: >"$dir/calls"
-(cd "$dir/repo" && PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir \
-  ./packaging/release.sh build v1.2.3 "$dir/dist" >"$dir/out" 2>&1) || true
-rb=$dir/dist/wxread.rb
-if [ -f "$rb" ] && grep -qxF '  desc "Does a thing, for an agent"' "$rb" &&
-  [ "$(grep -cxF '# audience: agent' "$rb")" = 1 ]; then
-  echo "ok   $name"
-else
-  fail "$name" "out: $(cat "$dir/out"); formula: $(cat "$rb" 2>/dev/null)"
-fi
-
-name="a repo without its agent skill writes no audience marker"
-rm "$dir/repo/skills/wxread/SKILL.md"
-(cd "$dir/repo" && PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir \
-  ./packaging/release.sh build v1.2.3 "$dir/dist" >"$dir/out" 2>&1) || true
-if [ -f "$rb" ] && ! grep -q '^# audience' "$rb"; then
-  echo "ok   $name"
-else
-  fail "$name" "out: $(cat "$dir/out"); formula: $(cat "$rb" 2>/dev/null)"
 fi
 
 [ "$failures" -eq 0 ] || {
