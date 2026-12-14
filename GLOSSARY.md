@@ -26,15 +26,18 @@ The secret that opens one database; each database has its own, and only the runn
 _Avoid_: password, passphrase, DB key
 
 **Contact**:
-A WeChat identity the account knows, by its id: a person, a group, or an official account (its id `gh_…`).
+A person, group or official account (`gh_…`) known by id.
 _Avoid_: friend, buddy
 
+**Contacts**:
+One database read supplies names, group members and notices. `group leave` reads membership afresh when checking for a departure.
+
 **Group**:
-A contact that is many people in one chat, its id `<n>@chatroom`, with an owner, its members and a notice.
+A contact (`<n>@chatroom`) with an owner, members and a notice in one chat.
 _Avoid_: chatroom, room, group chat
 
 **Member**:
-A person in a group, whether or not the account has them as a contact, with the name they set in that group, if any.
+Someone in a group, possibly outside the account's contacts, with any name they set there.
 _Avoid_: participant, user
 
 **Leave**:
@@ -54,7 +57,7 @@ What the account calls a contact, set by the account and seen only by it (备注
 _Avoid_: alias, nickname, note
 
 **Display name**:
-A contact's name as WeChat shows it: the account's remark, else their name in the group it is shown in, else their own name, else the name the message or post gives them. A group with no name of its own is shown by its members' display names. Every answer names a person, group, official account or chat as `{id, display_name}` (docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md).
+WeChat uses the first available name in this order — the account's remark, the name in this group, the contact's own name, then the name on the message or post. An unnamed group uses its members' display names. Every answer names a person, group, official account or chat as `{id, display_name}` (docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md).
 _Avoid_: name, label, shown name
 
 **Official account**:

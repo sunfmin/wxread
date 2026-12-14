@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14783,
+      "prod_lines": 14791,
       "test_lines": 11636,
       "tests": 474,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8552,
+      "covered_lines": 8550,
       "uncovered_lines": 761
     }
   },
@@ -979,24 +979,6 @@
     },
     {
       "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 346,
-      "end": 412,
-      "function": "Session::start",
-      "hash": "76e3abd7c4119e46",
-      "reason": "Session::start, go, its Drop and watch drive the running WeChat's window through macOS accessibility (front app, idle wait up to IDLE_WAIT_SECONDS, clicks, looks with real patience): a fast test has no WeChat window and may not sleep, so it could only run these lines, not assert what they decide; what each screen decides (the next Move, refusals, identity) is wxread_leave::Path's, tested in that pure crate"
-    },
-    {
-      "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 123,
-      "end": 152,
-      "function": "run (closure)",
-      "hash": "03af9c532c01d894",
-      "reason": "the closure passed to wxread_leave::run starts the Session on WeChat's real window (waiting for the Mac to be idle), drives each group's path in it and confirms the leave by polling the databases every POLL_MILLIS for up to LEFT_WAIT_SECONDS: no fast test has a WeChat window, may sleep or poll, so it could only run these lines; the order, stops and outcomes it feeds are wxread_leave::run's, tested in that pure crate"
-    },
-    {
-      "suite": "rust",
       "file": "crates/cli/src/window.rs",
       "start": 522,
       "end": 538,
@@ -1021,15 +1003,6 @@
       "function": "run (closure)",
       "hash": "387e9cf08976e6ca",
       "reason": "The closure is handed to capture::probe and called only for a key Frida captured from a running WeChat, which needs root and WeChat; no fast test reaches it through keys::run."
-    },
-    {
-      "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 463,
-      "end": 474,
-      "function": "wait_for_idle",
-      "hash": "18fcfe944a12087f",
-      "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
     },
     {
       "suite": "rust",
@@ -1060,27 +1033,54 @@
     },
     {
       "suite": "rust",
-      "file": "crates/cli/src/leave.rs",
-      "start": 187,
-      "end": 190,
-      "function": "run (closure)",
-      "hash": "323addee9801ad73",
-      "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
-    },
-    {
-      "suite": "rust",
       "file": "crates/cli/src/media.rs",
       "start": 295,
       "end": 298,
       "function": "fetch (closure)",
       "hash": "dc5b72d8afcb43b8",
       "reason": "file get must report a transport failure separately from a missing sticker. fetch always launches macOS curl, and only its process exit and stderr decide this error. A fast test through fetch cannot supply either without starting that process."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 342,
+      "end": 408,
+      "function": "Session::start",
+      "hash": "76e3abd7c4119e46",
+      "reason": "Session::start, go, its Drop and watch drive the running WeChat's window through macOS accessibility (front app, idle wait up to IDLE_WAIT_SECONDS, clicks, looks with real patience): a fast test has no WeChat window and may not sleep, so it could only run these lines, not assert what they decide; what each screen decides (the next Move, refusals, identity) is wxread_leave::Path's, tested in that pure crate"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 122,
+      "end": 151,
+      "function": "run (closure)",
+      "hash": "03af9c532c01d894",
+      "reason": "the closure passed to wxread_leave::run starts the Session on WeChat's real window (waiting for the Mac to be idle), drives each group's path in it and confirms the leave by polling the databases every POLL_MILLIS for up to LEFT_WAIT_SECONDS: no fast test has a WeChat window, may sleep or poll, so it could only run these lines; the order, stops and outcomes it feeds are wxread_leave::run's, tested in that pure crate"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 459,
+      "end": 470,
+      "function": "wait_for_idle",
+      "hash": "18fcfe944a12087f",
+      "reason": "It polls macOS's real keyboard and mouse idle time (window::idle) and sleeps between looks; a fast test cannot drive the host's input idleness, so it could only run it."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 186,
+      "end": 189,
+      "function": "run (closure)",
+      "hash": "323addee9801ad73",
+      "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
     }
   ],
   "measured": {
     "rust": {
       "uncovered_lines": 761,
-      "test_seconds": 30.928
+      "test_seconds": 31.118
     }
   }
 }
