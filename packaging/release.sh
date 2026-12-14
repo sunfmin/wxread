@@ -14,6 +14,10 @@
 #                             left as @URL@ and @SHA256@ for the tap to fill
 #                             in. X.Y.Z must be Cargo.toml's version. Signs
 #                             nothing, needs no secret.
+#   release.sh desc [<text>]  the dry run of the formula's desc: prints it, or
+#                             refuses it as build does, with why. The desc is
+#                             crates/cli/Cargo.toml's description, its one
+#                             home; <text> checks that text instead.
 #   release.sh cut <vX.Y.Z>   writes X.Y.Z to Cargo.toml (and Cargo.lock) and
 #                             commits it, tags it v<X.Y.Z>, builds it, pushes
 #                             the tag, runs the tap's release.yml on it and
@@ -46,7 +50,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | cut <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | desc [<text>] | cut <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -62,6 +66,39 @@ check_tag() {
 version() {
     awk '/^\[/ { in_package = ($0 == "[workspace.package]") }
         in_package && /^version = / { gsub(/"/, "", $3); print $3; exit }' Cargo.toml
+}
+
+# desc: the formula's desc, crates/cli/Cargo.toml's description.
+desc() {
+    awk '/^\[/ { in_package = ($0 == "[package]") }
+        in_package && /^description = "/ { sub(/^description = "/, ""); sub(/"$/, ""); print; exit }' crates/cli/Cargo.toml
+}
+
+# check_desc <text>: <text> is a desc the tap takes, one standard for every
+# formula, or the release is refused with why: one line, at most 80
+# characters, that says what the tool does, not its name, not a binary or
+# a command parser, and no closing period.
+check_desc() {
+    why=
+    lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    case "$lower" in
+    '') why="is empty" ;;
+    *.) why="ends with a period" ;;
+    "$NAME"*) why="starts with the tool's name, $NAME" ;;
+    *binary*) why="says 'binary'" ;;
+    *"parses a command"*) why="says 'parses a command'" ;;
+    esac
+    [ -n "$why" ] || [ "$(printf '%s' "$1" | LC_ALL=en_US.UTF-8 wc -m | tr -d ' ')" -le 80 ] || why="is over 80 characters"
+    [ -z "$why" ] || {
+        echo "release: the desc '$1' $why: change crates/cli/Cargo.toml's description" >&2
+        exit 1
+    }
+}
+
+# audience: the formula's audience marker, `# audience: agent`, when this repo
+# holds the agent skill skills/<name>/SKILL.md; nothing otherwise.
+audience() {
+    [ ! -f "skills/$NAME/SKILL.md" ] || echo "# audience: agent"
 }
 
 # toolchain: rustup's stable toolchain with both targets, its own bin first on
@@ -94,6 +131,8 @@ build() {
         echo "release: v$1 is not v$(version), the version in Cargo.toml: cut it (release.sh cut v$1), or build v$(version)" >&2
         exit 1
     }
+    description=$(desc)
+    check_desc "$description"
     toolchain
     # build.rs stamps WXREAD_RELEASE as the version, whatever the checkout.
     WXREAD_RELEASE=$1
@@ -132,8 +171,9 @@ build() {
         exit 1
     }
     cat >"$2/$NAME.rb" <<FORMULA
+$(audience)
 class Wxread < Formula
-  desc "Agent CLI that reads WeChat for Mac 4.x directly"
+  desc "$description"
   homepage "$REPO"
   url "@URL@"
   sha256 "@SHA256@"
@@ -276,6 +316,14 @@ build)
     check_tag "$2"
     build "${2#v}" "$3"
     echo "release: built $NAME ${2#v}, universal, in $3"
+    exit 0
+    ;;
+desc)
+    [ $# -le 2 ] || usage
+    text=$(desc)
+    [ $# -eq 1 ] || text=$2
+    check_desc "$text"
+    printf '%s\n' "$text"
     exit 0
     ;;
 cut) [ $# -eq 2 ] || usage ;;
