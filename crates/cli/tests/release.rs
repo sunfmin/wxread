@@ -1,11 +1,7 @@
-//! `packaging/release.sh`, run from a copy of the repo's packaging/ in a git
-//! repo of its own with a bare origin, against tests/release/stand-in for gh
-//! and the build's programs: a cut commits its version and tags it, runs again
-//! a run GitHub never gave a runner, and one whose run fails or does not finish
-//! takes its tag away again, here and on origin; the formula's desc, this
-//! crate's description, refused when it breaks the tap's standard, and its
-//! `# audience: agent` beside the agent skill; and the SKILL.md the repo
-//! ships.
+//! Run a copy of `packaging/release.sh` with tests/release/stand-in for
+//! gh and the build tools. Only a cut needs a Git repo and a bare origin.
+//! Check its version commit, tag, runner retries and cleanup on failure,
+//! along with the formula description, audience marker and shipped skill.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -79,12 +75,16 @@ fn release_with(
     }
     let lines: String = views.iter().map(|v| format!("{v}\n")).collect();
     std::fs::write(state.join("views"), lines).unwrap();
-    git(root.path(), &["init", "--quiet", "--bare", origin.to_str().unwrap()]);
-    git(&origin, &["config", "core.logAllRefUpdates", "always"]);
-    git(&repo, &["init", "--quiet"]);
-    git(&repo, &["add", "."]);
-    git(&repo, &["commit", "--quiet", "-m", "start"]);
-    git(&repo, &["remote", "add", "origin", origin.to_str().unwrap()]);
+    // Only cut commits a version and pushes a tag. The description
+    // and build checks read their inputs directly from the manifests.
+    if args.first() == Some(&"cut") {
+        git(root.path(), &["init", "--quiet", "--bare", origin.to_str().unwrap()]);
+        git(&origin, &["config", "core.logAllRefUpdates", "always"]);
+        git(&repo, &["init", "--quiet"]);
+        git(&repo, &["add", "."]);
+        git(&repo, &["commit", "--quiet", "-m", "start"]);
+        git(&repo, &["remote", "add", "origin", origin.to_str().unwrap()]);
+    }
     let log = root.path().join("argv.log");
     let out = Command::new(repo.join("packaging/release.sh"))
         .args(args)

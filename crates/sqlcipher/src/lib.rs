@@ -418,17 +418,15 @@ mod tests {
     /// A plain database's pages: page 1 with SQLite's header in WAL mode,
     /// then `n - 1` more, each filled with `fill` and its number.
     fn plain(n: u8, fill: u8) -> Vec<u8> {
-        let mut db = Vec::new();
-        for p in 1..=n {
-            let mut page = vec![fill ^ p; PAGE];
+        let mut db = vec![0; usize::from(n) * PAGE];
+        for (p, page) in (1..=n).zip(db.as_chunks_mut::<PAGE>().0) {
+            page[..BODY_END].fill(fill ^ p);
             if p == 1 {
                 page[..16].copy_from_slice(b"SQLite format 3\0");
                 page[18] = 2;
                 page[19] = 2;
                 page[28..32].copy_from_slice(&u32::from(n).to_be_bytes());
             }
-            page[BODY_END..].fill(0);
-            db.extend(page);
         }
         db
     }

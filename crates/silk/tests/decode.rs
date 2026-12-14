@@ -31,25 +31,17 @@ fn what_is_not_silk_decodes_to_nothing() {
     assert_eq!(silk::decode(TONE, 96_000), Err(silk::SilkError::InvalidSampleRate));
 }
 
-/// `tone.silk` with its `k`th packet replaced by `replaced`.
-fn with_packet(k: usize, replaced: &[u8]) -> Vec<u8> {
-    const HEADER: usize = b"\x02#!SILK_V3".len();
-    let mut out = TONE[..HEADER].to_vec();
-    let (mut i, mut j) = (HEADER, 0);
-    while let Some(&[lo, hi]) = TONE.get(i..i + 2) {
-        let n = i16::from_le_bytes([lo, hi]) as usize;
-        let packet = if j == k { replaced } else { &TONE[i + 2..i + 2 + n] };
-        out.extend((packet.len() as i16).to_le_bytes());
-        out.extend(packet);
-        (i, j) = (i + 2 + n, j + 1);
-    }
-    out
+/// `voice` with its `k`th packet replaced by `replaced`.
+fn with_packet(voice: &[u8], k: usize, replaced: &[u8]) -> Vec<u8> {
+    let before = first_packets(voice, k);
+    let after = &voice[first_packets(voice, k + 1).len()..];
+    [before, &(replaced.len() as i16).to_le_bytes(), replaced, after].concat()
 }
 
 /// `tone.silk` with its `k`th packet replaced by one past the range
 /// coder's 1024 bytes, which the decoder takes as lost.
 fn with_packet_lost(k: usize) -> Vec<u8> {
-    with_packet(k, &[0u8; 1025])
+    with_packet(TONE, k, &[0u8; 1025])
 }
 
 #[test]
@@ -59,7 +51,7 @@ fn the_voice_carries_on_through_a_short_or_lost_packet() {
     let rms =
         |s: &[i16]| (s.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
     for short in [&[0u8][..], &[0xff; 8]] {
-        let pcm = silk::decode(&with_packet(20, short), 24_000).unwrap();
+        let pcm = silk::decode(&with_packet(TONE, 20, short), 24_000).unwrap();
         assert_eq!(pcm.len(), clean.len() - FRAME, "{short:?}: its frame is dropped");
         assert_eq!(pcm[..20 * FRAME], clean[..20 * FRAME], "{short:?}: what came before is kept");
     }
@@ -106,13 +98,14 @@ fn an_unvoiced_frame_after_a_lost_voiced_one_begins_voiced_on_the_last_pitch() {
 fn a_packet_the_range_coder_reads_past_its_tables_is_dropped_and_the_voice_carries_on() {
     const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
     let clean = silk::decode(TONE, 24_000).unwrap();
-    let first_three = silk::decode(&first_packets(TONE, 3), 24_000).unwrap();
+    let prefix = first_packets(TONE, 3);
+    let first_three = silk::decode(prefix, 24_000).unwrap();
     assert_eq!(first_three[..FRAME], clean[..FRAME], "cutting the voice keeps frame 0");
     // Each random packet in place of packet 1, the voice cut after 3: before
     // the fix 89 of them panicked the decoder, the first in its shell coder.
     let mut failed = Vec::new();
     for (seed, packet) in random_packets().take(3000).enumerate() {
-        let voice = first_packets(&with_packet(1, &packet), 3);
+        let voice = with_packet(prefix, 1, &packet);
         match std::panic::catch_unwind(|| silk::decode(&voice, 24_000)) {
             Ok(Ok(pcm)) if pcm[..FRAME] == clean[..FRAME] => {
                 // Seed 277 gives one frame then loses the next. Concealing
@@ -143,12 +136,12 @@ fn random_packets() -> impl Iterator<Item = Vec<u8>> {
 }
 
 /// `voice` cut after its first `n` packets.
-fn first_packets(voice: &[u8], n: usize) -> Vec<u8> {
+fn first_packets(voice: &[u8], n: usize) -> &[u8] {
     let mut end = b"\x02#!SILK_V3".len();
     for _ in 0..n {
         end += 2 + i16::from_le_bytes([voice[end], voice[end + 1]]) as usize;
     }
-    voice[..end].to_vec()
+    &voice[..end]
 }
 
 #[test]
