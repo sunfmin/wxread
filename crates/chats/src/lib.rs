@@ -419,65 +419,42 @@ mod tests {
     }
 
     #[test]
-    fn with_two_contacts_only_the_groups_holding_both_are_answered_the_smallest_first() {
+    fn holding_orders_shared_groups_and_includes_the_direct_chat_for_one_contact() {
         let (rows, contacts, rooms) = world();
-        let page = holding(
-            rows,
-            &contacts,
-            &rooms,
-            &with(&["wxid_amy", "wxid_bob"]),
-            None,
-            None,
-            Limit::default_limit(),
-        )
-        .unwrap();
-        assert_eq!(ids(&page), ["2@chatroom", "1@chatroom"]);
-        let small = &page.chats[0];
+        let find = |ids: &[&str], query| {
+            holding(
+                rows.clone(),
+                &contacts,
+                &rooms,
+                &with(ids),
+                query,
+                None,
+                Limit::default_limit(),
+            )
+            .unwrap()
+        };
+        let both = find(&["wxid_amy", "wxid_bob"], None);
+        assert_eq!(ids(&both), ["2@chatroom", "1@chatroom"], "smallest shared group first");
+        let small = &both.chats[0];
         assert_eq!(
             (small.display_name.as_str(), small.members, small.last_message_at.as_deref()),
-            ("Small", Some(3), None)
+            ("Small", Some(3), None),
+            "group without a session"
         );
-        assert_eq!(page.chats[1].members, Some(4));
-        assert_eq!(page.next, None);
-    }
+        assert_eq!(both.chats[1].members, Some(4), "larger group");
+        assert_eq!(both.next, None, "all shared groups fit");
 
-    #[test]
-    fn with_one_contact_the_direct_chat_comes_first_then_their_groups() {
-        let (rows, contacts, rooms) = world();
-        let page = holding(
-            rows.clone(),
-            &contacts,
-            &rooms,
-            &with(&["wxid_amy"]),
-            None,
-            None,
-            Limit::default_limit(),
-        )
-        .unwrap();
-        assert_eq!(ids(&page), ["wxid_amy", "3@chatroom", "2@chatroom", "1@chatroom"]);
-        let page = holding(
-            rows.clone(),
-            &contacts,
-            &rooms,
-            &with(&["wxid_amy", "wxid_amy"]),
-            None,
-            None,
-            Limit::default_limit(),
-        )
-        .unwrap();
-        assert_eq!(ids(&page)[0], "wxid_amy");
-        let page = holding(
-            rows,
-            &contacts,
-            &rooms,
-            &with(&["gh_news"]),
-            None,
-            None,
-            Limit::default_limit(),
-        )
-        .unwrap();
-        assert_eq!(ids(&page), ["gh_news"]);
-        assert_eq!(page.chats[0].display_name, "News");
+        let amy = ["wxid_amy"];
+        assert_eq!(
+            ids(&find(&amy, None)),
+            ["wxid_amy", "3@chatroom", "2@chatroom", "1@chatroom"],
+            "direct chat then groups"
+        );
+        assert_eq!(ids(&find(&amy, Some("SMALL"))), ["2@chatroom"], "query within Amy's chats");
+        assert_eq!(ids(&find(&["wxid_amy", "wxid_amy"], None))[0], "wxid_amy", "repeated id");
+        let news = find(&["gh_news"], None);
+        assert_eq!(ids(&news), ["gh_news"], "official account");
+        assert_eq!(news.chats[0].display_name, "News", "official account name");
     }
 
     #[test]
@@ -508,66 +485,55 @@ mod tests {
     }
 
     #[test]
-    fn chats_are_newest_first_and_by_id_among_equals() {
-        let rows = vec![row("b", 5), row("a", 9), row("c", 5), row("d", 1), row("", 20)];
-        let page = page(rows, &Rooms::new(), None, None, Limit::default_limit());
-        assert_eq!(ids(&page), ["a", "b", "c", "d"]);
-        assert_eq!(page.next, None);
-    }
-
-    #[test]
-    fn each_chat_is_on_one_page() {
-        let rows = vec![row("b", 5), row("a", 9), row("c", 5), row("d", 1), row("e", 5)];
+    fn newest_first_pages_break_ties_by_id_and_stop_at_the_last_chat() {
+        let rooms = Rooms::new();
         let two = Limit::new(2).unwrap();
-        let first = page(rows.clone(), &Rooms::new(), None, None, two);
-        assert_eq!(ids(&first), ["a", "b"]);
+        let mut rows = vec![row("a", 9), row("b", 5)];
+        let exact = page(rows.clone(), &rooms, None, None, two);
+        assert_eq!(ids(&exact), ["a", "b"], "exactly one full page");
+        assert_eq!(exact.next, None, "a full last page has no cursor");
+
+        rows.swap(0, 1);
+        rows.extend([row("c", 5), row("d", 1)]);
+        let mut unnamed = rows.clone();
+        unnamed.push(row("", 20));
+        let whole = page(unnamed, &rooms, None, None, Limit::default_limit());
+        assert_eq!(ids(&whole), ["a", "b", "c", "d"], "ignore the empty id and sort ties by id");
+        assert_eq!(whole.next, None, "all four fit");
+
+        rows.push(row("e", 5));
+        let first = page(rows.clone(), &rooms, None, None, two);
+        assert_eq!(ids(&first), ["a", "b"], "first page");
         let next = Cursor::parse(&first.next.unwrap().text()).unwrap();
-        let second = page(rows.clone(), &Rooms::new(), None, Some(&next), two);
-        assert_eq!(ids(&second), ["c", "e"]);
-        let third = page(rows, &Rooms::new(), None, second.next.as_ref(), two);
-        assert_eq!(ids(&third), ["d"]);
-        assert_eq!(third.next, None);
+        let second = page(rows.clone(), &rooms, None, Some(&next), two);
+        assert_eq!(ids(&second), ["c", "e"], "remaining tied rows");
+        let third = page(rows, &rooms, None, second.next.as_ref(), two);
+        assert_eq!(ids(&third), ["d"], "last page");
+        assert_eq!(third.next, None, "a short last page has no cursor");
     }
 
     #[test]
-    fn a_page_that_holds_exactly_the_last_chats_has_no_next() {
-        let rows = vec![row("a", 9), row("b", 5)];
-        let page = page(rows, &Rooms::new(), None, None, Limit::new(2).unwrap());
-        assert_eq!(ids(&page), ["a", "b"]);
-        assert_eq!(page.next, None);
-    }
-
-    #[test]
-    fn a_chat_is_named_by_its_remark_else_its_name() {
-        let named = |remark: Option<&str>, nick: Option<&str>| {
-            let mut r = row("wxid_b", 1);
-            r.contact = Some(Contact {
-                remark: remark.map(String::from),
-                nick_name: nick.map(String::from),
-                members: Vec::new(),
-            });
-            chat(r, &Rooms::new()).display_name
-        };
-        assert_eq!(named(Some("Mum"), Some("Mary")), "Mum");
-        assert_eq!(named(Some(""), Some("Mary")), "Mary");
-        assert_eq!(named(None, None), "");
-        assert_eq!(chat(row("wxid_b", 1), &Rooms::new()).display_name, "");
-    }
-
-    #[test]
-    fn an_unnamed_group_is_named_by_its_members_and_a_named_one_by_its_name() {
-        let named = |remark: &str, nick: &str| {
-            let mut r = row("9@chatroom", 1);
-            r.contact = Some(Contact {
-                remark: Some(remark.into()),
-                nick_name: Some(nick.into()),
-                members: vec!["孙凤君".into(), "秦俊斌 @qinjunbin".into()],
-            });
-            chat(r, &Rooms::new()).display_name
-        };
-        assert_eq!(named("", ""), "孙凤君、秦俊斌 @qinjunbin");
-        assert_eq!(named("", "Hiking"), "Hiking");
-        assert_eq!(named("Ours", "Hiking"), "Ours");
+    fn direct_and_group_chats_show_the_preferred_name_and_how_to_read_them() {
+        let members = ["孙凤君", "秦俊斌 @qinjunbin"];
+        let person = "wxid_b";
+        let group = "9@chatroom";
+        let unnamed = Contact { remark: None, nick_name: None, members: Vec::new() };
+        for (id, contact, name) in [
+            (person, contact("Mum", "Mary", &[]), "Mum"),
+            (person, contact("", "Mary", &[]), "Mary"),
+            (person, Some(unnamed), ""),
+            (person, None, ""),
+            (group, contact("", "", &members), "孙凤君、秦俊斌 @qinjunbin"),
+            (group, contact("", "Hiking", &members), "Hiking"),
+            (group, contact("Ours", "Hiking", &members), "Ours"),
+            (group, None, ""),
+        ] {
+            let r = Row { contact, ..row(id, 1) };
+            let p = page(vec![r.clone()], &Rooms::new(), None, None, Limit::default_limit());
+            let c = &p.chats[0];
+            assert_eq!(c.display_name, name, "display name for {r:?}");
+            assert_eq!(c.read_with, format!("wxread messages --chat {id}"), "reader for {r:?}");
+        }
     }
 
     fn contact(remark: &str, nick: &str, members: &[&str]) -> Option<Contact> {
@@ -610,22 +576,6 @@ mod tests {
     }
 
     #[test]
-    fn with_a_query_only_the_chats_holding_them_that_it_finds_are_answered() {
-        let (rows, contacts, rooms) = world();
-        let page = holding(
-            rows,
-            &contacts,
-            &rooms,
-            &with(&["wxid_amy"]),
-            Some("SMALL"),
-            None,
-            Limit::default_limit(),
-        )
-        .unwrap();
-        assert_eq!(ids(&page), ["2@chatroom"]);
-    }
-
-    #[test]
     fn a_chat_says_its_kind_times_and_unread() {
         let mut r = row("123@chatroom", 1_760_000_000);
         r.unread = Some(4);
@@ -650,48 +600,33 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_is_its_own_kind_named_as_wechat_names_it_saying_what_reads_it() {
-        let mut r = row("brandsessionholder", 3);
-        r.contact = contact("", "", &[]);
-        let c = chat(r, &Rooms::new());
-        assert_eq!(
-            (c.kind, c.display_name.as_str(), c.members, c.read_with.as_str()),
-            (Kind::Folder(Folder::Subscriptions), "订阅号消息", None, "wxread articles")
-        );
-        assert_eq!(c.kind.name(), "folder");
-        let c = chat(row("@placeholder_foldgroup", 2), &Rooms::new());
-        assert_eq!(
-            (c.kind, c.display_name.as_str()),
-            (Kind::Folder(Folder::FoldedGroups), "折叠的群聊")
-        );
-        assert_eq!(c.read_with, "wxread chats");
-        let c = chat(row("brandservicesessionholder", 1), &Rooms::new());
-        assert_eq!((c.kind, c.display_name.as_str()), (Kind::Folder(Folder::Services), "服务号"));
-        assert_eq!(c.read_with, "wxread articles");
-        for f in Folder::ALL {
-            assert_eq!(Folder::of(f.id()), Some(f));
-            assert_eq!(Kind::of(f.id()), Kind::Folder(f));
+    fn folders_are_listed_and_found_by_wechat_name_with_their_reader() {
+        let rooms = Rooms::new();
+        let mut subscriptions = row("brandsessionholder", 3);
+        subscriptions.contact = contact("", "", &[]);
+        let folded = row("@placeholder_foldgroup", 2);
+        let services = row("brandservicesessionholder", 1);
+        let p =
+            page(vec![subscriptions, folded, services], &rooms, None, None, Limit::default_limit());
+        for (chat, folder, name, reader) in [
+            (&p.chats[0], Folder::Subscriptions, "订阅号消息", "wxread articles"),
+            (&p.chats[1], Folder::FoldedGroups, "折叠的群聊", "wxread chats"),
+            (&p.chats[2], Folder::Services, "服务号", "wxread articles"),
+        ] {
+            assert_eq!(chat.kind, Kind::Folder(folder), "kind of {folder:?}");
+            assert_eq!(chat.kind.name(), "folder", "kind name of {folder:?}");
+            assert_eq!(chat.display_name, name, "name of {folder:?}");
+            assert_eq!(chat.members, None, "members of {folder:?}");
+            assert_eq!(chat.read_with, reader, "reader of {folder:?}");
         }
-        assert_eq!(Folder::of("wxid_amy"), None);
-    }
-
-    #[test]
-    fn a_chat_says_the_command_that_reads_its_messages() {
-        assert_eq!(
-            chat(row("wxid_b", 1), &Rooms::new()).read_with,
-            "wxread messages --chat wxid_b"
-        );
-        assert_eq!(
-            chat(row("9@chatroom", 1), &Rooms::new()).read_with,
-            "wxread messages --chat 9@chatroom"
-        );
-    }
-
-    #[test]
-    fn a_query_finds_a_folder_by_wechats_name_for_it() {
+        for f in Folder::ALL {
+            assert_eq!(Folder::of(f.id()), Some(f), "folder id of {f:?}");
+            assert_eq!(Kind::of(f.id()), Kind::Folder(f), "chat kind of {f:?}");
+        }
+        assert_eq!(Folder::of("wxid_amy"), None, "a person");
         let rows = vec![row("brandsessionholder", 2), row("@placeholder_foldgroup", 1)];
-        let p = page(rows, &Rooms::new(), Some("订阅号"), None, Limit::default_limit());
-        assert_eq!(ids(&p), ["brandsessionholder"]);
+        let found = page(rows, &rooms, Some("订阅号"), None, Limit::default_limit());
+        assert_eq!(ids(&found), ["brandsessionholder"], "query by folder name");
     }
 
     #[test]

@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11684,
-      "tests": 486,
+      "test_lines": 11623,
+      "tests": 479,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8553,
@@ -760,6 +760,30 @@
       "test": "wxread::cli::watch::a_new_database_the_keys_do_not_open_ends_the_watch_naming_the_fix",
       "hash": "bf2962bb8d209e21",
       "reason": "This watch must discover message_1.db without its key and name that database and sudo wxread keys. The other watch loses directory access and must suggest wxread doctor. Each failure exits the process, so a single watch cannot report both."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::paging_with_lists_every_chat_holding_them_once_in_order",
+      "hash": "8bb61a895453ae9c",
+      "reason": "Generated room sizes, missing rows, tied sorts and variable limits check the total, size order, per-page bound and exact reconstruction after cursor parsing. One CLI account at limit one cannot represent that input space."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::a_query_finds_a_chat_by_its_id_its_shown_name_or_its_own_name_whatever_the_case",
+      "hash": "66faf13d085dca22",
+      "reason": "The CLI account has two matching groups and different names. The six-row query fixture isolates a stranger without a contact, a hidden nickname under a remark, mixed case, partial matches and an empty query returning every row. Combining the rows changes the expected matches."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::with_an_id_that_is_no_contact_or_a_group_is_refused_with_its_fix",
+      "hash": "c38ba18adfc6403d",
+      "reason": "The CLI rejects each bad ID separately. One holding call with both bad IDs must include both diagnoses and both remedies, a distinct error aggregation check that two successful fixture queries cannot exercise."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::a_folder_is_no_chat_and_its_refusal_names_what_reads_it",
+      "hash": "8df6a86b47113641",
+      "reason": "The messages test compares its error with the folder method itself. These independent literals check the subscription ID, name, absence of group advice, folded group selector and service command. A forwarding failure and incorrect advice must be distinguishable."
     }
   ],
   "kept_files": [
@@ -1030,7 +1054,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 763,
-      "test_seconds": 33.54
+      "test_seconds": 32.769
     }
   }
 }
