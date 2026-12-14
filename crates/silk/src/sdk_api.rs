@@ -17,14 +17,9 @@ struct DecControl {
     frame_size: i32,
     frames_per_packet: i32,
     more_internal_decoder_frames: i32,
-    in_band_fec_offset: i32,
 }
 
 const MORE_FRAMES: i32 = 1;
-const LAST_FRAME: i32 = 0;
-const LBRR_VER1: i32 = 2;
-const LBRR_VER2: i32 = 3;
-const NO_LBRR_THRES: i32 = 10;
 
 #[derive(Default)]
 pub struct SilkDecoder {
@@ -61,30 +56,6 @@ impl SilkDecoder {
         }
         *used_bytes = self.state.src.buffer_length;
         *ret = Self::map_rc_error(self.state.src.error);
-    }
-
-    fn update_fec_state(&mut self) {
-        if self.state.vad_flag != 1 {
-            return;
-        }
-
-        match self.state.frame_termination {
-            LAST_FRAME => {
-                self.state.no_fec_counter += 1;
-                if self.state.no_fec_counter > NO_LBRR_THRES {
-                    self.state.inband_fec_offset = 0;
-                }
-            }
-            LBRR_VER1 => {
-                self.state.inband_fec_offset = 1;
-                self.state.no_fec_counter = 0;
-            }
-            LBRR_VER2 => {
-                self.state.inband_fec_offset = 2;
-                self.state.no_fec_counter = 0;
-            }
-            _ => {}
-        }
     }
 
     fn maybe_resample(&mut self, input: &[i16], api_hz: i32) -> Result<Vec<i16>, i32> {
@@ -198,7 +169,6 @@ impl SilkDecoder {
             } else {
                 self.state.more_internal_decoder_frames = 0;
                 self.state.n_frames_in_packet = self.state.n_frames_decoded;
-                self.update_fec_state();
             }
         }
 
@@ -214,7 +184,6 @@ impl SilkDecoder {
         dec_control.frame_size = dec_control.api_sample_rate / 50;
         dec_control.frames_per_packet = self.state.n_frames_in_packet.max(1);
         dec_control.more_internal_decoder_frames = self.state.more_internal_decoder_frames;
-        dec_control.in_band_fec_offset = self.state.inband_fec_offset;
 
         if ret != 0 { Err(ret) } else { Ok(pcm) }
     }
