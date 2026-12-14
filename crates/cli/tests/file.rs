@@ -41,6 +41,15 @@ const OPUS: &[u8] = b"#!OPUS_RAW_V1\x02\x01\0 the sound";
 const PDF: &[u8] = b"%PDF-1.7 topo";
 const STICKER: &[u8] = b"GIF89a the sticker";
 
+#[test]
+fn unreadable_media_names_the_file_and_points_to_doctor() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("missing.dat");
+    let error = wxread::media::read(&path).unwrap_err().to_string();
+    assert!(error.starts_with(&format!("{} cannot be read (", path.display())), "{error}");
+    assert!(error.contains("run `wxread doctor`"), "{error}");
+}
+
 /// Serves `STICKER` at `/s`, other bytes at `/bad`, and nothing else,
 /// as WeChat's CDN would, for as long as the tests run; its address.
 fn cdn() -> String {
