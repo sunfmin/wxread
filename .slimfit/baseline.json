@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11688,
-      "tests": 487,
+      "test_lines": 11684,
+      "tests": 486,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8551,
-      "uncovered_lines": 765
+      "covered_lines": 8553,
+      "uncovered_lines": 763
     }
   },
   "loosened": [
@@ -49,12 +49,6 @@
       "test": "wxread::cli::chats::with_hundreds_of_groups_it_answers_well_under_a_second",
       "hash": "e9a934854569a3f8",
       "reason": "Its assertion is the CPU time taken over 600 groups of 40, a setup no other test builds; folding that setup into the query test would change what its timing and its answers measure."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::contacts::paging_with_next_returns_each_contact_once",
-      "hash": "e1a5345ea691a43f",
-      "reason": "it asserts that paging at limits 1, 2 and 4 returns the whole listing once, which no other test checks; folding it into the query test would let a failing search hide a paging break"
     },
     {
       "suite": "rust",
@@ -1035,8 +1029,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 765,
-      "test_seconds": 32.06
+      "uncovered_lines": 763,
+      "test_seconds": 33.54
     }
   }
 }

@@ -41,7 +41,7 @@ check = ["test committed_frames_are_laid_over_it_and_the_rest_left_out, a_frame_
 name = "nothing-kept-between-runs"
 says = "Every run decrypts again what it reads: a command costs a read of the databases it names, and nothing is cached between runs."
 source = "docs/adr/0003-databases-are-read-in-memory.md:9"
-check = ["test no_decrypted_byte_is_written, each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, it_writes_nothing"]
+check = ["test contacts_and_pages_agree_and_no_decrypted_byte_is_written, each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, it_writes_nothing"]
 
 [[promise]]
 name = "a-stale-key-is-refused-naming-its-fix"
