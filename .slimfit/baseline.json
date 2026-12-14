@@ -1028,6 +1028,15 @@
       "function": "run (closure)",
       "hash": "323addee9801ad73",
       "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/media.rs",
+      "start": 269,
+      "end": 272,
+      "function": "fetch (closure)",
+      "hash": "dc5b72d8afcb43b8",
+      "reason": "file get must report a transport failure separately from a missing sticker. fetch always launches macOS curl, and only its process exit and stderr decide this error. A fast test through fetch cannot supply either without starting that process."
     }
   ],
   "measured": {
