@@ -1,0 +1,29 @@
+{
+  "tip": "a96156abe827c1f3f881b361d43b81d13a204f26",
+  "from": "1373ee524ee313d05fd97ede0845c419391e9059",
+  "pool": 46,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/media.rs:231:5: replace moment_bytes -> anyhow::Result<Option<Vec<u8>>> with Ok(Some(vec![]))",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:114:5: replace with_avatars -> anyhow::Result<wxread_contacts::Contacts> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:178:9: replace Contacts<'a>::display_names -> BTreeMap<String, String> with BTreeMap::from_iter([(\"xyzzy\".into(), \"xyzzy\".into())])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:188:5: replace display_names -> anyhow::Result<BTreeMap<String, String>> with Ok(BTreeMap::from_iter([(\"xyzzy\".into(), String::new())]))",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:178:9: replace Contacts<'a>::display_names -> BTreeMap<String, String> with BTreeMap::from_iter([(\"xyzzy\".into(), String::new())])",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
