@@ -1,0 +1,33 @@
+{
+  "tip": "b3308d07e4d2a55f9c627cce7e71d14b419db15b",
+  "from": "1373ee524ee313d05fd97ede0845c419391e9059",
+  "pool": 45,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/messages.rs:31:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:52:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:231:5: replace moment_bytes -> anyhow::Result<Option<Vec<u8>>> with Ok(None)",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:132:9: replace Contacts<'a>::from_db -> anyhow::Result<Self> with Ok(Default::default())",
+        "outcome": "unviable"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:178:9: replace Contacts<'a>::display_names -> BTreeMap<String, String> with BTreeMap::from_iter([(\"xyzzy\".into(), \"xyzzy\".into())])",
+        "outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:205:5: replace message_bytes -> anyhow::Result<Option<Vec<u8>>> with Ok(Some(vec![1]))",
+        "outcome": "killed"
+      }
+    ]
+  }
+}
