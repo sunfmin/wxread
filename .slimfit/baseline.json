@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14787,
-      "test_lines": 11623,
-      "tests": 479,
+      "test_lines": 11614,
+      "tests": 476,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8553,
+      "covered_lines": 8551,
       "uncovered_lines": 763
     }
   },
@@ -784,6 +784,12 @@
       "test": "wxread-chats::tests::a_folder_is_no_chat_and_its_refusal_names_what_reads_it",
       "hash": "8df6a86b47113641",
       "reason": "The messages test compares its error with the folder method itself. These independent literals check the subscription ID, name, absence of group advice, folded group selector and service command. A forwarding failure and incorrect advice must be distinguishable."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::decode::a_voice_asked_for_at_another_rate_is_resampled_to_it",
+      "hash": "5f697455fcc0f3c1",
+      "reason": "The resampler unit test counts outputs from 80 synthetic samples at 16 to 12 kHz. Decoding the encoded 24 kHz tone at 16 kHz checks 19,200 samples and 437 to 443 rising crossings through the public decoder. The rates, input and pitch check require a separate decode."
     }
   ],
   "kept_files": [
@@ -1053,8 +1059,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 763,
-      "test_seconds": 32.769
+      "uncovered_lines": 765,
+      "test_seconds": 31.248
     }
   }
 }

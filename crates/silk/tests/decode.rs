@@ -53,11 +53,16 @@ fn with_packet_lost(k: usize) -> Vec<u8> {
 }
 
 #[test]
-fn the_voice_carries_on_through_a_lost_packet() {
+fn the_voice_carries_on_through_a_short_or_lost_packet() {
     const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
     let clean = silk::decode(TONE, 24_000).unwrap();
     let rms =
         |s: &[i16]| (s.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / s.len() as f64).sqrt();
+    for short in [&[0u8][..], &[0xff; 8]] {
+        let pcm = silk::decode(&with_packet(20, short), 24_000).unwrap();
+        assert_eq!(pcm.len(), clean.len() - FRAME, "{short:?}: its frame is dropped");
+        assert_eq!(pcm[..20 * FRAME], clean[..20 * FRAME], "{short:?}: what came before is kept");
+    }
     for k in [20, 40] {
         let pcm = silk::decode(&with_packet_lost(k), 24_000).unwrap();
         assert_eq!(pcm.len(), clean.len() - FRAME, "packet {k}'s frame is dropped");
@@ -67,21 +72,19 @@ fn the_voice_carries_on_through_a_lost_packet() {
         let after = rms(&pcm[k * FRAME..k * FRAME + 48]);
         let unlost = rms(&clean[(k + 1) * FRAME..(k + 1) * FRAME + 48]);
         assert!(after > unlost / 5.0, "packet {k}: {after:.0} against {unlost:.0}");
+        if k == 20 {
+            // Comfort noise adds a few units to the concealed samples: no level or
+            // shape tells it filtered from not, only the samples. These are this
+            // decoder's own, pinned when its filter was fixed to the SDK's SMLAWB
+            // (the C decoder's samples of a lost packet are not at hand).
+            let bytes: Vec<u8> = pcm.iter().flat_map(|s| s.to_le_bytes()).collect();
+            assert_eq!(
+                format!("{:x}", Sha256::digest(&bytes)),
+                "8fb8ad525aa9dfe68604d6fcc99e06fdff977b9e18499bca55282a00eade76e0",
+                "comfort noise after losing packet 20"
+            );
+        }
     }
-}
-
-#[test]
-fn a_lost_packet_is_concealed_with_comfort_noise_shaped_by_the_voices_filter() {
-    // Comfort noise adds a few units to the concealed samples: no level or
-    // shape tells it filtered from not, only the samples. These are this
-    // decoder's own, pinned when its filter was fixed to the SDK's SMLAWB
-    // (the C decoder's samples of a lost packet are not at hand).
-    let pcm = silk::decode(&with_packet_lost(20), 24_000).unwrap();
-    let bytes: Vec<u8> = pcm.iter().flat_map(|s| s.to_le_bytes()).collect();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(&bytes)),
-        "8fb8ad525aa9dfe68604d6fcc99e06fdff977b9e18499bca55282a00eade76e0"
-    );
 }
 
 #[test]
@@ -100,44 +103,28 @@ fn an_unvoiced_frame_after_a_lost_voiced_one_begins_voiced_on_the_last_pitch() {
 }
 
 #[test]
-fn a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on() {
-    const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
-    let clean = silk::decode(TONE, 24_000).unwrap();
-    for short in [&[0u8][..], &[0xff; 8]] {
-        let pcm = silk::decode(&with_packet(20, short), 24_000).unwrap();
-        assert_eq!(pcm.len(), clean.len() - FRAME, "{short:?}: its frame is dropped");
-        assert_eq!(pcm[..20 * FRAME], clean[..20 * FRAME], "{short:?}: what came before is kept");
-    }
-}
-
-#[test]
 fn a_packet_the_range_coder_reads_past_its_tables_is_dropped_and_the_voice_carries_on() {
     const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
     let clean = silk::decode(TONE, 24_000).unwrap();
+    let first_three = silk::decode(&first_packets(TONE, 3), 24_000).unwrap();
+    assert_eq!(first_three[..FRAME], clean[..FRAME], "cutting the voice keeps frame 0");
     // Each random packet in place of packet 1, the voice cut after 3: before
     // the fix 89 of them panicked the decoder, the first in its shell coder.
     let mut failed = Vec::new();
     for (seed, packet) in random_packets().take(3000).enumerate() {
         let voice = first_packets(&with_packet(1, &packet), 3);
         match std::panic::catch_unwind(|| silk::decode(&voice, 24_000)) {
-            Ok(Ok(pcm)) if pcm[..FRAME] == clean[..FRAME] => {}
+            Ok(Ok(pcm)) if pcm[..FRAME] == clean[..FRAME] => {
+                // Seed 277 gives one frame then loses the next. Concealing
+                // it this early once overflowed the comfort noise filter.
+                if seed == 277 {
+                    assert_eq!(pcm.len(), first_three.len(), "seed 277 drops only the lost frame");
+                }
+            }
             outcome => failed.push((seed, outcome.map_err(|_| "panicked").map(|r| r.err()))),
         }
     }
     assert!(failed.is_empty(), "{} of 3000: {:?}", failed.len(), &failed[..failed.len().min(5)]);
-}
-
-#[test]
-fn a_corrupt_packet_early_in_a_voice_is_dropped_and_the_voice_carries_on() {
-    const FRAME: usize = 480; // 20 ms at 24 kHz, one packet's
-    let clean = silk::decode(&first_packets(TONE, 3), 24_000).unwrap();
-    // Seed 277's packet reads as one frame, then the range coder fails on
-    // the next: that frame is lost, and concealing it while the decoder is
-    // fresh (packet 1, not 14 or 20) overflowed comfort noise's filter.
-    let packet = random_packets().nth(277).unwrap();
-    let pcm = silk::decode(&first_packets(&with_packet(1, &packet), 3), 24_000).unwrap();
-    assert_eq!(pcm.len(), clean.len(), "packet 1's lost frame is dropped, the rest kept");
-    assert_eq!(pcm[..FRAME], clean[..FRAME], "frame 0 is kept");
 }
 
 /// Packets of random bytes, 10 to 99 long, from xorshift64.
