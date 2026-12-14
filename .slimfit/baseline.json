@@ -948,6 +948,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "run takes the account and start time and writes the watch lines. It hides notifications, polling, stop signals and reopening files. A database read now owns its WAL position. The pure watch module owns chat marks and ordering. Tests exercise the complete process through its output and exit status."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/moments/src/lib.rs",
+      "prod_lines": 246,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "page and moment share unsigned ID ordering, XML fallback, display names, deleted comment filtering and the media IDs used by file get. Tests exercise those outputs and cursor round trips through the same interface. Splitting the parser would spread those rules between listing and retrieval. SQLite and cache access already stay in the CLI under ADRs 0002 and 0011."
     }
   ],
   "kept_spans": [
