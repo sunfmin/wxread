@@ -119,6 +119,17 @@ fn with_yes_it_adds_get_task_allow_keeps_the_rest_and_a_second_run_changes_nothi
 }
 
 #[test]
+fn a_regular_file_named_contents_does_not_make_an_app() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = dir.path().join("Broken.app");
+    std::fs::create_dir(&app).unwrap();
+    std::fs::write(app.join("Contents"), []).unwrap();
+    let error = wxread::resign::run(Some(app), false).unwrap_err().to_string();
+    assert!(error.contains("Broken.app is not an app (it holds no Contents directory)"), "{error}");
+    assert!(error.contains("--app <path>"), "{error}");
+}
+
+#[test]
 fn an_app_that_is_not_there_is_named_with_the_fix() {
     let world = World::new();
     let nowhere = world.root.join("Nowhere.app");
