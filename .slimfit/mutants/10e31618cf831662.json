@@ -1,0 +1,69 @@
+{
+  "tree": "b3308d07e4d2a55f9c627cce7e71d14b419db15b+c421ed7a5ec1ca34",
+  "picker": "agy:8f100d8c-7bc9-4f8a-884d-24a1d45b21bc:default",
+  "author": "codex:d20d9aa7-54b2-5ffc-8e40-4a8eaf77cd3d:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/contacts.rs:188:5: replace display_names -> anyhow::Result<BTreeMap<String, String>> with Ok(BTreeMap::new())",
+        "why": "After messages, search, and watch moved to Contacts::read(...).display_names(), remaining callers of top-level display_names such as voice may not assert the resolved chat display_name.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/media.rs:264:5: replace key_of -> anyhow::Result<Option<ImageKey>> with Ok(None)",
+        "why": "key_of was rewritten without its key cache, so returning Ok(None) tests whether any media test exercises a sealed file requiring an image key rather than V1 XOR files.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/command.rs:1291:31: replace match guard want with true in manual",
+        "why": "Forcing the want match guard in command::manual to true checks whether the tests left after the CLI test merges still verify that excluded manual entries stay omitted.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/silk/src/decode_parameters.rs:56:5: replace interp_nlsf_q15 with ()",
+        "why": "Only a single removed silk test reached interp_nlsf_q15, and the folded corrupt-packet test checks only frame 0 and total length rather than interpolated audio samples.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/sdk_api.rs:43:9: replace SilkDecoder::map_rc_error -> i32 with 0",
+        "why": "Only the two merged short/corrupt-packet tests reached map_rc_error, and the public decode API drops failed packets without exposing the internal SDK error code.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/chats/src/lib.rs:422: with_two_contacts_only_the_groups_holding_both_are_answered_the_smallest_first",
+      "crates/chats/src/lib.rs:445: with_one_contact_the_direct_chat_comes_first_then_their_groups",
+      "crates/chats/src/lib.rs:511: chats_are_newest_first_and_by_id_among_equals",
+      "crates/chats/src/lib.rs:519: each_chat_is_on_one_page",
+      "crates/chats/src/lib.rs:533: a_page_that_holds_exactly_the_last_chats_has_no_next",
+      "crates/chats/src/lib.rs:541: a_chat_is_named_by_its_remark_else_its_name",
+      "crates/chats/src/lib.rs:558: an_unnamed_group_is_named_by_its_members_and_a_named_one_by_its_name",
+      "crates/chats/src/lib.rs:613: with_a_query_only_the_chats_holding_them_that_it_finds_are_answered",
+      "crates/chats/src/lib.rs:653: a_folder_is_its_own_kind_named_as_wechat_names_it_saying_what_reads_it",
+      "crates/chats/src/lib.rs:679: a_chat_says_the_command_that_reads_its_messages",
+      "crates/chats/src/lib.rs:691: a_query_finds_a_folder_by_wechats_name_for_it",
+      "crates/cli/tests/contacts.rs:67: paging_with_next_returns_each_contact_once",
+      "crates/cli/tests/contacts.rs:198: no_decrypted_byte_is_written",
+      "crates/cli/tests/messages.rs:491: from_and_to_bound_the_times_read",
+      "crates/cli/tests/search.rs:253: a_channels_feed_is_found_by_its_description_when_wechat_has_not_indexed_it",
+      "crates/cli/tests/search.rs:287: the_spaces_between_words_do_not_decide_a_match_in_the_index_or_message_by_message",
+      "crates/cli/tests/search.rs:325: chat_from_and_to_narrow_it",
+      "crates/search/src/tests.rs:33: a_query_finds_its_text_whatever_the_case",
+      "crates/search/src/tests.rs:44: a_query_finds_its_text_whatever_the_spaces_between_its_words",
+      "crates/search/src/tests.rs:112: a_range_covers_the_one_database_of_its_stamp_that_holds_its_chat",
+      "crates/search/src/tests.rs:137: the_index_answers_what_it_covers_newest_first",
+      "crates/silk/tests/decode.rs:56: the_voice_carries_on_through_a_lost_packet",
+      "crates/silk/tests/decode.rs:74: a_lost_packet_is_concealed_with_comfort_noise_shaped_by_the_voices_filter",
+      "crates/silk/tests/decode.rs:103: a_packet_too_short_to_read_is_dropped_and_the_voice_carries_on",
+      "crates/silk/tests/decode.rs:131: a_corrupt_packet_early_in_a_voice_is_dropped_and_the_voice_carries_on"
+    ]
+  },
+  "added_lines": 142
+}
