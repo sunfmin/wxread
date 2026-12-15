@@ -1075,6 +1075,15 @@
       "function": "run (closure)",
       "hash": "323addee9801ad73",
       "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 324,
+      "end": 327,
+      "function": "which",
+      "hash": "56a141dc2f673d59",
+      "reason": "which looks for uv under SUDO_USER's password-database home (.local/bin and .cargo/bin) only after PATH and Homebrew's /opt/homebrew/bin and /usr/local/bin; a fast test through capture's interface (readiness or probe) cannot hide the real host's Homebrew uv or add a user to getpwnam, so it could at most run these lines without asserting what they decide (world::home_of_user is tested in world::tests)"
     }
   ],
   "measured": {
