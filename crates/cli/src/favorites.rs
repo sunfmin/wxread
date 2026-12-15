@@ -13,7 +13,7 @@ use wxread_answer::Limit;
 use wxread_favorites::{Cursor, Row, Seen};
 use wxread_schema::{CONTACT_DB, FAVORITE_DB};
 
-use crate::account::Account;
+use crate::account::{Account, sql_of};
 use crate::world::World;
 
 /// What `--account`, `--limit` and `--cursor` said.
@@ -31,7 +31,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let Some(db) = database(&account)? else {
         return Ok(json!({ "account": account.id(), "favorites": [], "next": null }));
     };
-    let rows = rows(&db, None).map_err(sql)?;
+    let rows = rows(&db, None).map_err(sql_of(FAVORITE_DB))?;
     let page = wxread_favorites::page(rows, cursor.as_ref(), limit);
     let names = crate::contacts::display_names(&account)?;
     let own = wxread_messages::names::account_id(account.id(), |id| names.contains_key(id));
@@ -87,12 +87,7 @@ pub fn rows(db: &Connection, id: Option<i64>) -> rusqlite::Result<Vec<Row>> {
 
 /// The favorite `id` in `db`.
 pub fn row(db: &Connection, id: i64) -> anyhow::Result<Option<Row>> {
-    Ok(rows(db, Some(id)).map_err(sql)?.into_iter().next())
-}
-
-/// A query of the favorites database that failed.
-fn sql(e: rusqlite::Error) -> anyhow::Error {
-    anyhow!(wxread_account::not_wechats(FAVORITE_DB, &e.to_string()))
+    Ok(rows(db, Some(id)).map_err(sql_of(FAVORITE_DB))?.into_iter().next())
 }
 
 /// What the help says of a favorite of `kind`: its object's fields, and
@@ -132,4 +127,17 @@ pub(crate) fn kind_help(kind: wxread_favorites::Kind) -> &'static str {
 pub(crate) fn numbered(types: &[(i64, wxread_favorites::Kind)]) -> String {
     let named = types.iter().map(|(n, kind)| format!("{n} {}", kind.name()));
     named.collect::<Vec<_>>().join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_favorites_database_without_wechats_tables_is_named_as_not_wechats() {
+        let db = Connection::open_in_memory().unwrap();
+        let why = row(&db, 1).unwrap_err().to_string();
+        assert!(why.starts_with("favorite/favorite.db decrypted is not"), "{why}");
+        assert!(why.contains("no such table"), "{why}");
+    }
 }
