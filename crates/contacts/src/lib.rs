@@ -513,9 +513,11 @@ mod tests {
         let first = page(by_id(rows.clone()), None, None, two);
         assert_eq!(ids(&first), ["a", "b"]);
         let next = Cursor::parse(&first.next.unwrap().text()).unwrap();
-        let second = page(by_id(rows), None, Some(&next), two);
+        let second = page(by_id(rows.clone()), None, Some(&next), two);
         assert_eq!(ids(&second), ["c"]);
         assert_eq!(second.next, None);
+        let full = page(by_id(rows), None, None, Limit::new(3).unwrap());
+        assert_eq!((ids(&full).len(), full.next), (3, None), "full, with none past it");
     }
 
     fn contacts() -> Contacts {

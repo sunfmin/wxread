@@ -1,0 +1,59 @@
+{
+  "tip": "9d5564971c6e55e1715be811e6de0039cef96382",
+  "from": "ce90155e2ec9a394f7965ea289e07da1569ab3dc",
+  "pool": 17,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/watch.rs:264:9: replace && with || in refreshed",
+        "outcome": "unviable",
+        "at": "7:9"
+      },
+      {
+        "name": "crates/doctor/src/lib.rs:286:5: replace judge_keys -> (Option<Keys>, KeysReport) with (Some(Default::default()), Default::default())",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:259:5: replace refreshed -> anyhow::Result<bool> with Ok(true)",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/account.rs:119:9: replace Account::stamp -> Stamp with Default::default()",
+        "outcome": "unviable",
+        "at": "2:9"
+      },
+      {
+        "name": "crates/cli/src/account.rs:134:9: replace Account::wal_file -> PathBuf with Default::default()",
+        "outcome": "killed",
+        "at": "2:9"
+      },
+      {
+        "name": "crates/cli/src/account.rs:164:5: replace stat -> Option<(u64, SystemTime)> with Some((1, Default::default()))",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/doctor/src/lib.rs:353:5: replace judge_account -> AccountReport with Default::default()",
+        "outcome": "unviable",
+        "at": "6:5"
+      },
+      {
+        "name": "crates/cli/src/account.rs:164:5: replace stat -> Option<(u64, SystemTime)> with None",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:249:45: replace < with > in whole",
+        "outcome": "killed",
+        "at": "4:45"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:247:5: replace whole -> anyhow::Result<Option<Watched>> with Ok(Some(Default::default()))",
+        "outcome": "unviable",
+        "at": "2:5"
+      }
+    ]
+  }
+}

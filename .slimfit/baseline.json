@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14757,
-      "test_lines": 11662,
-      "tests": 475,
+      "test_lines": 11678,
+      "tests": 476,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8552,
+      "covered_lines": 8550,
       "uncovered_lines": 734
     }
   },
@@ -877,12 +877,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-contacts::tests::a_page_is_by_id_and_each_contact_is_on_one_page",
-      "hash": "041c18a4dba22847",
-      "reason": "it asserts rows out of order come out by id and a row with no id is left out; the paging property is given rows in order, each with an id"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-contacts::tests::an_unnamed_group_is_named_by_its_other_members_in_the_order_wechat_lists_them",
       "hash": "06873aa005021a48",
       "reason": "it asserts the order of buffer then chatroom_member, the name in the group over the own name, and that an unnamed group is found by a member's name in it; the CLI's group has no names in it"
@@ -892,6 +886,12 @@
       "test": "wxread-resign::tests::merge_keeps_any_keys_and_adds_one",
       "hash": "e651d74dbf04b648",
       "reason": "a property over any list of keys, none and repeated ones among them; the other test is one fixed plist"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_page_is_by_id_and_each_contact_is_on_one_page",
+      "hash": "4bf73e20f8a2696e",
+      "reason": "it asserts rows out of order come out by id, a row with no id is left out, and a full page with none past it names no next; the paging property is given rows in order, each with an id, and does not say which page names no next"
     }
   ],
   "kept_files": [
@@ -1227,8 +1227,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 734,
-      "test_seconds": 30.347
+      "uncovered_lines": 736,
+      "test_seconds": 32.873
     }
   }
 }

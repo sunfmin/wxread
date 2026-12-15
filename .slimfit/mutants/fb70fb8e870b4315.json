@@ -1,0 +1,49 @@
+{
+  "tree": "9d5564971c6e55e1715be811e6de0039cef96382+8d6347197b18426d",
+  "picker": "codex:01a27be1-e289-7671-85ae-b05c15b9193c:default",
+  "author": "claude-code:58c24c80-b22b-5630-b990-1b4f5ed3cbf3:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/account.rs:113:9: replace Account::grow -> anyhow::Result<Option<bool>> with Ok(None)",
+        "why": "A full reread can return the same messages, so output assertions may miss that incremental WAL application was bypassed.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:249:45: replace < with <= in whole",
+        "why": "This skips a database as soon as it reaches exactly one page, a boundary that fixtures with populated databases may miss.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:263:19: replace == with != in refreshed",
+        "why": "The reversed guard can try to extend a stale snapshot after the database file changes, which a WAL-only update would not expose.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/contacts/src/lib.rs:184:28: replace > with >= in page",
+        "why": "A final page with exactly the requested number of contacts may advertise an extra page while still returning each contact once.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/contacts/src/lib.rs:207:5: replace unknown -> String with String::new()",
+        "why": "The deleted test checked that an unknown ID gets a diagnostic with a recovery command, so surviving checks that only expect failure could miss the empty message.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/contacts/src/lib.rs:500: a_kind_is_told_by_the_id",
+      "crates/contacts/src/lib.rs:508: a_contact_says_what_it_has_and_none_for_what_it_lacks",
+      "crates/contacts/src/lib.rs:542: a_page_holds_only_what_the_query_finds",
+      "crates/contacts/src/lib.rs:549: an_empty_cursor_is_refused_with_its_fix",
+      "crates/contacts/src/lib.rs:670: an_unknown_id_or_one_not_a_group_is_refused_with_its_fix"
+    ]
+  },
+  "added_lines": 45
+}
