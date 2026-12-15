@@ -1,0 +1,12 @@
+{
+  "tree": "e49e37df35a1b9b0412167278d43af7d9848cd0f+d1fba762150c532c",
+  "picker": "agy:e9e1224c-82b4-4060-be58-b5e056f8882f:gemini-4-neon-high",
+  "author": "claude-code:a86798a3-f6e5-513e-b2ac-59a81ba993fa:opus",
+  "none": "The production diff adds no new decisions—only replacing duplicate sql error-mapping helpers in contacts.rs and favorites.rs with sql_of whose whole-function mutants are held by existing and new tests—and the removed search test was merged verbatim into both indexed and unindexed search tests without dropping any assertion.",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/search.rs:261: feed_and_whitespace_queries_with_and_without_the_index"
+    ]
+  },
+  "added_lines": 13
+}
