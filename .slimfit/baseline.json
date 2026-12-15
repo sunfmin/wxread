@@ -886,6 +886,12 @@
       "test": "wxread-contacts::tests::an_unnamed_group_is_named_by_its_other_members_in_the_order_wechat_lists_them",
       "hash": "06873aa005021a48",
       "reason": "it asserts the order of buffer then chatroom_member, the name in the group over the own name, and that an unnamed group is found by a member's name in it; the CLI's group has no names in it"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-resign::tests::merge_keeps_any_keys_and_adds_one",
+      "hash": "e651d74dbf04b648",
+      "reason": "a property over any list of keys, none and repeated ones among them; the other test is one fixed plist"
     }
   ],
   "kept_files": [
