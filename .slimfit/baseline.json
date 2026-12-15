@@ -974,6 +974,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "page and moment share unsigned ID ordering, XML fallback, display names, deleted comment filtering and the media IDs used by file get. Tests exercise those outputs and cursor round trips through the same interface. Splitting the parser would spread those rules between listing and retrieval. SQLite and cache access already stay in the CLI under ADRs 0002 and 0011."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/media.rs",
+      "prod_lines": 263,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "already deep after wxread#9 task 13: its interface is held, voices, message_bytes, moment_bytes, favorite_bytes, fetch, write and read, hiding month-directory traversal, renamed-copy matching, media_<n>.db queries, macOS/Windows kvcomm discovery, on-demand image key derivation, in-memory decryption/unsealing, curl sticker fetches and idempotent --out writes; pure rules live in wxread-media and file.rs dispatches sources without knowing paths or sealing, and its 6 commits in 90d are new media sources and that deepening landing in this one home"
     }
   ],
   "kept_spans": [
