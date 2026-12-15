@@ -302,3 +302,14 @@ fn answer(result: anyhow::Result<Value>, code: u8) -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_displays_its_error_field() {
+        assert_eq!(Failed(json!({"error": "stopped", "groups": []})).to_string(), "stopped");
+        assert_eq!(Failed(json!({"groups": []})).to_string(), "");
+    }
+}

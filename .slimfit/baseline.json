@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14758,
-      "test_lines": 11659,
-      "tests": 475,
+      "prod_lines": 14754,
+      "test_lines": 11663,
+      "tests": 478,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8533,
-      "uncovered_lines": 759
+      "covered_lines": 8542,
+      "uncovered_lines": 746
     }
   },
   "loosened": [
@@ -802,6 +802,24 @@
       "test": "wxread-search::tests::an_answer_is_the_message_with_its_chat_and_what_matched",
       "hash": "4d141f59a8f70b1b",
       "reason": "The help test compares field names on a different CLI message. This answer checks every JSON value with Amy's remark and the empty chat display name when none is supplied. Both display inputs require the pure interface."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::contacts_and_pages_agree_and_no_decrypted_byte_is_written",
+      "hash": "4d58b48f7b6cd0ca",
+      "reason": "it asserts the full JSON values of contacts, contact and group (remarks, aliases, signatures, avatars, official accounts, stranger member names, notices), paging with next, and that no decrypted byte is written to the account dir or TMPDIR; help::contacts_contact_and_group_answer_exactly_the_keys_their_help_names asserts only that JSON keys match --help on a minimal 2-contact account in help.rs, and merging them would hide whether contact reading or help documentation broke"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-voice::tests::a_wav_holds_its_samples_after_a_header_that_says_them",
+      "hash": "f6817c2022fad530",
+      "reason": "a proptest property over arbitrary PCM samples and rates (8-48 kHz) asserting every RIFF/WAVE header field and sample round-trip; the CLI opus test only compares against wxread_voice::wav at 24 kHz without asserting the header fields itself"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-voice::tests::a_message_id_is_a_positive_number",
+      "hash": "3d4ebb0da527ca22",
+      "reason": "a 2ms pure-crate test asserting 64-bit positive ids and refusal of 0, negative, empty, non-integer and decimal inputs; the CLI refusal test only passes \"abc\" and would not catch regressions in the id > 0 guard"
     }
   ],
   "kept_files": [
@@ -956,6 +974,30 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "page and moment share unsigned ID ordering, XML fallback, display names, deleted comment filtering and the media IDs used by file get. Tests exercise those outputs and cursor round trips through the same interface. Splitting the parser would spread those rules between listing and retrieval. SQLite and cache access already stay in the CLI under ADRs 0002 and 0011."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/media.rs",
+      "prod_lines": 263,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "already deep after wxread#9 task 13: its interface is held, voices, message_bytes, moment_bytes, favorite_bytes, fetch, write and read, hiding month-directory traversal, renamed-copy matching, media_<n>.db queries, macOS/Windows kvcomm discovery, on-demand image key derivation, in-memory decryption/unsealing, curl sticker fetches and idempotent --out writes; pure rules live in wxread-media and file.rs dispatches sources without knowing paths or sealing, and its 6 commits in 90d are new media sources and that deepening landing in this one home"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/contacts.rs",
+      "prod_lines": 195,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "already deep after wxread#9 task 14: its interface is the CLI commands list/one/group, Contacts::read (with group, for_chats and display_names from one snapshot of contact.db), display_names, named and members (fresh read for group leave), hiding contact/chatroom_member/chat_room/notice/head_image queries and unnamed-group resolution while wxread-contacts owns every pure rule; its 7 commits in 90d are features (unnamed groups, display_name, group leave, watch) and that single-snapshot deepening landing in this one home"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/search.rs",
+      "prod_lines": 177,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deep: the thin effect layer of wxread search over the pure wxread-search crate, whose public interface is Asked and run (plus pub(crate) searched_by for the manual); run reads the message store and optional full-text index database (name2id, message_fts_v4_range, content tables) and hands every matching, range, cursor, paging and formatting decision to wxread-search, while shared DB reading already lives in store.rs and contacts.rs; its 7 commits in 90d are features (display_name, own_id, agent-help) and those store/contacts deepenings"
     }
   ],
   "kept_spans": [
@@ -1075,12 +1117,21 @@
       "function": "run (closure)",
       "hash": "323addee9801ad73",
       "reason": "the not_identified error is set only after wxread_leave::run drove WeChat's real window through a Session (Accessibility, Screen Recording, a logged-in WeChat); the synthetic accounts the CLI tests use block --yes and --dry-run before the window is touched, and which outcomes exist is the leave crate's tested run, so a fast test could not reach these lines"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/capture.rs",
+      "start": 324,
+      "end": 327,
+      "function": "which",
+      "hash": "56a141dc2f673d59",
+      "reason": "which looks for uv under SUDO_USER's password-database home (.local/bin and .cargo/bin) only after PATH and Homebrew's /opt/homebrew/bin and /usr/local/bin; a fast test through capture's interface (readiness or probe) cannot hide the real host's Homebrew uv or add a user to getpwnam, so it could at most run these lines without asserting what they decide (world::home_of_user is tested in world::tests)"
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 759,
-      "test_seconds": 32.055
+      "uncovered_lines": 746,
+      "test_seconds": 38.104
     }
   }
 }

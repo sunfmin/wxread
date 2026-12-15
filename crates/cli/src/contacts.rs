@@ -11,7 +11,7 @@ use wxread_answer::Limit;
 use wxread_contacts::{Contact, Cursor, Group, NoticeRow, Person, Room, Row};
 use wxread_schema::{CONTACT_DB, HEAD_IMAGE_DB};
 
-use crate::account::Account;
+use crate::account::{Account, sql_of};
 use crate::world::World;
 
 /// What `contacts` was asked: `--account`, `--query`, `--limit` and
@@ -105,10 +105,6 @@ fn group_json(g: &Group) -> Value {
     })
 }
 
-fn sql(e: rusqlite::Error) -> anyhow::Error {
-    anyhow!(wxread_account::not_wechats(CONTACT_DB, &e.to_string()))
-}
-
 /// Only `contacts` and `contact` read the head image database.
 fn with_avatars(account: &Account) -> anyhow::Result<wxread_contacts::Contacts> {
     let avatars = held(&account.database(HEAD_IMAGE_DB)?)?;
@@ -129,9 +125,10 @@ impl<'a> Contacts<'a> {
     }
 
     fn from_db(account: &str, db: &'a Connection, held: BTreeSet<String>) -> anyhow::Result<Self> {
+        let sql = sql_of(CONTACT_DB);
         let mut query = db
             .prepare("SELECT username, alias, nick_name, remark, description FROM contact")
-            .map_err(sql)?;
+            .map_err(&sql)?;
         let rows: Vec<Row> = query
             .query_map([], |r| {
                 let id = r.get::<_, Option<String>>(0)?.unwrap_or_default();
@@ -146,7 +143,7 @@ impl<'a> Contacts<'a> {
                 })
             })
             .and_then(Iterator::collect)
-            .map_err(sql)?;
+            .map_err(&sql)?;
         let mut contacts = wxread_contacts::by_id(rows);
         let own = wxread_messages::names::account_id(account, |id| contacts.contains_key(id));
         for id in wxread_contacts::unnamed_groups(&contacts) {
@@ -213,19 +210,20 @@ fn held(db: &Connection) -> anyhow::Result<BTreeSet<String>> {
 /// Group `id`'s own record and the members `chatroom_member` lists:
 /// nothing of either when WeChat keeps none.
 fn room(db: &Connection, id: &str) -> anyhow::Result<Room> {
+    let sql = sql_of(CONTACT_DB);
     let mut query = db
         .prepare(
             "SELECT m.username FROM chatroom_member r JOIN contact g ON g.id = r.room_id JOIN contact m ON m.id = r.member_id WHERE g.username = ?1",
         )
-        .map_err(sql)?;
+        .map_err(&sql)?;
     let members: Vec<Option<String>> =
-        query.query_map([id], |r| r.get(0)).and_then(Iterator::collect).map_err(sql)?;
+        query.query_map([id], |r| r.get(0)).and_then(Iterator::collect).map_err(&sql)?;
     let (owner, ext_buffer) = db
         .query_row("SELECT owner, ext_buffer FROM chat_room WHERE username = ?1", [id], |r| {
             Ok((r.get(0)?, r.get(1)?))
         })
         .optional()
-        .map_err(sql)?
+        .map_err(&sql)?
         .unwrap_or_default();
     Ok(Room { owner, ext_buffer, members: members.into_iter().flatten().collect() })
 }
@@ -238,5 +236,18 @@ fn notice(db: &Connection, id: &str) -> anyhow::Result<Option<NoticeRow>> {
         |r| Ok(NoticeRow { text: r.get(0)?, editor: r.get(1)?, published: r.get(2)? }),
     )
     .optional()
-    .map_err(sql)
+    .map_err(sql_of(CONTACT_DB))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_contact_database_without_wechats_tables_is_named_as_not_wechats() {
+        let db = Connection::open_in_memory().unwrap();
+        let why = members(&db, "9@chatroom").unwrap_err().to_string();
+        assert!(why.starts_with("contact/contact.db decrypted is not"), "{why}");
+        assert!(why.contains("no such table"), "{why}");
+    }
 }
