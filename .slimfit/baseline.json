@@ -1070,6 +1070,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "already deep: the thin effect layer of wxread search over the pure wxread-search crate, whose public interface is Asked and run (plus pub(crate) searched_by for the manual); run reads the message store and optional full-text index database (name2id, message_fts_v4_range, content tables) and hands every matching, range, cursor, paging and formatting decision to wxread-search, while shared DB reading already lives in store.rs and contacts.rs; its 7 commits in 90d are features (display_name, own_id, agent-help) and those store/contacts deepenings"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/keys.rs",
+      "prod_lines": 108,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "its interface is run(data_dir, seconds) alone; behind it are the capture's window, proving each key as it comes, reading first pages of databases that appear meanwhile and the Windows notes. The capture is crate::capture's and the decisions wxread_crack's, so deleting it would spread that order over them; its commits were the capture's own changes of design, not callers'"
     }
   ],
   "kept_spans": [
