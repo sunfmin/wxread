@@ -1078,6 +1078,14 @@
       "commits_90d": 10,
       "commits_total": 10,
       "reason": "its interface is run(data_dir, seconds) alone; behind it are the capture's window, proving each key as it comes, reading first pages of databases that appear meanwhile and the Windows notes. The capture is crate::capture's and the decisions wxread_crack's, so deleting it would spread that order over them; its commits were the capture's own changes of design, not callers'"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/voice.rs",
+      "prod_lines": 135,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "its interface is run(world, asked) alone; finding the sound is store's and media's, the formats and refusals wxread_voice's, and the codecs (SILK, Opus, MP3, a panic in any being its failure) are private here with no second caller, so a module of their own would be a hypothetical seam"
     }
   ],
   "kept_spans": [
