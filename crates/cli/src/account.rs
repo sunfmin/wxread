@@ -4,8 +4,9 @@
 //! (docs/adr/0003-databases-are-read-in-memory.md).
 
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
+use std::time::SystemTime;
 
 use anyhow::anyhow;
 use rusqlite::serialize::OwnedData;
@@ -62,7 +63,7 @@ impl Account {
 
     /// `%APPDATA%`, which WeChat for Windows keeps its kvcomm files under:
     /// None where it is not set, as on a Mac.
-    pub fn appdata(&self) -> Option<&std::path::Path> {
+    pub fn appdata(&self) -> Option<&Path> {
         self.appdata.as_deref()
     }
 
@@ -100,9 +101,27 @@ impl Account {
             .map_err(|r| anyhow!(wxread_account::refused(&self.id, path, r)))
     }
 
+    /// Lays over `read`, database `path` as it was read, what WeChat has
+    /// committed to its WAL since, and says whether anything was; None when
+    /// the WAL does not go on from there, and the database is to be read
+    /// whole again.
+    pub fn grow(
+        &self,
+        path: &str,
+        read: &mut wxread_sqlcipher::Read,
+    ) -> anyhow::Result<Option<bool>> {
+        let wal = self.wal(path)?;
+        Ok(read.grow(self.key(path)?, &wal))
+    }
+
+    /// How the files of database `path` are on disk now.
+    pub fn stamp(&self, path: &str) -> Stamp {
+        Stamp { file: stat(&self.storage.join(path)), wal: stat(&self.wal_file(path)) }
+    }
+
     /// The WAL of database `path` as it is on disk now: nothing when it
     /// has none.
-    pub fn wal(&self, path: &str) -> anyhow::Result<Vec<u8>> {
+    fn wal(&self, path: &str) -> anyhow::Result<Vec<u8>> {
         match std::fs::read(self.wal_file(path)) {
             Ok(wal) => Ok(wal),
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(Vec::new()),
@@ -110,28 +129,40 @@ impl Account {
         }
     }
 
-    /// The file of database `path`, and of its WAL.
-    pub fn file(&self, path: &str) -> PathBuf {
-        self.storage.join(path)
-    }
-
-    pub fn wal_file(&self, path: &str) -> PathBuf {
-        PathBuf::from(format!("{}-wal", self.file(path).display()))
+    /// The file of database `path`'s WAL.
+    fn wal_file(&self, path: &str) -> PathBuf {
+        PathBuf::from(format!("{}-wal", self.storage.join(path).display()))
     }
 
     /// Its db_storage, which every database is under.
-    pub fn storage(&self) -> &std::path::Path {
+    pub fn storage(&self) -> &Path {
         &self.storage
     }
 
     /// The key of database `path`, or what fixes its lack.
-    pub fn key(&self, path: &str) -> anyhow::Result<&wxread_keys::Key> {
+    fn key(&self, path: &str) -> anyhow::Result<&wxread_keys::Key> {
         wxread_account::key_of(&self.keys, &self.id, path).map_err(|e| anyhow!(e))
     }
 
     fn unreadable(&self, path: &str, e: &std::io::Error) -> anyhow::Error {
         anyhow!(wxread_account::unreadable(&self.id, path, &e.to_string()))
     }
+}
+
+/// How a database's file and its WAL are on disk, each by its length and
+/// when it last changed (None when there is none): what tells, without
+/// reading them, whether either changed since.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Stamp {
+    pub file: Option<(u64, SystemTime)>,
+    wal: Option<(u64, SystemTime)>,
+}
+
+/// The length of file `path` and when it last changed; None when there is
+/// none.
+fn stat(path: &Path) -> Option<(u64, SystemTime)> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.len(), meta.modified().ok()?))
 }
 
 /// `plain`, database `path` decrypted, opened from memory and read-only.
