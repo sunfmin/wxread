@@ -832,6 +832,12 @@
       "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
       "hash": "32eddd04c09fed28",
       "reason": "its account has WeChat's index and the other's has none, the one difference the pair is for: it asserts searched is wechat_index, what the index matched, chats and senders named, narrowing, paging and that nothing decrypted is written; the other asserts the same finds read message by message"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
+      "hash": "5c3407606a7e3362",
+      "reason": "it asserts the whole answer without a flag (each group's plan, order, blockers, the keys help names, ids on stdin); the other asserts --yes and --dry-run are refused: no assertion maps, and a merge would hide whether the plan or the refusal broke"
     }
   ],
   "kept_files": [
