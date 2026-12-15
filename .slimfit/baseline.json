@@ -802,6 +802,12 @@
       "test": "wxread-search::tests::an_answer_is_the_message_with_its_chat_and_what_matched",
       "hash": "4d141f59a8f70b1b",
       "reason": "The help test compares field names on a different CLI message. This answer checks every JSON value with Amy's remark and the empty chat display name when none is supplied. Both display inputs require the pure interface."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::contacts::contacts_and_pages_agree_and_no_decrypted_byte_is_written",
+      "hash": "4d58b48f7b6cd0ca",
+      "reason": "it asserts the full JSON values of contacts, contact and group (remarks, aliases, signatures, avatars, official accounts, stranger member names, notices), paging with next, and that no decrypted byte is written to the account dir or TMPDIR; help::contacts_contact_and_group_answer_exactly_the_keys_their_help_names asserts only that JSON keys match --help on a minimal 2-contact account in help.rs, and merging them would hide whether contact reading or help documentation broke"
     }
   ],
   "kept_files": [
