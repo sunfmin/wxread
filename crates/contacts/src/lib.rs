@@ -497,26 +497,6 @@ mod tests {
     }
 
     #[test]
-    fn a_kind_is_told_by_the_id() {
-        assert_eq!(Kind::of("123@chatroom"), Kind::Group);
-        assert_eq!(Kind::of("gh_abc"), Kind::OfficialAccount);
-        assert_eq!(Kind::of("wxid_a"), Kind::Person);
-        assert_eq!(Kind::OfficialAccount.name(), "official_account");
-    }
-
-    #[test]
-    fn a_contact_says_what_it_has_and_none_for_what_it_lacks() {
-        let mut r = row("wxid_a", "Amy", "");
-        r.alias = Some("amy88".into());
-        r.signature = Some(String::new());
-        r.has_avatar = true;
-        let c = contact(r);
-        assert_eq!((c.display_name.as_str(), c.name.as_str()), ("Amy", "Amy"));
-        assert_eq!((c.remark, c.alias.as_deref(), c.signature), (None, Some("amy88"), None));
-        assert_eq!((c.kind, c.has_avatar), (Kind::Person, true));
-    }
-
-    #[test]
     fn a_query_finds_by_remark_name_id_and_wechat_id_whatever_the_case() {
         let mut r = row("wxid_amy", "Amy Wong", "Auntie");
         r.alias = Some("amy88".into());
@@ -536,18 +516,6 @@ mod tests {
         let second = page(by_id(rows), None, Some(&next), two);
         assert_eq!(ids(&second), ["c"]);
         assert_eq!(second.next, None);
-    }
-
-    #[test]
-    fn a_page_holds_only_what_the_query_finds() {
-        let rows = vec![row("wxid_a", "Amy", ""), row("wxid_b", "Bob", "Amy's dad")];
-        let page = page(by_id(rows), Some("amy"), None, Limit::default_limit());
-        assert_eq!(ids(&page), ["wxid_a", "wxid_b"]);
-    }
-
-    #[test]
-    fn an_empty_cursor_is_refused_with_its_fix() {
-        assert!(Cursor::parse("").unwrap_err().contains("leave --cursor out"));
     }
 
     fn contacts() -> Contacts {
@@ -664,18 +632,6 @@ mod tests {
         let empty = NoticeRow { text: Some(String::new()), ..NoticeRow::default() };
         let g = group("1@chatroom", &contacts(), Room::default(), Some(empty), "wxid_me").unwrap();
         assert_eq!((g.owner, g.notice, g.members), (None, None, vec![]));
-    }
-
-    #[test]
-    fn an_unknown_id_or_one_not_a_group_is_refused_with_its_fix() {
-        let why = group("2@chatroom", &contacts(), Room::default(), None, "wxid_me").unwrap_err();
-        assert!(why.contains("no contact 2@chatroom") && why.contains("wxread contacts --query"));
-        let why = find(&contacts(), "wxid_nobody").unwrap_err();
-        assert!(why.contains("no contact wxid_nobody") && why.contains("wxread contacts --query"));
-        let why = group("wxid_amy", &contacts(), Room::default(), None, "wxid_me").unwrap_err();
-        assert!(
-            why.contains("is a person, not a group") && why.contains("`wxread contact wxid_amy`")
-        );
     }
 
     #[test]

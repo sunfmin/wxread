@@ -838,6 +838,54 @@
       "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
       "hash": "5c3407606a7e3362",
       "reason": "it asserts the whole answer without a flag (each group's plan, order, blockers, the keys help names, ids on stdin); the other asserts --yes and --dry-run are refused: no assertion maps, and a merge would hide whether the plan or the refusal broke"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::any_bytes_are_read_without_a_panic",
+      "hash": "05db44e5c4db59c8",
+      "reason": "a property over any bytes: the members test reads three fixed buffers"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_group_names_its_members_as_it_shows_them",
+      "hash": "b4419c78578f4923",
+      "reason": "it asserts a member only the buffer lists, one only chatroom_member lists, and one no contact names shown by no name; the CLI's group has none of these"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_group_with_no_record_or_notice_has_none",
+      "hash": "7e858e21f8c6e5a3",
+      "reason": "it asserts a notice row with empty text is no notice; the CLI's group without a notice has no row at all"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_groups_members_are_those_listed_and_those_its_buffer_holds_each_once",
+      "hash": "ae38b67034fd3df4",
+      "reason": "it asserts members() itself: the listed and the buffer's joined, each once, an empty id left out, none for an empty room; no CLI test asserts that set"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_named_or_remarked_group_keeps_its_name_and_only_unnamed_groups_need_members",
+      "hash": "0548d1b966d7b534",
+      "reason": "it asserts the order remark, name, members' names with empty and missing ones, and that unnamed_groups answers only the unnamed; the CLI's test has one unnamed group"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_query_finds_by_remark_name_id_and_wechat_id_whatever_the_case",
+      "hash": "98325da0a2601877",
+      "reason": "it asserts a match inside the WeChat id and that an empty query finds all, which the CLI's query test and the page test do not"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_page_is_by_id_and_each_contact_is_on_one_page",
+      "hash": "041c18a4dba22847",
+      "reason": "it asserts rows out of order come out by id and a row with no id is left out; the paging property is given rows in order, each with an id"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::an_unnamed_group_is_named_by_its_other_members_in_the_order_wechat_lists_them",
+      "hash": "06873aa005021a48",
+      "reason": "it asserts the order of buffer then chatroom_member, the name in the group over the own name, and that an unnamed group is found by a member's name in it; the CLI's group has no names in it"
     }
   ],
   "kept_files": [
