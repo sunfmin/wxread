@@ -1126,6 +1126,15 @@
       "function": "which",
       "hash": "56a141dc2f673d59",
       "reason": "which looks for uv under SUDO_USER's password-database home (.local/bin and .cargo/bin) only after PATH and Homebrew's /opt/homebrew/bin and /usr/local/bin; a fast test through capture's interface (readiness or probe) cannot hide the real host's Homebrew uv or add a user to getpwnam, so it could at most run these lines without asserting what they decide (world::home_of_user is tested in world::tests)"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/resign.rs",
+      "start": 34,
+      "end": 36,
+      "function": "run (closure)",
+      "hash": "76a8f87c6353cab4",
+      "reason": "run with no --app takes the first of /Applications' WeChats that is there, then runs codesign on it: what it answers depends on whether this host has WeChat installed, so a fast test could run these lines but not assert what they decide; not_found's line and the retry line are asserted in wxread_resign's tests"
     }
   ],
   "measured": {
