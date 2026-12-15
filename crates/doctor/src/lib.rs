@@ -139,11 +139,6 @@ pub struct Tally {
 }
 
 impl Tally {
-    #[spec(fn() -> Tally[0, 0])]
-    pub fn new() -> Tally {
-        Tally { databases: 0, keyed: 0 }
-    }
-
     /// The tally with one more database, keyed or not. A count already at
     /// the largest there is stays there: no account has that many files.
     pub fn count(self, keyed: bool) -> Tally {
@@ -166,8 +161,9 @@ impl Tally {
 }
 
 impl Default for Tally {
+    /// Of no database.
     fn default() -> Tally {
-        Tally::new()
+        Tally { databases: 0, keyed: 0 }
     }
 }
 
@@ -354,7 +350,7 @@ fn judge_account(
     keys: Option<&Keys>,
     findings: &mut Vec<Finding>,
 ) -> AccountReport {
-    let mut tally = Tally::new();
+    let mut tally = Tally::default();
     let mut unkeyed = Vec::new();
     match &account.databases {
         Err(why) => findings.push(Finding {
@@ -530,7 +526,7 @@ mod tests {
     proptest! {
         #[test]
         fn a_tally_counts_what_it_was_given(keyed in proptest::collection::vec(any::<bool>(), 0..50)) {
-            let tally = keyed.iter().fold(Tally::new(), |t, &k| t.count(k));
+            let tally = keyed.iter().fold(Tally::default(), |t, &k| t.count(k));
             prop_assert_eq!(tally.databases(), keyed.len());
             prop_assert_eq!(tally.keyed(), keyed.iter().filter(|&&k| k).count());
         }
