@@ -826,6 +826,12 @@
       "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
       "hash": "fec5c071e2471851",
       "reason": "it asserts the order within one second, --oldest-first, paging both ways, a cursor refused with the other order and --from/--to; the no-voice test asserts only that a page reads no media database, on an account with a voice and the media key withheld, where nothing of this maps"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
+      "hash": "32eddd04c09fed28",
+      "reason": "its account has WeChat's index and the other's has none, the one difference the pair is for: it asserts searched is wechat_index, what the index matched, chats and senders named, narrowing, paging and that nothing decrypted is written; the other asserts the same finds read message by message"
     }
   ],
   "kept_files": [
