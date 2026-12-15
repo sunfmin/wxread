@@ -982,6 +982,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "already deep after wxread#9 task 13: its interface is held, voices, message_bytes, moment_bytes, favorite_bytes, fetch, write and read, hiding month-directory traversal, renamed-copy matching, media_<n>.db queries, macOS/Windows kvcomm discovery, on-demand image key derivation, in-memory decryption/unsealing, curl sticker fetches and idempotent --out writes; pure rules live in wxread-media and file.rs dispatches sources without knowing paths or sealing, and its 6 commits in 90d are new media sources and that deepening landing in this one home"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/contacts.rs",
+      "prod_lines": 195,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "already deep after wxread#9 task 14: its interface is the CLI commands list/one/group, Contacts::read (with group, for_chats and display_names from one snapshot of contact.db), display_names, named and members (fresh read for group leave), hiding contact/chatroom_member/chat_room/notice/head_image queries and unnamed-group resolution while wxread-contacts owns every pure rule; its 7 commits in 90d are features (unnamed groups, display_name, group leave, watch) and that single-snapshot deepening landing in this one home"
     }
   ],
   "kept_spans": [
