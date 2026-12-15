@@ -808,6 +808,18 @@
       "test": "wxread::cli::contacts::contacts_and_pages_agree_and_no_decrypted_byte_is_written",
       "hash": "4d58b48f7b6cd0ca",
       "reason": "it asserts the full JSON values of contacts, contact and group (remarks, aliases, signatures, avatars, official accounts, stranger member names, notices), paging with next, and that no decrypted byte is written to the account dir or TMPDIR; help::contacts_contact_and_group_answer_exactly_the_keys_their_help_names asserts only that JSON keys match --help on a minimal 2-contact account in help.rs, and merging them would hide whether contact reading or help documentation broke"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-voice::tests::a_wav_holds_its_samples_after_a_header_that_says_them",
+      "hash": "f6817c2022fad530",
+      "reason": "a proptest property over arbitrary PCM samples and rates (8-48 kHz) asserting every RIFF/WAVE header field and sample round-trip; the CLI opus test only compares against wxread_voice::wav at 24 kHz without asserting the header fields itself"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-voice::tests::a_message_id_is_a_positive_number",
+      "hash": "3d4ebb0da527ca22",
+      "reason": "a 2ms pure-crate test asserting 64-bit positive ids and refusal of 0, negative, empty, non-integer and decimal inputs; the CLI refusal test only passes \"abc\" and would not catch regressions in the id > 0 guard"
     }
   ],
   "kept_files": [
