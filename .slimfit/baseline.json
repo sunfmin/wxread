@@ -886,6 +886,12 @@
       "test": "wxread-resign::tests::merge_keeps_any_keys_and_adds_one",
       "hash": "e651d74dbf04b648",
       "reason": "a property over any list of keys, none and repeated ones among them; the other test is one fixed plist"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_page_is_by_id_and_each_contact_is_on_one_page",
+      "hash": "4bf73e20f8a2696e",
+      "reason": "it asserts rows out of order come out by id, a row with no id is left out, and a full page with none past it names no next; the paging property is given rows in order, each with an id, and does not say which page names no next"
     }
   ],
   "kept_files": [
