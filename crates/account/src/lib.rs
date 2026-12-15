@@ -153,6 +153,15 @@ mod tests {
     fn missing_and_bad_keys_name_the_databases_and_the_fix() {
         let why = keys(&KeysSeen::None, &["a.db", "b.db"]).unwrap_err();
         assert!(why.contains("a.db and b.db") && why.contains("sudo wxread keys"), "{why}");
+        let unreadable =
+            KeysSeen::Unreadable { file: "/x/keys.json".into(), why: "permission denied".into() };
+        let why = keys(&unreadable, &["a.db"]).unwrap_err();
+        assert!(
+            why.starts_with(
+                "the keys file /x/keys.json cannot be read (permission denied): pass --keys"
+            ) && why.contains("sudo wxread keys"),
+            "{why}"
+        );
         let text = KeysSeen::Text { from: Source::Var, text: r#"{"a.db": {}, "b.db": 1}"#.into() };
         let why = keys(&text, &[]).unwrap_err();
         assert!(
