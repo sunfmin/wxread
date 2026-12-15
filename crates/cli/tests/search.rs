@@ -39,17 +39,11 @@ fn said(
 }
 
 /// An account whose chats say "crag" in a text, a link's title and
-/// summary, a file's name and a notice, some of it in what WeChat's index
-/// covers and some not (the WAL, a database it has no range of), with an
-/// index entry whose message is gone; with the index when `indexed`.
+/// summary, a file's name and a notice, plus Chinese/whitespace messages
+/// and a Channels feed, some in what WeChat's index covers and some not
+/// (the WAL, a database it has no range of), with an index entry whose
+/// message is gone; with the index when `indexed`.
 fn account(world: &World, indexed: bool) -> Account {
-    let account = unwritten(world, indexed);
-    account.write();
-    account
-}
-
-/// [`account`], its databases not yet written.
-fn unwritten(world: &World, indexed: bool) -> Account {
     let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
     account.contacts = vec![
         Contact("wxid_me", "Me", ""),
@@ -73,6 +67,14 @@ fn unwritten(world: &World, indexed: bool) -> Account {
             "<msg><appmsg><title>{name}</title><type>6</type><appattach><totallen>9</totallen><fileext>pdf</fileext></appattach></appmsg></msg>"
         )
     };
+    // WeChat's appmsg title of a feed is its placeholder for old clients;
+    // the feed's text is only in its <finderFeed><desc>.
+    const PLACEHOLDER: &str = "当前微信版本不支持展示该内容，请升级至最新版本。";
+    let feed = format!(
+        "<msg><appmsg><title>{PLACEHOLDER}</title><des>{PLACEHOLDER}</des><type>51</type><finderFeed><nickname>Cliff TV</nickname><desc>周末抱石 at dawn</desc></finderFeed></appmsg></msg>"
+    );
+    let spaced = "这两天 claude 写了 15 万行代码";
+    let packed = "又写了15万行";
     account.messages = vec![
         said(
             "message_0",
@@ -104,6 +106,8 @@ fn unwritten(world: &World, indexed: bool) -> Account {
         said("message_0", "wxid_amy", 4, "wxid_amy", 3, r#"<msg><img md5="crag"/></msg>"#, None),
         said("message_0", GROUP, 5, "wxid_bob", 1, "crag closed", Some("crag closed")),
         said("message_1", "wxid_bob", 8, "wxid_bob", 1, "CRAG again", Some("CRAG again")),
+        said("message_0", "wxid_amy", 10, "wxid_amy", 1, spaced, Some(spaced)),
+        said("message_1", "wxid_bob", 11, "wxid_bob", 1, packed, Some(packed)),
     ];
     let mut notice = said("message_0", GROUP, 9, "wxid_bob", 10000, "Bobby named it Crag", None);
     notice.sender = None;
@@ -112,6 +116,7 @@ fn unwritten(world: &World, indexed: bool) -> Account {
         said("message_0", GROUP, 6, "wxid_bob", app(5), &link("Rope guide", "for the CRAG"), None),
         said("message_0", GROUP, 7, "wxid_bob", app(6), &file("Crag-rules.pdf"), None),
         notice,
+        said("message_0", GROUP, 12, "wxid_bob", app(51), &feed, None),
     ];
     if indexed {
         // Amy's chat and the group in message_0, up to what the WAL holds;
@@ -123,6 +128,7 @@ fn unwritten(world: &World, indexed: bool) -> Account {
         ]);
         account.stale = vec![Stale("wxid_amy", 50, "crag, deleted since", T + 50)];
     }
+    account.write();
     account
 }
 
@@ -204,6 +210,7 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
     assert_eq!(ids(&search(&world, &keys, &["rules"])), ["9007"], "rules");
     nothing_matches(&world, &keys);
     chat_from_and_to_narrow_it(&world, &keys);
+    feed_and_whitespace(&world, &keys, true);
     // Paging with next answers each match once, in the same order.
     // The unpaged searches above and in chat_from_and_to_narrow_it
     // already check both lists against the same account.
@@ -255,75 +262,31 @@ fn without_wechats_index_every_message_is_read_and_the_same_are_found() {
     assert_eq!(ids(&json), ["9003", "9002"], "{json}");
     assert!(json["next"].is_string(), "9001 follows: {json}");
     nothing_matches(&world, &keys);
+    feed_and_whitespace(&world, &keys, false);
 }
 
-#[test]
-fn feed_and_whitespace_queries_with_and_without_the_index() {
-    // WeChat's appmsg title of a feed is its placeholder for old clients;
-    // the feed's text is only in its <finderFeed><desc>.
-    const PLACEHOLDER: &str = "当前微信版本不支持展示该内容，请升级至最新版本。";
-    let feed = format!(
-        "<msg><appmsg><title>{PLACEHOLDER}</title><des>{PLACEHOLDER}</des><type>51</type><finderFeed><nickname>Crag TV</nickname><desc>周末抱石 at dawn</desc></finderFeed></appmsg></msg>"
+/// Channels feeds (whose text is in `<finderFeed><desc>`) and queries
+/// differing only in whitespace are found the same with or without the index.
+fn feed_and_whitespace(world: &World, keys: &str, indexed: bool) {
+    let json = search(world, keys, &["周末"]);
+    assert_eq!(ids(&json), ["9012"], "indexed {indexed}: {json}");
+    let found = &json["messages"][0];
+    assert_eq!(found["matched"], "周末抱石 at dawn\nCliff TV", "feed match, indexed {indexed}");
+    assert_eq!(
+        (&found["link"]["to"], &found["link"]["title"], &found["link"]["summary"]),
+        (&json!("channels_feed"), &json!("周末抱石 at dawn"), &json!("Cliff TV")),
+        "feed fields, indexed {indexed}"
     );
-    // Amy's chat in message_0 is indexed; Bob's in message_1 is read
-    // message by message.
-    for indexed in [false, true] {
-        let world = World::new();
-        let mut account = unwritten(&world, indexed);
-        let spaced = "这两天 claude 写了 15 万行代码";
-        let packed = "又写了15万行";
-        account.messages.push(said(
-            "message_0",
-            "wxid_amy",
-            10,
-            "wxid_amy",
-            1,
-            spaced,
-            Some(spaced),
-        ));
-        account.messages.push(said(
-            "message_1",
-            "wxid_bob",
-            11,
-            "wxid_bob",
-            1,
-            packed,
-            Some(packed),
-        ));
-        account.recent_messages.push(said(
-            "message_0",
-            GROUP,
-            12,
-            "wxid_bob",
-            app(51),
-            &feed,
-            None,
-        ));
-        account.write();
-        let keys = account.all_keys();
-        let json = search(&world, &keys, &["周末"]);
-        assert_eq!(ids(&json), ["9012"], "indexed {indexed}: {json}");
-        let found = &json["messages"][0];
-        assert_eq!(found["matched"], "周末抱石 at dawn\nCrag TV", "feed match, indexed {indexed}");
-        assert_eq!(
-            (&found["link"]["to"], &found["link"]["title"], &found["link"]["summary"]),
-            (&json!("channels_feed"), &json!("周末抱石 at dawn"), &json!("Crag TV")),
-            "feed fields, indexed {indexed}"
-        );
-        assert_eq!(
-            ids(&search(&world, &keys, &["crag tv"])),
-            ["9012"],
-            "feed nickname, indexed {indexed}"
-        );
-        for query in ["15万行", "15 万行", " 1 5万 行 ", "Claude写了"] {
-            let json = search(&world, &keys, &[query]);
-            let want: &[&str] = if query == "Claude写了" { &["9010"] } else { &["9011", "9010"] };
-            assert_eq!(ids(&json), want, "indexed {indexed}, {query:?}: {json}");
-            assert_eq!(
-                json["query"], query,
-                "query {query:?} returned as given, indexed {indexed}"
-            );
-        }
+    assert_eq!(
+        ids(&search(world, keys, &["cliff tv"])),
+        ["9012"],
+        "feed nickname, indexed {indexed}"
+    );
+    for query in ["15万行", "15 万行", " 1 5万 行 ", "Claude写了"] {
+        let json = search(world, keys, &[query]);
+        let want: &[&str] = if query == "Claude写了" { &["9010"] } else { &["9011", "9010"] };
+        assert_eq!(ids(&json), want, "indexed {indexed}, {query:?}: {json}");
+        assert_eq!(json["query"], query, "query {query:?} returned as given, indexed {indexed}");
     }
 }
 
