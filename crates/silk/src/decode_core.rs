@@ -206,3 +206,32 @@ pub fn decode_core(dec: &mut DecoderState, ctrl: &mut DecoderControl, q: &[i32])
 
     dec.out_buf[frame_length..frame_length + frame_length].to_vec()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Predicting each sample as the one before plus its residual, at a gain
+    /// of one: pulses past what the filter's state holds leave it at its
+    /// most or least, so the sound stays there rather than wrapping round.
+    #[test]
+    fn a_state_past_32_bits_is_held_at_its_most_not_wrapped_round() {
+        for (pulse, held) in [(200_000, i16::MAX), (-200_000, i16::MIN)] {
+            let mut dec = DecoderState::default();
+            dec.set_fs(8);
+            let mut ctrl = DecoderControl {
+                sigtype: SIG_TYPE_UNVOICED,
+                gains_q16: [1 << 16; NB_SUBFR],
+                ..DecoderControl::default()
+            };
+            for coefs in &mut ctrl.pred_coef_q12 {
+                coefs[0] = 1 << 12;
+            }
+            dec.prev_inv_gain_q16 = i16::MAX as i32;
+            let mut q = vec![0; dec.frame_length];
+            q[0] = pulse;
+            let out = decode_core(&mut dec, &mut ctrl, &q);
+            assert_eq!(out[..8], [held; 8], "a pulse of {pulse}");
+        }
+    }
+}
