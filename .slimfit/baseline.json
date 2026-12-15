@@ -820,6 +820,12 @@
       "test": "wxread-voice::tests::a_message_id_is_a_positive_number",
       "hash": "3d4ebb0da527ca22",
       "reason": "a 2ms pure-crate test asserting 64-bit positive ids and refusal of 0, negative, empty, non-integer and decimal inputs; the CLI refusal test only passes \"abc\" and would not catch regressions in the id > 0 guard"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
+      "hash": "fec5c071e2471851",
+      "reason": "it asserts the order within one second, --oldest-first, paging both ways, a cursor refused with the other order and --from/--to; the no-voice test asserts only that a page reads no media database, on an account with a voice and the media key withheld, where nothing of this maps"
     }
   ],
   "kept_files": [
