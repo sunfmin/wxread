@@ -309,7 +309,7 @@ fn judge_keys(seen: &KeysSeen, findings: &mut Vec<Finding>) -> (Option<Keys>, Ke
             };
             match Keys::parse(text) {
                 Ok(keys) => {
-                    let databases = keys.len();
+                    let databases = keys.databases();
                     (Some(keys), KeysReport { from: Some(*from), databases })
                 }
                 Err(faults) => {
