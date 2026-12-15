@@ -295,6 +295,21 @@ fn a_rehearsal_clicks_nothing_past_opening_the_chat() {
 }
 
 #[test]
+fn the_path_keeps_what_the_last_chat_opened_showed_of_its_group() {
+    let mut path = Path::new(test_group(), RETRY, true);
+    path.first();
+    path.seen(&screen("search"));
+    assert_eq!(path.identity(), None, "no chat is opened yet");
+    path.seen(&screen("chat-left"));
+    let left = path.identity().expect("a chat not told to be the group is kept too");
+    assert_eq!(left.members, None);
+    path.seen(&screen("chat"));
+    let told = path.identity().expect("the chat opened");
+    assert_eq!(told.members, Some(test_group().members));
+    assert_eq!(told.of(&test_group()), Ok(()));
+}
+
+#[test]
 fn a_chat_that_is_not_the_group_is_passed_for_the_next_match() {
     // The first match opens a group of the name the account has left: its
     // title holds no member count. Once the step's patience runs out the

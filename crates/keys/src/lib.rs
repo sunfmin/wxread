@@ -100,12 +100,8 @@ impl Keys {
     }
 
     /// How many databases the keys open.
-    pub fn len(&self) -> usize {
+    pub fn databases(&self) -> usize {
         self.0.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
     }
 }
 
@@ -194,7 +190,7 @@ mod tests {
                 "_db_dir": "/somewhere", "wechat_state": "qr", "unkeyed": ["a.db"]}}"#
         );
         let keys = Keys::parse(&text).unwrap();
-        assert_eq!(keys.len(), 2);
+        assert_eq!(keys.databases(), 2);
         let key = keys.get("message/message_0.db").unwrap();
         assert_eq!(key.enc_key[..4], [0x00, 0x11, 0x22, 0x33]);
         assert_eq!(key.enc_key[31], 0xff);

@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14754,
-      "test_lines": 11663,
-      "tests": 478,
+      "prod_lines": 14757,
+      "test_lines": 11662,
+      "tests": 475,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8542,
-      "uncovered_lines": 746
+      "covered_lines": 8552,
+      "uncovered_lines": 734
     }
   },
   "loosened": [
@@ -820,6 +820,78 @@
       "test": "wxread-voice::tests::a_message_id_is_a_positive_number",
       "hash": "3d4ebb0da527ca22",
       "reason": "a 2ms pure-crate test asserting 64-bit positive ids and refusal of 0, negative, empty, non-integer and decimal inputs; the CLI refusal test only passes \"abc\" and would not catch regressions in the id > 0 guard"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::messages::messages_of_one_second_are_in_order_and_paging_returns_each_once",
+      "hash": "fec5c071e2471851",
+      "reason": "it asserts the order within one second, --oldest-first, paging both ways, a cursor refused with the other order and --from/--to; the no-voice test asserts only that a page reads no media database, on an account with a voice and the media key withheld, where nothing of this maps"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
+      "hash": "32eddd04c09fed28",
+      "reason": "its account has WeChat's index and the other's has none, the one difference the pair is for: it asserts searched is wechat_index, what the index matched, chats and senders named, narrowing, paging and that nothing decrypted is written; the other asserts the same finds read message by message"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
+      "hash": "5c3407606a7e3362",
+      "reason": "it asserts the whole answer without a flag (each group's plan, order, blockers, the keys help names, ids on stdin); the other asserts --yes and --dry-run are refused: no assertion maps, and a merge would hide whether the plan or the refusal broke"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::any_bytes_are_read_without_a_panic",
+      "hash": "05db44e5c4db59c8",
+      "reason": "a property over any bytes: the members test reads three fixed buffers"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_group_names_its_members_as_it_shows_them",
+      "hash": "b4419c78578f4923",
+      "reason": "it asserts a member only the buffer lists, one only chatroom_member lists, and one no contact names shown by no name; the CLI's group has none of these"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_group_with_no_record_or_notice_has_none",
+      "hash": "7e858e21f8c6e5a3",
+      "reason": "it asserts a notice row with empty text is no notice; the CLI's group without a notice has no row at all"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_groups_members_are_those_listed_and_those_its_buffer_holds_each_once",
+      "hash": "ae38b67034fd3df4",
+      "reason": "it asserts members() itself: the listed and the buffer's joined, each once, an empty id left out, none for an empty room; no CLI test asserts that set"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_named_or_remarked_group_keeps_its_name_and_only_unnamed_groups_need_members",
+      "hash": "0548d1b966d7b534",
+      "reason": "it asserts the order remark, name, members' names with empty and missing ones, and that unnamed_groups answers only the unnamed; the CLI's test has one unnamed group"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_query_finds_by_remark_name_id_and_wechat_id_whatever_the_case",
+      "hash": "98325da0a2601877",
+      "reason": "it asserts a match inside the WeChat id and that an empty query finds all, which the CLI's query test and the page test do not"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::a_page_is_by_id_and_each_contact_is_on_one_page",
+      "hash": "041c18a4dba22847",
+      "reason": "it asserts rows out of order come out by id and a row with no id is left out; the paging property is given rows in order, each with an id"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-contacts::tests::an_unnamed_group_is_named_by_its_other_members_in_the_order_wechat_lists_them",
+      "hash": "06873aa005021a48",
+      "reason": "it asserts the order of buffer then chatroom_member, the name in the group over the own name, and that an unnamed group is found by a member's name in it; the CLI's group has no names in it"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-resign::tests::merge_keeps_any_keys_and_adds_one",
+      "hash": "e651d74dbf04b648",
+      "reason": "a property over any list of keys, none and repeated ones among them; the other test is one fixed plist"
     }
   ],
   "kept_files": [
@@ -998,6 +1070,22 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "already deep: the thin effect layer of wxread search over the pure wxread-search crate, whose public interface is Asked and run (plus pub(crate) searched_by for the manual); run reads the message store and optional full-text index database (name2id, message_fts_v4_range, content tables) and hands every matching, range, cursor, paging and formatting decision to wxread-search, while shared DB reading already lives in store.rs and contacts.rs; its 7 commits in 90d are features (display_name, own_id, agent-help) and those store/contacts deepenings"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/keys.rs",
+      "prod_lines": 108,
+      "commits_90d": 10,
+      "commits_total": 10,
+      "reason": "its interface is run(data_dir, seconds) alone; behind it are the capture's window, proving each key as it comes, reading first pages of databases that appear meanwhile and the Windows notes. The capture is crate::capture's and the decisions wxread_crack's, so deleting it would spread that order over them; its commits were the capture's own changes of design, not callers'"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/voice.rs",
+      "prod_lines": 135,
+      "commits_90d": 8,
+      "commits_total": 8,
+      "reason": "its interface is run(world, asked) alone; finding the sound is store's and media's, the formats and refusals wxread_voice's, and the codecs (SILK, Opus, MP3, a panic in any being its failure) are private here with no second caller, so a module of their own would be a hypothetical seam"
     }
   ],
   "kept_spans": [
@@ -1126,12 +1214,21 @@
       "function": "which",
       "hash": "56a141dc2f673d59",
       "reason": "which looks for uv under SUDO_USER's password-database home (.local/bin and .cargo/bin) only after PATH and Homebrew's /opt/homebrew/bin and /usr/local/bin; a fast test through capture's interface (readiness or probe) cannot hide the real host's Homebrew uv or add a user to getpwnam, so it could at most run these lines without asserting what they decide (world::home_of_user is tested in world::tests)"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/resign.rs",
+      "start": 34,
+      "end": 36,
+      "function": "run (closure)",
+      "hash": "76a8f87c6353cab4",
+      "reason": "run with no --app takes the first of /Applications' WeChats that is there, then runs codesign on it: what it answers depends on whether this host has WeChat installed, so a fast test could run these lines but not assert what they decide; not_found's line and the retry line are asserted in wxread_resign's tests"
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 746,
-      "test_seconds": 53.95
+      "uncovered_lines": 734,
+      "test_seconds": 30.347
     }
   }
 }

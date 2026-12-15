@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::Path;
 use std::sync::mpsc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use anyhow::anyhow;
 use notify::Watcher as _;
@@ -20,7 +20,7 @@ use wxread_schema::CONTACT_DB;
 use wxread_sqlcipher::PAGE;
 use wxread_watch::{Marks, Said};
 
-use crate::account::{self, Account};
+use crate::account::{self, Account, Stamp};
 use crate::contacts::Contacts;
 use crate::media::MEDIA_DB_PATHS;
 use crate::store::{MESSAGE_DBS, MessageDb, Store};
@@ -45,14 +45,12 @@ pub struct Asked {
     pub from: Option<String>,
 }
 
-/// The last read of a message database and the file metadata the watch
-/// uses to tell when the database or its WAL has changed.
+/// The last read of a message database, and how its files were then.
 struct Watched {
     name: String,
     path: String,
     database: wxread_sqlcipher::Read,
-    file: Option<(u64, SystemTime)>,
-    wal: Option<(u64, SystemTime)>,
+    stamp: Stamp,
 }
 
 /// Watches the account of `world` until it fails or is stopped (SIGINT,
@@ -247,41 +245,31 @@ fn watched(account: &Account) -> anyhow::Result<Vec<String>> {
 /// checkpoint: it is read once it holds a page.
 fn whole(account: &Account, name: &str) -> anyhow::Result<Option<Watched>> {
     let path = wxread_messages::db_path(name);
-    let file = stat(&account.file(&path));
-    if file.is_none_or(|(len, _)| len < PAGE as u64) {
+    let stamp = account.stamp(&path);
+    if stamp.file.is_none_or(|(len, _)| len < PAGE as u64) {
         return Ok(None);
     }
-    let wal = stat(&account.wal_file(&path));
     let database = account.read(&path)?;
-    Ok(Some(Watched { name: name.to_string(), path, database, file, wal }))
+    Ok(Some(Watched { name: name.to_string(), path, database, stamp }))
 }
 
 /// Apply new commits and say whether the store needs to reopen the database.
 /// Read it whole again when its file changed or the WAL restarted.
 fn refreshed(account: &Account, read: &mut Watched) -> anyhow::Result<bool> {
-    let file = stat(&account.file(&read.path));
-    let wal = stat(&account.wal_file(&read.path));
-    if file == read.file && wal == read.wal {
+    let stamp = account.stamp(&read.path);
+    if stamp == read.stamp {
         return Ok(false);
     }
-    if file == read.file {
-        let bytes = account.wal(&read.path)?;
-        if let Some(grew) = read.database.grow(account.key(&read.path)?, &bytes) {
-            read.wal = wal;
-            return Ok(grew);
-        }
+    if stamp.file == read.stamp.file
+        && let Some(grew) = account.grow(&read.path, &mut read.database)?
+    {
+        read.stamp = stamp;
+        return Ok(grew);
     }
     if let Some(again) = whole(account, &read.name)? {
         *read = again;
     }
     Ok(true)
-}
-
-/// The length of file `path` and when it last changed; None when there is
-/// none.
-fn stat(path: &Path) -> Option<(u64, SystemTime)> {
-    let meta = std::fs::metadata(path).ok()?;
-    Some((meta.len(), meta.modified().ok()?))
 }
 
 /// The rows of `chat` in `db` above `mark`, sent at or after `from`, as
