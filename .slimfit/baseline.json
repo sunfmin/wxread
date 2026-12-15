@@ -990,6 +990,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "already deep after wxread#9 task 14: its interface is the CLI commands list/one/group, Contacts::read (with group, for_chats and display_names from one snapshot of contact.db), display_names, named and members (fresh read for group leave), hiding contact/chatroom_member/chat_room/notice/head_image queries and unnamed-group resolution while wxread-contacts owns every pure rule; its 7 commits in 90d are features (unnamed groups, display_name, group leave, watch) and that single-snapshot deepening landing in this one home"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/search.rs",
+      "prod_lines": 177,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "already deep: the thin effect layer of wxread search over the pure wxread-search crate, whose public interface is Asked and run (plus pub(crate) searched_by for the manual); run reads the message store and optional full-text index database (name2id, message_fts_v4_range, content tables) and hands every matching, range, cursor, paging and formatting decision to wxread-search, while shared DB reading already lives in store.rs and contacts.rs; its 7 commits in 90d are features (display_name, own_id, agent-help) and those store/contacts deepenings"
     }
   ],
   "kept_spans": [
