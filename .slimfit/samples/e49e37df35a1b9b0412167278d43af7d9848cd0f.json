@@ -1,0 +1,44 @@
+{
+  "tip": "e49e37df35a1b9b0412167278d43af7d9848cd0f",
+  "from": "633b0af2b2c6a92c77de5ecff60e9e2c45e99e34",
+  "pool": 7,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/favorites.rs:90:5: replace row -> anyhow::Result<Option<Row>> with Ok(None)",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:128:9: replace Contacts<'a>::from_db -> anyhow::Result<Self> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "2:9"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:90:5: replace row -> anyhow::Result<Option<Row>> with Ok(Some(Default::default()))",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:233:5: replace notice -> anyhow::Result<Option<NoticeRow>> with Ok(None)",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:233:5: replace notice -> anyhow::Result<Option<NoticeRow>> with Ok(Some(Default::default()))",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:28:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/contacts.rs:213:5: replace room -> anyhow::Result<Room> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      }
+    ]
+  }
+}

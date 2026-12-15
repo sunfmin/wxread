@@ -1,0 +1,12 @@
+{
+  "tree": "e49e37df35a1b9b0412167278d43af7d9848cd0f+d1fba762150c532c",
+  "picker": "agy:6a21f359-d964-422d-ac73-93a281b8a15f:default",
+  "author": "agy:631dad88-9f02-5661-83e5-89589eb854cb:default",
+  "none": "Production changes only deduplicate sql into sql_of in contacts.rs and favorites.rs with no new decisions (their whole-body replacement candidates are held by existing and added tests), and the merged search test retains all messages, indexed/unindexed modes, queries, and assertions.",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/search.rs:261: feed_and_whitespace_queries_with_and_without_the_index"
+    ]
+  },
+  "added_lines": 13
+}
