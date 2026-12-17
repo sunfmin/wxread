@@ -463,29 +463,12 @@ mod tests {
     }
 
     #[test]
-    fn up2_output_len_matches() {
-        let x = test_signal(97);
-        let mut out = vec![0i16; x.len() * 2];
-        let mut st = Up2State::new();
-        let n = st.process(&x, &mut out).unwrap();
-        assert_eq!(n, x.len() * 2);
-    }
-
-    #[test]
-    fn down2_output_len_matches() {
-        let x = test_signal(98);
-        let mut out = vec![0i16; x.len() / 2];
-        let mut st = Down2State::new();
-        let n = st.process(&x, &mut out).unwrap();
-        assert_eq!(n, x.len() / 2);
-    }
-
-    #[test]
     fn up2_stateful_chunking_matches_full() {
         let x = test_signal(128);
         let mut full_state = Up2State::new();
         let mut full = vec![0i16; x.len() * 2];
-        full_state.process(&x, &mut full).unwrap();
+        let n = full_state.process(&x, &mut full).unwrap();
+        assert_eq!(n, x.len() * 2, "every input sample makes two");
 
         let mut chunk_state = Up2State::new();
         let mut chunked = vec![0i16; x.len() * 2];
@@ -501,7 +484,8 @@ mod tests {
         let x = test_signal(128);
         let mut full_state = Down2State::new();
         let mut full = vec![0i16; x.len() / 2];
-        full_state.process(&x, &mut full).unwrap();
+        let n = full_state.process(&x, &mut full).unwrap();
+        assert_eq!(n, x.len() / 2, "every two input samples make one");
 
         let mut chunk_state = Down2State::new();
         let mut chunked = vec![0i16; x.len() / 2];
@@ -522,72 +506,42 @@ mod tests {
         assert_eq!(x, out);
     }
 
+    /// By two, up or down: each rate change answers as many samples as
+    /// its output holds.
     #[test]
-    fn simple_resampler_up2() {
-        let x = test_signal(23);
-        let mut out = vec![0i16; 46];
-        let mut rs = SimpleResampler::new(16_000, 32_000).unwrap();
-        let n = rs.process(&x, &mut out).unwrap();
-        assert_eq!(n, 46);
+    fn simple_resampler_by_two() {
+        for (len, out_len, from, to) in [(23, 46, 16_000, 32_000), (24, 12, 24_000, 12_000)] {
+            let x = test_signal(len);
+            let mut out = vec![0i16; out_len];
+            let mut rs = SimpleResampler::new(from, to).unwrap();
+            let n = rs.process(&x, &mut out).unwrap();
+            assert_eq!(n, out_len, "{from} -> {to}");
+        }
     }
 
+    /// By a fraction: the output it says it needs is what it answers.
     #[test]
-    fn simple_resampler_down2() {
-        let x = test_signal(24);
-        let mut out = vec![0i16; 12];
-        let mut rs = SimpleResampler::new(24_000, 12_000).unwrap();
-        let n = rs.process(&x, &mut out).unwrap();
-        assert_eq!(n, 12);
+    fn simple_resampler_by_a_fraction() {
+        for (len, from, to, want) in [
+            (80, 16_000, 24_000, 120),
+            (80, 16_000, 12_000, 60),
+            (90, 24_000, 16_000, 60),
+            (90, 24_000, 8_000, 30),
+        ] {
+            let x = test_signal(len);
+            let mut rs = SimpleResampler::new(from, to).unwrap();
+            let need = rs.output_len_for_input(x.len()).unwrap();
+            let mut out = vec![0i16; need];
+            let n = rs.process(&x, &mut out).unwrap();
+            assert_eq!(n, need, "{from} -> {to}: as it said it needs");
+            assert_eq!(n, want, "{from} -> {to}");
+        }
     }
 
     #[test]
     fn simple_resampler_rejects_invalid_rate() {
         let err = SimpleResampler::new(16_000, 96_000).unwrap_err();
         assert_eq!(err, ResamplerError::InvalidSampleRate);
-    }
-
-    #[test]
-    fn simple_resampler_up_3_over_2_via_up2_down34() {
-        let x = test_signal(80);
-        let mut rs = SimpleResampler::new(16_000, 24_000).unwrap();
-        let need = rs.output_len_for_input(x.len()).unwrap();
-        let mut out = vec![0i16; need];
-        let n = rs.process(&x, &mut out).unwrap();
-        assert_eq!(n, need);
-        assert_eq!(n, 120);
-    }
-
-    #[test]
-    fn simple_resampler_down_3_over_4() {
-        let x = test_signal(80);
-        let mut rs = SimpleResampler::new(16_000, 12_000).unwrap();
-        let need = rs.output_len_for_input(x.len()).unwrap();
-        let mut out = vec![0i16; need];
-        let n = rs.process(&x, &mut out).unwrap();
-        assert_eq!(n, need);
-        assert_eq!(n, 60);
-    }
-
-    #[test]
-    fn simple_resampler_down_2_over_3() {
-        let x = test_signal(90);
-        let mut rs = SimpleResampler::new(24_000, 16_000).unwrap();
-        let need = rs.output_len_for_input(x.len()).unwrap();
-        let mut out = vec![0i16; need];
-        let n = rs.process(&x, &mut out).unwrap();
-        assert_eq!(n, need);
-        assert_eq!(n, 60);
-    }
-
-    #[test]
-    fn simple_resampler_down_1_over_3() {
-        let x = test_signal(90);
-        let mut rs = SimpleResampler::new(24_000, 8_000).unwrap();
-        let need = rs.output_len_for_input(x.len()).unwrap();
-        let mut out = vec![0i16; need];
-        let n = rs.process(&x, &mut out).unwrap();
-        assert_eq!(n, need);
-        assert_eq!(n, 30);
     }
 
     #[test]
