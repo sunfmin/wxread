@@ -1102,6 +1102,14 @@
       "commits_90d": 7,
       "commits_total": 7,
       "reason": "Deep enough: a pure crate of two operations, prove (one captured key against one database's first page) and verify (the keys that open them, or why none), plus one line per way a capture fails; its churn followed the change in how keys are captured (ADR 0005), not a shallow interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/world.rs",
+      "prod_lines": 152,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: World is the one place the data directory, the keys and APPDATA are resolved from flags, environment and the user's home, behind data_dir/listing/seen/keys; its churn was new places to look (another user's home, Windows), each hidden behind the same interface."
     }
   ],
   "kept_spans": [
