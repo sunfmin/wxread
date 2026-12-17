@@ -173,6 +173,16 @@ mod tests {
     }
 
     #[test]
+    fn a_database_shorter_than_a_page_is_named_with_doctor_not_the_keys() {
+        let why = refused("a_1", "contact/contact.db", Refusal::Short);
+        assert!(
+            why.starts_with("contact/contact.db of account a_1 is shorter than one page"),
+            "{why}"
+        );
+        assert!(why.contains("wxread doctor") && !why.contains("sudo wxread keys"), "{why}");
+    }
+
+    #[test]
     fn a_database_not_wechats_names_it_why_and_whom_to_tell() {
         let why = not_wechats("contact/contact.db", "no such table: contact");
         assert!(why.starts_with("contact/contact.db decrypted is not"), "{why}");
