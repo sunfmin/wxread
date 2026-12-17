@@ -1086,6 +1086,14 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "its interface is run(world, asked) alone; finding the sound is store's and media's, the formats and refusals wxread_voice's, and the codecs (SILK, Opus, MP3, a panic in any being its failure) are private here with no second caller, so a module of their own would be a hypothetical seam"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/account.rs",
+      "prod_lines": 132,
+      "commits_90d": 9,
+      "commits_total": 9,
+      "reason": "Deep enough: one type, Account, hides choosing the account, the keys, decryption, the WAL laid over each database and opening it from memory behind database/read/grow; every decision and refusal it makes lives in the pure wxread-account and wxread-sqlcipher. Its churn is new readers (watch, media, Windows kvcomm) each needing one accessor, not a leaking interface."
     }
   ],
   "kept_spans": [
