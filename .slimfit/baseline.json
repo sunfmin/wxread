@@ -2,12 +2,12 @@
   "suites": {
     "rust": {
       "prod_lines": 14757,
-      "test_lines": 11678,
-      "tests": 476,
+      "test_lines": 11644,
+      "tests": 470,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8550,
-      "uncovered_lines": 734
+      "covered_lines": 8558,
+      "uncovered_lines": 728
     }
   },
   "loosened": [
@@ -73,12 +73,6 @@
       "test": "wxread-sqlcipher::tests::a_frame_of_another_generation_or_a_bad_checksum_ends_the_wal",
       "hash": "89f1e8bb4607fe06",
       "reason": "it asserts a later generation and a bad checksum each end the WAL and a short WAL is none; the committed-frames test asserts only a commit's frames are laid; separate checks of the promise watch-lays-over-only-the-new-committed-frames"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::watch::each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answers_it",
-      "hash": "c09dca859e0cedf8",
-      "reason": "it asserts the start line, oldest-first order within a commit, each chat named, each message as wxread messages answers it and exit 0 when stopped: the check of promise watch-reads-only-what-wechat-writes; the appearing-database test asserts none of these"
     },
     {
       "suite": "rust",
@@ -892,6 +886,78 @@
       "test": "wxread-contacts::tests::a_page_is_by_id_and_each_contact_is_on_one_page",
       "hash": "4bf73e20f8a2696e",
       "reason": "it asserts rows out of order come out by id, a row with no id is left out, and a full page with none past it names no next; the paging property is given rows in order, each with an id, and does not say which page names no next"
+    },
+    {
+      "suite": "rust",
+      "test": "silk::resampler::tests::fractional_down_stateful_chunking_matches_full",
+      "hash": "b21a94030d099eb8",
+      "reason": "Its assertion, that a fractional resample read in two chunks equals one read whole, is made by no decode test: the decode test checks a voice's rate, a different outcome on a different setup."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::committed_frames_are_laid_over_it_and_the_rest_left_out",
+      "hash": "51c9ba9dc310350a",
+      "reason": "Its assertions are the exact pages after committed frames and the uncommitted one left out; the cli watch test only checks a one-page database's messages through the binary, a different setup, nothing maps."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::paging_lists_every_favorite_once_newest_first",
+      "hash": "07909b2028da6616",
+      "reason": "A property over random saves and page sizes (ties in time, every favorite once, newest first); the cli test pages one fixed set through the binary, so it cannot take these cases over."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::a_files_path_is_the_md5_of_its_item_its_md5_and_which",
+      "hash": "bcaa6c11d22c5431",
+      "reason": "It pins the md5 layout of a favorite's file path, WeChat's own; the listing test builds its expected paths with path() itself, so it maps none of these assertions."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::a_note_is_its_paragraphs_images_and_places",
+      "hash": "5517206a422eb130",
+      "reason": "A note (type 18) with its file present, a place and an image: the chat-history test reads another kind and asserts none of these outcomes."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::what_was_said_directly_is_from_its_sayer_in_the_chat_with_the_other",
+      "hash": "1b6e2fdcbdccf85f",
+      "reason": "Its assertions are the source of a favorite said directly (either direction) and of a link; the other test's row is said in a group, so none maps, and folding them changes what each reads."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::a_file_is_found_by_its_item_wherever_it_is",
+      "hash": "9793080149e7a69c",
+      "reason": "It asserts stored() finding a nested video with its thumbnail, refusing a text and answering none; the cli test only checks the refusal of an unknown id through the binary."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::what_wechat_does_not_hold_says_how_to_make_it_fetch_it",
+      "hash": "98067e8a32be511c",
+      "reason": "It asserts each fetch fix's text (image, video, with or without a thumbnail); the cli test checks one missing file through the binary, a different setup."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-watch::tests::read_in_any_parts_each_row_is_answered_once",
+      "hash": "e9d204404180794b",
+      "reason": "A property: rows read in any two parts are each answered once; no example test checks it over arbitrary cuts."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-watch::tests::in_order_is_oldest_first_then_by_chat",
+      "hash": "8646952d22a226bc",
+      "reason": "It checks in_order's tie-break by chat within one time, which the merged other-database test, all of one chat, does not."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-watch::tests::the_lines_are_one_object_each",
+      "hash": "b0211d909302b0e9",
+      "reason": "It asserts the exact start line (from, a database with no message) and the message line; the cli watch test asserts neither shape."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-watch::tests::what_is_above_each_tables_mark_is_new_oldest_first",
+      "hash": "9bcde1eeff78698e",
+      "reason": "It asserts the marks' semantics (a mark is of a database's chat, a table never read is all new, a second read answers none); the cli test only checks that a new database is read."
     }
   ],
   "kept_files": [
@@ -1086,6 +1152,30 @@
       "commits_90d": 8,
       "commits_total": 8,
       "reason": "its interface is run(world, asked) alone; finding the sound is store's and media's, the formats and refusals wxread_voice's, and the codecs (SILK, Opus, MP3, a panic in any being its failure) are private here with no second caller, so a module of their own would be a hypothetical seam"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/account.rs",
+      "prod_lines": 132,
+      "commits_90d": 9,
+      "commits_total": 9,
+      "reason": "Deep enough: one type, Account, hides choosing the account, the keys, decryption, the WAL laid over each database and opening it from memory behind database/read/grow; every decision and refusal it makes lives in the pure wxread-account and wxread-sqlcipher. Its churn is new readers (watch, media, Windows kvcomm) each needing one accessor, not a leaking interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/crack/src/lib.rs",
+      "prod_lines": 144,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Deep enough: a pure crate of two operations, prove (one captured key against one database's first page) and verify (the keys that open them, or why none), plus one line per way a capture fails; its churn followed the change in how keys are captured (ADR 0005), not a shallow interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/world.rs",
+      "prod_lines": 152,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: World is the one place the data directory, the keys and APPDATA are resolved from flags, environment and the user's home, behind data_dir/listing/seen/keys; its churn was new places to look (another user's home, Windows), each hidden behind the same interface."
     }
   ],
   "kept_spans": [
@@ -1223,12 +1313,30 @@
       "function": "run (closure)",
       "hash": "76a8f87c6353cab4",
       "reason": "run with no --app takes the first of /Applications' WeChats that is there, then runs codesign on it: what it answers depends on whether this host has WeChat installed, so a fast test could run these lines but not assert what they decide; not_found's line and the retry line are asserted in wxread_resign's tests"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 182,
+      "end": 183,
+      "function": "run (closure)",
+      "hash": "44d75db4bc4d13d4",
+      "reason": "Runs only once a leave has clicked in WeChat's own window and a step there stopped (Outcome::Stopped): no fast test reaches it without the real WeChat window, so a test could not assert what it decides."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/leave.rs",
+      "start": 451,
+      "end": 452,
+      "function": "confirm (closure)",
+      "hash": "99f992db5de5318d",
+      "reason": "The poll's sleep between looks in confirm: reached only while neither the notice nor the membership has confirmed a real leave and the wait has not run out; a fast test can only run it, not assert the pacing it decides, and the outcomes on either side (confirmed, not confirmed) are asserted in tests/leave.rs."
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 736,
-      "test_seconds": 32.873
+      "uncovered_lines": 728,
+      "test_seconds": 31.404
     }
   }
 }

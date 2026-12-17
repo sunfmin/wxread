@@ -159,8 +159,9 @@ fn unchatted(message: &Value) -> Value {
 
 #[test]
 fn each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answers_it() {
+    use std::os::unix::fs::PermissionsExt as _;
     let world = World::new();
-    let (_account, mut live, keys) = account(&world, &[said("wxid_amy", 1, "wxid_amy")]);
+    let (account, mut live, keys) = account(&world, &[said("wxid_amy", 1, "wxid_amy")]);
     let watch = Watch::start(&world, &keys, &[]);
     let start = watch.next();
     assert_eq!(
@@ -184,6 +185,13 @@ fn each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answer
     assert_eq!(unchatted(&later[1]), amy[2]);
     assert_eq!(unchatted(&first[0]), read(&world, &keys, "wxid_bob")[0]);
     assert_eq!(unchatted(&later[0]), read(&world, &keys, GROUP)[0]);
+    // A database is large and its WAL small: once a WAL is begun, a commit
+    // is read from it alone, so it is answered though the database can no
+    // longer be read.
+    let file = account.storage.join("message/message_0.db");
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
+    live.say(&[said("wxid_amy", 6, "wxid_amy")], true);
+    assert_eq!(texts(&watch.messages(1)), ["message 6"], "read from the WAL alone");
     let mut watch = watch;
     assert_eq!(watch.stop(), 0, "stopped is never failed");
 }
@@ -280,24 +288,6 @@ fn a_frame_not_yet_ending_a_commit_waits_for_it() {
     watch.quiet();
     live.commit();
     assert_eq!(texts(&watch.messages(1)), ["message 1"]);
-}
-
-/// A database is large and its WAL small: once a WAL is begun, a commit is
-/// read from it alone, so it is answered though the database can no longer
-/// be read.
-#[test]
-fn a_commit_is_read_from_the_wal_without_reading_the_database_again() {
-    use std::os::unix::fs::PermissionsExt as _;
-    let world = World::new();
-    let (account, mut live, keys) = account(&world, &[]);
-    let watch = Watch::start(&world, &keys, &[]);
-    watch.next();
-    live.say(&[said("wxid_amy", 1, "wxid_amy")], true);
-    assert_eq!(texts(&watch.messages(1)), ["message 1"]);
-    let file = account.storage.join("message/message_0.db");
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
-    live.say(&[said("wxid_amy", 2, "wxid_amy")], true);
-    assert_eq!(texts(&watch.messages(1)), ["message 2"]);
 }
 
 #[test]

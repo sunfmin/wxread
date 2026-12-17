@@ -10,7 +10,7 @@
 //! docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md).
 
 use std::collections::BTreeMap;
-use std::io::Read as _;
+use std::io::Read;
 use std::path::PathBuf;
 use std::thread::sleep;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -58,7 +58,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
         (false, true) => Mode::Rehearse,
         (false, false) => Mode::Plan,
     };
-    let ids = ids(&asked.ids)?;
+    let ids = ids(&asked.ids, std::io::stdin())?;
     let account =
         Account::open(world, asked.account.as_deref(), &[CONTACT_DB, MESSAGE_DBS, MEDIA_DB_PATHS])?;
     // Every database is read out of its file once a run, here: only the
@@ -192,13 +192,13 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
 }
 
 /// The groups `given` names, each once, in order: [`STDIN`] stands for
-/// the ids read from stdin, split by whitespace.
-fn ids(given: &[String]) -> anyhow::Result<Vec<String>> {
+/// the ids read from `stdin`, split by whitespace.
+fn ids(given: &[String], mut stdin: impl Read) -> anyhow::Result<Vec<String>> {
     let mut ids: Vec<String> = Vec::new();
     for id in given {
         let read = if id == STDIN {
             let mut text = String::new();
-            std::io::stdin().read_to_string(&mut text).map_err(|e| {
+            stdin.read_to_string(&mut text).map_err(|e| {
                 anyhow!("the ids on stdin could not be read ({e}): pass each group's id on the command line instead")
             })?;
             let read: Vec<String> = text.split_whitespace().map(str::to_string).collect();
@@ -472,6 +472,14 @@ fn wait_for_idle() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ids_on_stdin_that_are_not_text_are_refused_with_its_fix() {
+        let given = [STDIN.to_string()];
+        let error = ids(&given, &[0xff, 0xfe][..]).unwrap_err().to_string();
+        assert!(error.starts_with("the ids on stdin could not be read ("), "{error}");
+        assert!(error.ends_with("pass each group's id on the command line instead"), "{error}");
+    }
 
     #[test]
     fn each_step_counts_the_time_of_every_look_it_takes_and_one_not_run_counts_none() {

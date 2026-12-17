@@ -140,19 +140,23 @@ mod tests {
         assert_eq!(past(&mut after, read), vec![]);
     }
 
+    /// A row above its table's mark is new whenever it was sent, and each
+    /// database's table has a mark of its own: a row of one is answered
+    /// though another's holds the same id, or a mark above it.
     #[test]
-    fn a_message_written_late_is_new_whatever_its_time() {
+    fn a_row_written_late_or_of_another_database_is_new() {
         let mut marks = Marks::default();
         marks.raise("message_0", "amy", 7);
-        let new = past(&mut marks, vec![said("amy", "message_0", 8, 1)]);
-        assert_eq!(ids(&new), [("amy", "message_0", 8)]);
-    }
-
-    #[test]
-    fn a_row_of_each_database_is_answered_though_their_ids_meet() {
-        let read = vec![said("amy", "message_0", 4, 100), said("amy", "message_1", 4, 100)];
-        let new = past(&mut Marks::default(), read);
-        assert_eq!(ids(&new), [("amy", "message_0", 4), ("amy", "message_1", 4)]);
+        let read = vec![
+            said("amy", "message_1", 4, 2),
+            said("amy", "message_1", 8, 1),
+            said("amy", "message_0", 8, 1),
+        ];
+        let new = past(&mut marks, read);
+        assert_eq!(
+            ids(&new),
+            [("amy", "message_0", 8), ("amy", "message_1", 8), ("amy", "message_1", 4)]
+        );
     }
 
     #[test]

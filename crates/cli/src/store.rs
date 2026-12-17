@@ -467,4 +467,22 @@ mod tests {
         assert!(db.anywhere(2).unwrap().is_none(), "Msg_abc is no chat's");
         assert!(db.anywhere(3).unwrap().is_none(), "Msg_ggg… is no chat's");
     }
+
+    /// SQLite keeps whatever type it is given: a message whose content was
+    /// written as a number is read as that number's digits, not dropped.
+    #[test]
+    fn a_content_written_as_a_number_is_read_as_its_digits() {
+        let conn = Connection::open_in_memory().unwrap();
+        let chat = "b".repeat(32);
+        conn.execute_batch(&format!(
+            "CREATE TABLE Name2Id (user_name TEXT);
+             CREATE TABLE Msg_{chat} (local_id INTEGER, server_id INTEGER, local_type INTEGER, sort_seq INTEGER, create_time INTEGER, real_sender_id INTEGER, message_content BLOB, WCDB_CT_message_content INTEGER, packed_info_data BLOB);
+             INSERT INTO Msg_{chat} (local_id, server_id, message_content, packed_info_data) VALUES (1, 1, 42, 1.5);"
+        ))
+        .unwrap();
+        let db = MessageDb::of("message_0", conn).unwrap();
+        let row = db.anywhere(1).unwrap().expect("the chat's message").row;
+        assert_eq!(row.content, b"42", "an integer's digits");
+        assert_eq!(row.packed, b"1.5", "a real's digits");
+    }
 }
