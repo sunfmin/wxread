@@ -1094,6 +1094,14 @@
       "commits_90d": 9,
       "commits_total": 9,
       "reason": "Deep enough: one type, Account, hides choosing the account, the keys, decryption, the WAL laid over each database and opening it from memory behind database/read/grow; every decision and refusal it makes lives in the pure wxread-account and wxread-sqlcipher. Its churn is new readers (watch, media, Windows kvcomm) each needing one accessor, not a leaking interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/crack/src/lib.rs",
+      "prod_lines": 144,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Deep enough: a pure crate of two operations, prove (one captured key against one database's first page) and verify (the keys that open them, or why none), plus one line per way a capture fails; its churn followed the change in how keys are captured (ADR 0005), not a shallow interface."
     }
   ],
   "kept_spans": [
