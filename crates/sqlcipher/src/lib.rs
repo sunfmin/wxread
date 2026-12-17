@@ -547,29 +547,6 @@ mod tests {
     }
 
     #[test]
-    fn a_wal_grown_lays_only_its_new_commits_over_what_was_read() {
-        let new = sealed(&plain(4, 0x55));
-        let db = sealed(&plain(2, 0));
-        let frames = [
-            (2, 0, page(&new, 2)),
-            (1, 2, page(&new, 1)),
-            (3, 0, page(&new, 3)),
-            (4, 0, page(&new, 4)),
-            (1, 4, page(&new, 1)),
-        ];
-        let mut current = read(&key(), &db, &wal(&frames[..2], (5, 6))).unwrap();
-        let mut all = wal(&frames, (5, 6));
-        let whole = read(&key(), &db, &all).unwrap();
-        // Damage the first frame after reading it. Revisiting that frame
-        // would now stop at its checksum instead of reaching the next commit.
-        all[WAL_HEADER + FRAME_HEADER] ^= 1;
-        assert_eq!(current.grow(&key(), &all), Some(true));
-        assert_eq!(current, whole, "same pages and position as a full read");
-        assert_eq!(current.grow(&key(), &all), Some(false));
-        assert_eq!(current, whole, "no new commit");
-    }
-
-    #[test]
     fn a_frame_past_the_last_commit_waits_for_its_commit() {
         let new = sealed(&plain(3, 0x55));
         let db = sealed(&plain(2, 0));
@@ -579,8 +556,15 @@ mod tests {
         assert_eq!(current.grow(&key(), &wal(&frames[..2], (1, 2))), Some(false));
         assert_eq!(current, first, "the open frame must still be read when it commits");
         let committed = wal(&frames, (1, 2));
-        assert_eq!(current.grow(&key(), &committed), Some(true));
-        assert_eq!(current, read(&key(), &db, &committed).unwrap());
+        let whole = read(&key(), &db, &committed).unwrap();
+        // Damage the frame read before. Revisiting it would now stop at its
+        // checksum instead of reaching the new commit.
+        let mut damaged = committed;
+        damaged[WAL_HEADER + FRAME_HEADER] ^= 1;
+        assert_eq!(current.grow(&key(), &damaged), Some(true), "only the new commit is read");
+        assert_eq!(current, whole, "same pages and position as a full read");
+        assert_eq!(current.grow(&key(), &damaged), Some(false));
+        assert_eq!(current, whole, "no new commit");
     }
 
     #[test]
