@@ -1,0 +1,50 @@
+{
+  "tree": "67441fe1348b40ba747b285dc6c30dac7925641d+d1fba762150c532c",
+  "picker": "codex:01a2849c-e618-7c50-a51a-497cda560c6c:default",
+  "author": "claude-code:7610466b-4a1a-53d8-90df-e878248015b0:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/silk/src/math.rs:3:5: replace smulbb -> i32 with 0",
+        "why": "The merged 3:2 resampling case checks sample count, which can stay correct while the fixed-point multiplication corrupts the samples.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/watch.rs:249:45: replace < with == in whole",
+        "why": "The merged WAL test makes an existing database unreadable after startup, leaving the size boundary during a full open untested by that case.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:243:12: replace ^= with |= in mac_key",
+        "why": "The merged WAL test seals and reads its fixture with the same MAC key derivation, so its page comparison can pass with incompatible salt handling.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/watch/src/lib.rs:38:18: replace < with == in Marks::raise",
+        "why": "The merged test checks one batch against a seeded mark, so a failure to advance that mark could go unnoticed until the next read.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/watch.rs:289: a_commit_is_read_from_the_wal_without_reading_the_database_again",
+      "crates/silk/src/resampler.rs:466: up2_output_len_matches",
+      "crates/silk/src/resampler.rs:475: down2_output_len_matches",
+      "crates/silk/src/resampler.rs:526: simple_resampler_up2",
+      "crates/silk/src/resampler.rs:535: simple_resampler_down2",
+      "crates/silk/src/resampler.rs:550: simple_resampler_up_3_over_2_via_up2_down34",
+      "crates/silk/src/resampler.rs:561: simple_resampler_down_3_over_4",
+      "crates/silk/src/resampler.rs:572: simple_resampler_down_2_over_3",
+      "crates/silk/src/resampler.rs:583: simple_resampler_down_1_over_3",
+      "crates/sqlcipher/src/lib.rs:550: a_wal_grown_lays_only_its_new_commits_over_what_was_read",
+      "crates/watch/src/lib.rs:144: a_message_written_late_is_new_whatever_its_time",
+      "crates/watch/src/lib.rs:152: a_row_of_each_database_is_answered_though_their_ids_meet"
+    ]
+  },
+  "added_lines": 4
+}

@@ -1,0 +1,29 @@
+{
+  "tip": "67441fe1348b40ba747b285dc6c30dac7925641d",
+  "from": "5c0b5e7c57ea8446a79daf078bc5aad79148d2a3",
+  "pool": 4,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/leave.rs:197:5: replace ids -> anyhow::Result<Vec<String>> with Ok(vec![])",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:197:5: replace ids -> anyhow::Result<Vec<String>> with Ok(vec![\"xyzzy\".into()])",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:52:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/leave.rs:197:5: replace ids -> anyhow::Result<Vec<String>> with Ok(vec![String::new()])",
+        "outcome": "killed",
+        "at": "2:5"
+      }
+    ]
+  }
+}
