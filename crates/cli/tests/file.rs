@@ -50,6 +50,13 @@ fn unreadable_media_names_the_file_and_points_to_doctor() {
     assert!(error.contains("run `wxread doctor`"), "{error}");
 }
 
+#[test]
+fn empty_out_path_is_refused_naming_the_flag() {
+    let error = wxread::media::write(Path::new(""), b"bytes").unwrap_err().to_string();
+    assert!(error.starts_with("--out  is not a path ("), "{error}");
+    assert!(error.contains("pass a file's path"), "{error}");
+}
+
 /// Serves `STICKER` at `/s`, other bytes at `/bad`, and nothing else,
 /// as WeChat's CDN would, for as long as the tests run; its address.
 fn cdn() -> String {
