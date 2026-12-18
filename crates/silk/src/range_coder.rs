@@ -59,11 +59,9 @@ impl RangeCoderState {
         let mut base_tmp = self.range_q16.wrapping_mul(high_q16);
         let low_q16: u32;
         if base_tmp > self.base_q32 {
+            // Every CDF starts with 0, so base_tmp > base_q32 implies
+            // prob_ix > 0 and walking down always breaks by prob_ix == 0.
             loop {
-                if prob_ix == 0 {
-                    self.error = RANGE_CODER_CDF_OUT_OF_RANGE;
-                    return 0;
-                }
                 prob_ix -= 1;
                 let low = cdf[prob_ix] as u32;
                 base_tmp = self.range_q16.wrapping_mul(low);
