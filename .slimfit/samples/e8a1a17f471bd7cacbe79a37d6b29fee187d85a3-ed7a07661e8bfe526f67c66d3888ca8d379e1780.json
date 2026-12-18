@@ -1,0 +1,39 @@
+{
+  "tip": "e8a1a17f471bd7cacbe79a37d6b29fee187d85a3",
+  "from": "ed7a07661e8bfe526f67c66d3888ca8d379e1780",
+  "pool": 7,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/world.rs:35:9: replace World::from_env -> anyhow::Result<World> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "5:9"
+      },
+      {
+        "name": "crates/cli/src/world.rs:105:72: delete ! in home",
+        "outcome": "killed",
+        "at": "7:72"
+      },
+      {
+        "name": "crates/cli/src/world.rs:103:5: replace home -> Option<PathBuf> with Some(Default::default())",
+        "outcome": "killed",
+        "at": "5:5"
+      },
+      {
+        "name": "crates/cli/src/world.rs:110:62: delete ! in home",
+        "outcome": "killed",
+        "at": "12:62"
+      },
+      {
+        "name": "crates/cli/src/world.rs:103:5: replace home -> Option<PathBuf> with None",
+        "outcome": "killed",
+        "at": "5:5"
+      },
+      {
+        "name": "crates/cli/src/window.rs:557:5: replace private_dir -> anyhow::Result<PathBuf> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      }
+    ]
+  }
+}
