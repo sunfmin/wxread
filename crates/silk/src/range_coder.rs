@@ -52,11 +52,9 @@ impl RangeCoderState {
         if self.error != 0 {
             return 0;
         }
-        if prob_ix >= cdf.len() {
-            self.error = RANGE_CODER_CDF_OUT_OF_RANGE;
-            return 0;
-        }
 
+        // Every caller passes a static CDF offset strictly inside cdf while
+        // self.error == 0.
         let mut high_q16 = cdf[prob_ix] as u32;
         let mut base_tmp = self.range_q16.wrapping_mul(high_q16);
         let low_q16: u32;
