@@ -443,13 +443,11 @@ mod tests {
         assert_eq!(report.accounts[0].unkeyed, unkeyed(&listing, &keys));
         assert_eq!(report.findings.len(), 3, "one finding per unkeyed or unreadable account");
         assert_eq!(
-            report.findings[0].problem,
-            "account a_1 has 2 of 3 databases with no key: c.db, s.db",
+            report.findings[0].problem, "account a_1 has 2 of 3 databases with no key: c.db, s.db",
             "account with unkeyed databases names its count and paths"
         );
         assert_eq!(
-            report.findings[1].problem,
-            "account other_2 has 1 of 1 databases with no key: x.db",
+            report.findings[1].problem, "account other_2 has 1 of 1 databases with no key: x.db",
             "account with one unkeyed database names its count and path"
         );
         assert!(unkeyed(&Listing::Missing, &keys).is_empty());
