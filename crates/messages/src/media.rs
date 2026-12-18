@@ -191,15 +191,18 @@ mod tests {
             Value::Object(sticker),
             json!({ "md5": "abcd", "url": "https://cdn.example/s" })
         );
-        // An app message's sticker: its address in emojiinfo.
-        let info = bytes_field(2, b"https://cdn.example/t");
+        // An app message's sticker: its address in emojiinfo (with `+` and `/`
+        // in its base64).
+        let url = "https://cdn.example/t?a=~";
+        let info = bytes_field(2, url.as_bytes());
         let encoded = encode(&info);
+        assert!(encoded.contains('+') && encoded.contains('/'), "{encoded}");
         let app = format!(
             "<msg><appmsg><type>8</type><appattach><emoticonmd5>ef01</emoticonmd5><emojiinfo>{encoded}</emojiinfo></appattach></appmsg></msg>"
         );
         assert_eq!(
             Value::Object(fields(Kind::Sticker, &app, &[])),
-            json!({ "md5": "ef01", "url": "https://cdn.example/t" })
+            json!({ "md5": "ef01", "url": url })
         );
     }
 
