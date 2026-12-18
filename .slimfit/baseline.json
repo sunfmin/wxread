@@ -1331,6 +1331,15 @@
       "function": "confirm (closure)",
       "hash": "99f992db5de5318d",
       "reason": "The poll's sleep between looks in confirm: reached only while neither the notice nor the membership has confirmed a real leave and the wait has not run out; a fast test can only run it, not assert the pacing it decides, and the outcomes on either side (confirmed, not confirmed) are asserted in tests/leave.rs."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/resign.rs",
+      "start": 70,
+      "end": 71,
+      "function": "entitlements (closure)",
+      "hash": "395134d65a6355fb",
+      "reason": "entitlements always launches codesign, and lines 70-71 run only when that process exits non-zero; a fast test without spawning a process cannot supply codesign's exit status and stderr, and wxread_resign::unreadable's message is already asserted in wxread_resign's tests"
     }
   ],
   "measured": {
