@@ -1194,6 +1194,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: World is the one place the data directory, the keys and APPDATA are resolved from flags, environment and the user's home, behind data_dir/listing/seen/keys; its churn was new places to look (another user's home, Windows), each hidden behind the same interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/keys/src/lib.rs",
+      "prod_lines": 115,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: wxread-keys is the Flux-verified leaf crate shared by sqlcipher, crack, account, doctor and cli, hiding all_keys.json parsing, fault collection, path normalization, Windows note filtering and hex encoding/decoding behind Key, Keys (of/to_value/parse/get/databases), decode_key and encode; its 6 commits in 90 days are initial creation, key capture output, help constants, Windows notes and removing unused len/is_empty, not a leaking interface"
     }
   ],
   "kept_spans": [
