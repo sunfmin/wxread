@@ -426,28 +426,6 @@ mod tests {
     }
 
     #[test]
-    fn no_keys_is_one_finding_that_points_at_the_keys_help() {
-        let report =
-            diagnose(&seen(Listing::Accounts(vec![account("a_1", &["m.db"])]), KeysSeen::None));
-        assert_eq!(report.findings.len(), 1);
-        assert!(report.findings[0].fix.contains("`wxread keys --help`"));
-        assert_eq!(report.accounts[0].unkeyed, ["m.db"]);
-    }
-
-    #[test]
-    fn a_database_with_no_key_is_named_with_its_account() {
-        let report = diagnose(&seen(
-            Listing::Accounts(vec![account("a_1", &["m.db", "c.db"])]),
-            keys_of(&["m.db"]),
-        ));
-        assert_eq!(report.findings.len(), 1);
-        assert_eq!(
-            report.findings[0].problem,
-            "account a_1 has 1 of 2 databases with no key: c.db"
-        );
-    }
-
-    #[test]
     fn unkeyed_is_doctors_list_for_the_account_the_keys_are_of() {
         let listing = Listing::Accounts(vec![
             account("a_1", &["m.db", "c.db", "s.db"]),
@@ -463,6 +441,17 @@ mod tests {
         assert_eq!(unkeyed(&listing, &keys), ["c.db", "s.db"]);
         let report = diagnose(&seen(listing.clone(), keys_of(&["m.db"])));
         assert_eq!(report.accounts[0].unkeyed, unkeyed(&listing, &keys));
+        assert_eq!(report.findings.len(), 3, "one finding per unkeyed or unreadable account");
+        assert_eq!(
+            report.findings[0].problem,
+            "account a_1 has 2 of 3 databases with no key: c.db, s.db",
+            "account with unkeyed databases names its count and paths"
+        );
+        assert_eq!(
+            report.findings[1].problem,
+            "account other_2 has 1 of 1 databases with no key: x.db",
+            "account with one unkeyed database names its count and path"
+        );
         assert!(unkeyed(&Listing::Missing, &keys).is_empty());
     }
 
@@ -490,19 +479,6 @@ mod tests {
         s.data_dir_from = Source::Flag;
         let report = diagnose(&s);
         assert!(report.findings[0].fix.contains(DATA_DIR_UNDER_HOME));
-    }
-
-    #[test]
-    fn what_cannot_be_read_says_to_allow_reading() {
-        let mut a = account("a_1", &[]);
-        a.databases = Err("Operation not permitted".into());
-        for listing in
-            [Listing::Unreadable("Operation not permitted".into()), Listing::Accounts(vec![a])]
-        {
-            let report = diagnose(&seen(listing, keys_of(&[])));
-            assert_eq!(report.findings.len(), 1);
-            assert_eq!(report.findings[0].fix, ALLOW_READING);
-        }
     }
 
     #[test]

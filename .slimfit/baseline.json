@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14738,
-      "test_lines": 11658,
-      "tests": 465,
+      "test_lines": 11637,
+      "tests": 462,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8557,
@@ -970,6 +970,12 @@
       "test": "wxread-crack::tests::verify_reports_only_the_key_that_built_the_page",
       "hash": "9ea7aaf82ec99d56",
       "reason": "proptest over random keys, salts, and bodies with single-bit key flips; verify_finds_the_key_of_each_database_among_the_captured checks only one fixed key and salt"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-doctor::tests::a_tally_counts_what_it_was_given",
+      "hash": "3ca7355a7bfbc20b",
+      "reason": "proptest over arbitrary 0..50 boolean sequences of keyed/unkeyed databases; an_account_with_every_key_is_ok only calls Tally::count(true) twice"
     }
   ],
   "kept_files": [
@@ -1373,7 +1379,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 710,
-      "test_seconds": 30.251
+      "test_seconds": 30.089
     }
   }
 }
