@@ -1,0 +1,39 @@
+{
+  "tree": "e8a1a17f471bd7cacbe79a37d6b29fee187d85a3+504b10ac7dcba326",
+  "picker": "codex:01a289f6-bcd0-7f22-a423-e9e4a3231bb8:default",
+  "author": "claude-code:41c0a29b-b409-5863-85d5-f7e0285c115c:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/silk/src/plc.rs:67:54: replace >> with << in plc_reset",
+        "why": "The merged WAV test checks intact audio, so it may miss an incorrect initial pitch lag when the first frame is lost.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/silk/src/range_coder.rs:35:24: replace > with == in RangeCoderState::dec_init",
+        "why": "A valid SILK fixture leaves the decoder's oversized-payload guard untested.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/store.rs:89:9: replace MessageDb::holds -> bool with true",
+        "why": "The merged watch test checks delivery from both databases, so it may miss a false claim that a shard contains a chat absent from that shard.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/help.rs:276: voice_answers_exactly_the_keys_its_help_names",
+      "crates/cli/tests/help.rs:573: search_help_lists_each_kind_once_across_searched_and_unsearched_messages",
+      "crates/cli/tests/watch.rs:242: a_message_database_that_appears_is_read",
+      "crates/crack/src/lib.rs:281: prove_yields_the_key_with_its_salt_for_the_database_it_opens_and_nothing_else",
+      "crates/crack/src/lib.rs:293: nothing_captured_when_no_key_opens_a_database",
+      "crates/crack/src/lib.rs:318: the_qr_screen_is_told_by_its_window_and_rounding_at_other_scales_is_allowed",
+      "crates/crack/src/lib.rs:325: a_logged_in_window_is_one_at_least_its_smallest_size"
+    ]
+  },
+  "added_lines": 11
+}
