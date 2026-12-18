@@ -1202,6 +1202,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: wxread-keys is the Flux-verified leaf crate shared by sqlcipher, crack, account, doctor and cli, hiding all_keys.json parsing, fault collection, path normalization, Windows note filtering and hex encoding/decoding behind Key, Keys (of/to_value/parse/get/databases), decode_key and encode; its 6 commits in 90 days are initial creation, key capture output, help constants, Windows notes and removing unused len/is_empty, not a leaking interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/voice/src/lib.rs",
+      "prod_lines": 111,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: wxread-voice is the Flux-verified pure crate of wxread voice (ADR 0002), owning option validation (written, message_id), container parsing/writing (raw_format, opus_packets, duration_ms, wav), shared constants (SAMPLE_RATE, MP3_KBPS) and every refusal message with its fix, while crates/cli/src/voice.rs keeps DB reads, codecs and file I/O; its 6 commits in 90 days are the voice features landing (WAV/SILK, Opus ADR 0020, MP3 ADR 0021) and growth-review cleanup, with all tests exercising only the public interface"
     }
   ],
   "kept_spans": [
