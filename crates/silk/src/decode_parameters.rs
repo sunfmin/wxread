@@ -215,12 +215,9 @@ pub fn decode_parameters(
                 _ => &LTP_GAIN_VQ_2_Q14[..],
             };
             let vq_base = ix * 5;
-            if vq_base + 5 <= vq.len() {
-                ctrl.ltp_coef_q14[base..base + 5].copy_from_slice(&vq[vq_base..vq_base + 5]);
-            } else {
-                dec.src.error = RANGE_CODER_READ_BEYOND_BUFFER;
-                ctrl.ltp_coef_q14[base..base + 5].fill(0);
-            }
+            // Each LTP gain CDF has vq.len() / 5 symbols, so every decoded
+            // index names a 5-tap vector inside vq.
+            ctrl.ltp_coef_q14[base..base + 5].copy_from_slice(&vq[vq_base..vq_base + 5]);
         }
         let ix = dec.src.decode_symbol(
             &crate::tables_control::LTP_SCALE_CDF,
