@@ -1,0 +1,46 @@
+{
+  "tree": "e494faae51098804890f9e667b07d9f4c0dce02f+758e75e23f06354b",
+  "picker": "agy:23cd5c45-3764-499d-998a-89397cdf3cf1:default",
+  "author": "agy:4d31045f-6566-5206-bdb6-06c7a590b8c8:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/leave/src/lib.rs:418:65: replace - with / in Frame::contains",
+        "why": "Disables the bottom-edge bound of Frame::contains when self.y > 0, and the merged confirmation tests only place decoy lines inside or above the dialog.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:932:12: replace > with >= in at_right",
+        "why": "Relaxes the right-panel coordinate threshold from > to >=, which screen fixtures in the merged path test are unlikely to place a line directly on.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/leave/src/identify.rs:84:19: replace < with <= in identity",
+        "why": "Turns a strict < boundary in identity into <=, which the captured chat screens in the rewritten path test are unlikely to hit exactly.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/leave/src/identify.rs:146:23: replace < with <= in shows",
+        "why": "Shifts a strict < threshold in shows to <=, which only fails if a remaining test exercises a message right on that boundary.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/help.rs:539: messages_and_search_help_say_what_a_solitaire_is",
+      "crates/doctor/src/lib.rs:429: no_keys_is_one_finding_that_points_at_the_keys_help",
+      "crates/doctor/src/lib.rs:438: a_database_with_no_key_is_named_with_its_account",
+      "crates/doctor/src/lib.rs:496: what_cannot_be_read_says_to_allow_reading",
+      "crates/leave/src/tests.rs:298: the_path_keeps_what_the_last_chat_opened_showed_of_its_group",
+      "crates/leave/src/tests.rs:391: a_name_starting_at_the_middle_of_the_question_is_outside_the_quote",
+      "crates/leave/src/tests.rs:439: the_quoted_name_stops_short_of_the_line_just_above_clear_chat_history",
+      "crates/leave/src/tests.rs:445: the_buttons_are_read_below_the_question_not_level_with_it"
+    ]
+  },
+  "added_lines": 1
+}

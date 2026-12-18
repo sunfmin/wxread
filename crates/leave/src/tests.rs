@@ -281,6 +281,38 @@ fn a_group_whose_messages_the_mac_does_not_hold_is_not_told() {
 }
 
 #[test]
+fn chat_lines_on_the_title_and_panel_boundaries_stay_in_the_chat() {
+    let width = 1000;
+    let panel_edge = width - PANEL;
+    let line = |text: &str, x: u32, y: u32| Line { text: text.into(), x, y, w: 40, h: 16 };
+    let screen = Screen {
+        width,
+        height: 800,
+        lines: vec![
+            // Title just above TOP; a line at y == TOP is chat, not title.
+            line("Group (2)", TITLE_FROM + 1, TOP - 1),
+            line("at top edge", TITLE_FROM + 1, TOP),
+            // Open chat info panel strictly right of panel_edge; a line at x == panel_edge is chat.
+            line("Group Name", panel_edge + 1, 100),
+            line("in panel", panel_edge + 1, 200),
+            line("at panel edge", panel_edge, 200),
+        ],
+        overlays: Vec::new(),
+    };
+    let target = group(
+        "Group",
+        "Group",
+        2,
+        vec![said("Amy", None, "at panel edge"), said("Amy", None, "at top edge")],
+    );
+    let seen = identify::identity(&screen, &target);
+    assert_eq!(seen.title, ["Group(2)"]);
+    assert_eq!(seen.read, ["attopedge", "atpaneledge"]);
+    assert_eq!((seen.members, seen.found, seen.compared), (Some(2), 2, 2));
+    assert_eq!(seen.of(&target), Ok(()));
+}
+
+#[test]
 fn a_rehearsal_clicks_nothing_past_opening_the_chat() {
     let moves = walk_as(test_group(), true, &["search", "chat"]);
     assert_eq!(moves[0], Move::Identified);

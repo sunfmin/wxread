@@ -1,0 +1,34 @@
+{
+  "tip": "e494faae51098804890f9e667b07d9f4c0dce02f",
+  "from": "621ce91e01f44ad005a170725a6023cdc9ccce00",
+  "pool": 17,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/silk/src/decode_parameters.rs:70:24: replace + with * in decode_nlsf_path",
+        "outcome": "killed",
+        "at": "10:24"
+      },
+      {
+        "name": "crates/silk/src/decode_parameters.rs:70:58: replace + with - in decode_nlsf_path",
+        "outcome": "killed",
+        "at": "10:58"
+      },
+      {
+        "name": "crates/silk/src/decode_parameters.rs:220:84: replace + with - in decode_parameters",
+        "outcome": "killed",
+        "at": "129:84"
+      },
+      {
+        "name": "crates/silk/src/decode_parameters.rs:217:30: replace * with + in decode_parameters",
+        "outcome": "killed",
+        "at": "126:30"
+      },
+      {
+        "name": "crates/silk/src/decode_parameters.rs:217:30: replace * with / in decode_parameters",
+        "outcome": "killed",
+        "at": "126:30"
+      }
+    ]
+  }
+}
