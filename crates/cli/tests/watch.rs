@@ -185,13 +185,27 @@ fn each_message_appended_to_the_wal_is_answered_once_in_order_as_messages_answer
     assert_eq!(unchatted(&later[1]), amy[2]);
     assert_eq!(unchatted(&first[0]), read(&world, &keys, "wxid_bob")[0]);
     assert_eq!(unchatted(&later[0]), read(&world, &keys, GROUP)[0]);
+    // A message database made later, first empty (not yet holding a page),
+    // is read once it holds one, and commits to both databases are answered.
+    let appeared = account.storage.join("message/message_1.db");
+    std::fs::write(&appeared, b"").unwrap();
+    watch.quiet();
+    let mut appeared = Live::new(&account, "message_1", &[said("wxid_bob", 6, "wxid_bob")]);
+    assert_eq!(texts(&watch.messages(1)), ["message 6"], "new database read once it holds a page");
+    appeared.say(&[said("wxid_bob", 7, "wxid_bob")], true);
+    live.say(&[said("wxid_amy", 8, "wxid_amy")], true);
+    assert_eq!(
+        texts(&watch.messages(2)),
+        ["message 7", "message 8"],
+        "commits to both the new and original databases are answered"
+    );
     // A database is large and its WAL small: once a WAL is begun, a commit
     // is read from it alone, so it is answered though the database can no
     // longer be read.
     let file = account.storage.join("message/message_0.db");
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
-    live.say(&[said("wxid_amy", 6, "wxid_amy")], true);
-    assert_eq!(texts(&watch.messages(1)), ["message 6"], "read from the WAL alone");
+    live.say(&[said("wxid_amy", 9, "wxid_amy")], true);
+    assert_eq!(texts(&watch.messages(1)), ["message 9"], "read from the WAL alone");
     let mut watch = watch;
     assert_eq!(watch.stop(), 0, "stopped is never failed");
 }
@@ -236,23 +250,6 @@ fn a_checkpoint_between_two_messages_skips_none_and_answers_none_twice() {
     live.say(&[said("wxid_bob", 3, "wxid_bob")], true);
     assert_eq!(texts(&watch.messages(1)), ["message 3"]);
     watch.quiet();
-}
-
-#[test]
-fn a_message_database_that_appears_is_read() {
-    let world = World::new();
-    let (account, mut live, keys) = account(&world, &[said("wxid_amy", 1, "wxid_amy")]);
-    let watch = Watch::start(&world, &keys, &[]);
-    watch.next();
-    // Made, but not yet holding a page: read once it does.
-    let later = account.storage.join("message/message_1.db");
-    std::fs::write(&later, b"").unwrap();
-    watch.quiet();
-    let mut later = Live::new(&account, "message_1", &[said("wxid_bob", 2, "wxid_bob")]);
-    assert_eq!(texts(&watch.messages(1)), ["message 2"]);
-    later.say(&[said("wxid_bob", 3, "wxid_bob")], true);
-    live.say(&[said("wxid_amy", 4, "wxid_amy")], true);
-    assert_eq!(texts(&watch.messages(2)), ["message 3", "message 4"]);
 }
 
 #[test]

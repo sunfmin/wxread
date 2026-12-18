@@ -554,14 +554,19 @@ fn shot_of(png: &[u8], size: CGSize) -> bool {
 
 /// A new directory only this user can read, in the temporary directory.
 fn private_dir() -> anyhow::Result<PathBuf> {
-    let template = std::env::temp_dir().join("wxread-leave-XXXXXX");
+    private_dir_in(&std::env::temp_dir())
+}
+
+/// A new directory only this user can read, under `base`.
+fn private_dir_in(base: &Path) -> anyhow::Result<PathBuf> {
+    let template = base.join("wxread-leave-XXXXXX");
     let template = CString::new(template.to_string_lossy().into_owned())?;
     let mut bytes = template.into_bytes_with_nul();
     let made = unsafe { libc::mkdtemp(bytes.as_mut_ptr().cast()) };
     if made.is_null() {
         bail!(
             "no directory could be made in {} for the window's screenshot: set TMPDIR to a directory wxread may write, then run it again",
-            std::env::temp_dir().display()
+            base.display()
         );
     }
     bytes.pop();
@@ -914,6 +919,13 @@ mod tests {
         std::fs::remove_dir(&two).unwrap();
         assert_eq!(mode & 0o777, 0o700);
         assert_ne!(one, two);
+        let missing = one.join("nowhere");
+        let error = private_dir_in(&missing).unwrap_err().to_string();
+        assert!(
+            error.contains(&format!("no directory could be made in {}", missing.display())),
+            "{error}"
+        );
+        assert!(error.contains("set TMPDIR to a directory wxread may write"), "{error}");
     }
 
     /// An Objective-C object as the Core Foundation one it is bridged to.

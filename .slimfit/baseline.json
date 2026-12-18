@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14757,
-      "test_lines": 11644,
-      "tests": 470,
+      "prod_lines": 14759,
+      "test_lines": 11650,
+      "tests": 465,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8556,
-      "uncovered_lines": 728
+      "covered_lines": 8566,
+      "uncovered_lines": 720
     }
   },
   "loosened": [
@@ -79,12 +79,6 @@
       "test": "wxread::cli::watch::a_checkpoint_between_two_messages_skips_none_and_answers_none_twice",
       "hash": "e19d78a7f32b2e22",
       "reason": "it asserts no message is skipped or answered twice across checkpoints, the promise watch-answers-no-message-twice-and-skips-none; the waiting-frame test runs no checkpoint"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::watch::a_message_database_that_appears_is_read",
-      "hash": "6e54d1064d639f04",
-      "reason": "it asserts a message database made empty is waited for, then read whole once it holds a page: the promise a-new-message-database-is-read-whole; the waiting-frame test has one database only"
     },
     {
       "suite": "rust",
@@ -208,12 +202,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::voice::a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_written",
-      "hash": "2ac23458d6f5a5bb",
-      "reason": "it asserts the whole answer (transcription, chat, length), WeChat's files untouched, and that home and the WAV alone are in the world's directory; the MP3 test writes several files there, so folding it in would change what that count checks"
-    },
-    {
-      "suite": "rust",
       "test": "wxread::cli::articles::an_account_with_no_store_of_official_accounts_answers_an_empty_list",
       "hash": "9561bbf988e6f592",
       "reason": "its account has no store of official accounts at all, a setup of its own: folded into the test of an official account that sent none, it would change the account that test reads"
@@ -271,12 +259,6 @@
       "test": "wxread::cli::help::voice_and_file_get_help_name_the_opus_wechat_keeps",
       "hash": "467ebf189cb1acf5",
       "reason": "it asserts voice and file get help name the Opus WeChat keeps; the file get test asserts the Moment file names, another passage of another help"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::help::messages_and_search_help_say_what_a_solitaire_is",
-      "hash": "154ddf5292959312",
-      "reason": "it asserts messages and search help say what a solitaire is; the file get test asserts another command's passage"
     },
     {
       "suite": "rust",
@@ -958,6 +940,42 @@
       "test": "wxread-watch::tests::what_is_above_each_tables_mark_is_new_oldest_first",
       "hash": "9bcde1eeff78698e",
       "reason": "It asserts the marks' semantics (a mark is of a database's chat, a table never read is all new, a second read answers none); the cli test only checks that a new database is read."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-crack::tests::verify_finds_the_key_of_each_database_among_the_captured",
+      "hash": "f1b7e75f7eced0a5",
+      "reason": "asserts prove directly (enc_key, salt, None on wrong key), verify ignoring a wrong key ahead of the right one, salt equality, and the failure message / empty-capture parity; verify_reports_only_the_key_that_built_the_page only checks single-key verify enc_key and is_err"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-crack::tests::the_unkeyed_line_names_them_and_says_to_log_out_not_quit",
+      "hash": "815f8b67bfd0865c",
+      "reason": "asserts unkeyed_line's exact count, comma-joined database list, and log-out / do-not-quit wording; keys::tests::the_answer_carries_the_state_and_the_unkeyed_beside_the_keys_and_reads_back only prints unkeyed_line to stderr and asserts none of its text"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-moments::tests::paging_lists_every_moment_once_in_order",
+      "hash": "7e162159bdc990c4",
+      "reason": "proptest asserting every page obeys limit, all pages concatenate to the full list without skips or duplicates, and IDs strictly descend across random i64 sets and limits; a single 3-row example cannot replace the property"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-moments::tests::a_medium_whose_xml_gives_no_id_of_it_has_no_file",
+      "hash": "fda5d27e838f986b",
+      "reason": "asserts directly on wxread_moments::moment that both a missing <media><id> (image) and a non-numeric <media><id> (video) yield file = None; the CLI test only checks one file-get refusal string"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-moments::tests::media_with_no_id_in_their_moment_are_cached_under_the_rows_id",
+      "hash": "a68c5dda5843bc2c",
+      "reason": "asserts that a Moment whose TimelineObject XML lacks <id> falls back to the SQLite row tid (including negative i64 cast to u64) for both video and image Media cache keys; a_medium_whose_xml_gives_no_id_of_it_has_no_file checks missing/non-numeric media ids returning None, a distinct rule and promise"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
+      "hash": "8f88b962ac9f85b6",
+      "reason": "asserts incremental WAL grow across an uncommitted frame, skipping already-read (even damaged) frames when the commit arrives, matching a full read, and returning Some(false) when no new commit arrived; a_wal_that_is_not_the_one_read_is_read_whole_again only checks WAL reset/corruption fallback returning None"
     }
   ],
   "kept_files": [
@@ -1176,6 +1194,22 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: World is the one place the data directory, the keys and APPDATA are resolved from flags, environment and the user's home, behind data_dir/listing/seen/keys; its churn was new places to look (another user's home, Windows), each hidden behind the same interface."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/keys/src/lib.rs",
+      "prod_lines": 115,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: wxread-keys is the Flux-verified leaf crate shared by sqlcipher, crack, account, doctor and cli, hiding all_keys.json parsing, fault collection, path normalization, Windows note filtering and hex encoding/decoding behind Key, Keys (of/to_value/parse/get/databases), decode_key and encode; its 6 commits in 90 days are initial creation, key capture output, help constants, Windows notes and removing unused len/is_empty, not a leaking interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/voice/src/lib.rs",
+      "prod_lines": 111,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "Deep enough: wxread-voice is the Flux-verified pure crate of wxread voice (ADR 0002), owning option validation (written, message_id), container parsing/writing (raw_format, opus_packets, duration_ms, wav), shared constants (SAMPLE_RATE, MP3_KBPS) and every refusal message with its fix, while crates/cli/src/voice.rs keeps DB reads, codecs and file I/O; its 6 commits in 90 days are the voice features landing (WAV/SILK, Opus ADR 0020, MP3 ADR 0021) and growth-review cleanup, with all tests exercising only the public interface"
     }
   ],
   "kept_spans": [
@@ -1187,15 +1221,6 @@
       "function": "idle",
       "hash": "99ad335d424fdfed",
       "reason": "idle and Window::of/look/act/restore read the real HID idle time and the running WeChat's on-screen windows (CGWindowList), and drive it: a fast test has no WeChat window to look at, so it could only run these lines, not assert what they decide; what is decided from them is wxread_leave's, tested there"
-    },
-    {
-      "suite": "rust",
-      "file": "crates/cli/src/window.rs",
-      "start": 574,
-      "end": 850,
-      "function": "recognize",
-      "hash": "5ff1dcb1d34bc5bc",
-      "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests"
     },
     {
       "suite": "rust",
@@ -1331,12 +1356,30 @@
       "function": "confirm (closure)",
       "hash": "99f992db5de5318d",
       "reason": "The poll's sleep between looks in confirm: reached only while neither the notice nor the membership has confirmed a real leave and the wait has not run out; a fast test can only run it, not assert the pacing it decides, and the outcomes on either side (confirmed, not confirmed) are asserted in tests/leave.rs."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/resign.rs",
+      "start": 70,
+      "end": 71,
+      "function": "entitlements (closure)",
+      "hash": "395134d65a6355fb",
+      "reason": "entitlements always launches codesign, and lines 70-71 run only when that process exits non-zero; a fast test without spawning a process cannot supply codesign's exit status and stderr, and wxread_resign::unreadable's message is already asserted in wxread_resign's tests"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/window.rs",
+      "start": 579,
+      "end": 855,
+      "function": "recognize",
+      "hash": "5ff1dcb1d34bc5bc",
+      "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests"
     }
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 730,
-      "test_seconds": 31.142
+      "uncovered_lines": 720,
+      "test_seconds": 40.788
     }
   }
 }

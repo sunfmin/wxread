@@ -1,6 +1,7 @@
 //! What every command reads first: the data directory and the keys the
 //! flags and the environment name, and the accounts under that directory.
 
+use std::ffi::OsString;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -35,7 +36,7 @@ impl World {
         let (data_dir, data_dir_from) = match (data_dir, var(DATA_DIR_VAR)) {
             (Some(dir), _) => (dir, Source::Flag),
             (None, Some(dir)) => (PathBuf::from(dir), Source::Var),
-            (None, None) => match home() {
+            (None, None) => match home(|name| std::env::var_os(name)) {
                 Some(home) => (home.join(DATA_DIR_UNDER_HOME), Source::Default),
                 None => bail!(
                     "HOME is not set, so WeChat's data directory is not known: set HOME, or pass {DATA_DIR_FLAG} <dir>"
@@ -95,20 +96,18 @@ impl World {
 /// The home directory WeChat's files are under: the user `sudo` was run by,
 /// when there is one (so `sudo wxread keys` reads that user's data, not
 /// root's), else this process's own `HOME`.
-fn home() -> Option<PathBuf> {
+fn home(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     // `sudo wxread keys` reads the invoking user's data, not root's; SUDO_USER
     // and the password database that resolves it are Unix-only. Off Unix (on
     // Windows) the home is USERPROFILE, where the data directory sits.
     #[cfg(unix)]
-    if let Some(user) = std::env::var("SUDO_USER").ok().filter(|u| !u.is_empty())
+    if let Some(user) =
+        var("SUDO_USER").and_then(|u| u.into_string().ok()).filter(|u| !u.is_empty())
         && let Some(dir) = home_of(&user)
     {
         return Some(dir);
     }
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .filter(|home| !home.is_empty())
-        .map(PathBuf::from)
+    var("HOME").or_else(|| var("USERPROFILE")).filter(|home| !home.is_empty()).map(PathBuf::from)
 }
 
 /// The home directory of user `name`, for another module (the capture tool is
@@ -208,5 +207,26 @@ mod tests {
         assert_eq!(home_of_user("root"), Some(PathBuf::from("/var/root")));
         assert_eq!(home_of_user("no-such-user-wxread"), None);
         assert_eq!(home_of_user("ro\0ot"), None, "a name no C string holds");
+    }
+
+    #[test]
+    fn sudo_user_takes_precedence_over_home_and_falls_back_when_unknown() {
+        let home_of = |pairs: &[(&str, &str)]| {
+            home(|name| pairs.iter().find(|(k, _)| *k == name).map(|(_, v)| OsString::from(v)))
+        };
+        assert_eq!(
+            home_of(&[("SUDO_USER", "root"), ("HOME", "/tmp/ignored")]),
+            Some(PathBuf::from("/var/root"))
+        );
+        assert_eq!(
+            home_of(&[("SUDO_USER", "no-such-user-wxread"), ("HOME", "/tmp/home")]),
+            Some(PathBuf::from("/tmp/home"))
+        );
+        assert_eq!(
+            home_of(&[("SUDO_USER", ""), ("HOME", "/tmp/home")]),
+            Some(PathBuf::from("/tmp/home"))
+        );
+        assert_eq!(home_of(&[("USERPROFILE", "/tmp/win")]), Some(PathBuf::from("/tmp/win")));
+        assert_eq!(home_of(&[]), None);
     }
 }

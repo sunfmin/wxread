@@ -265,38 +265,31 @@ mod tests {
     #[test]
     fn verify_finds_the_key_of_each_database_among_the_captured() {
         let other = [9u8; 32];
-        let dbs = [Target {
-            path: "message/message_0.db".to_string(),
-            page1: page(&KEY, &SALT, b"chat"),
-        }];
+        let db =
+            Target { path: "message/message_0.db".to_string(), page1: page(&KEY, &SALT, b"chat") };
+        // `prove` yields the key with its salt for the page it opens and none otherwise.
+        let key = prove(&KEY, &db).expect("the key that built the page opens it");
+        let proved = wxread_keys::Keys::of(vec![(db.path.clone(), key)]).to_value();
+        assert_eq!(proved[&db.path]["enc_key"], wxread_keys::encode(&KEY), "prove enc_key");
+        assert_eq!(proved[&db.path]["salt"], wxread_keys::encode(&SALT), "prove salt");
+        assert!(prove(&other, &db).is_none(), "a wrong key proves nothing");
+
         // The capture order is whatever CommonCrypto was called in; the wrong
         // key before the right one changes nothing.
+        let dbs = [db];
         let keys = verify(&[other, KEY], &dbs).unwrap();
         let value = keys.to_value();
         assert_eq!(value["message/message_0.db"]["enc_key"], wxread_keys::encode(&KEY));
         assert_eq!(value["message/message_0.db"]["salt"], wxread_keys::encode(&SALT));
-    }
 
-    #[test]
-    fn prove_yields_the_key_with_its_salt_for_the_database_it_opens_and_nothing_else() {
-        let db =
-            Target { path: "message/message_0.db".to_string(), page1: page(&KEY, &SALT, b"chat") };
-        let key = prove(&KEY, &db).expect("the key that built the page opens it");
-        let value = wxread_keys::Keys::of(vec![(db.path.clone(), key)]).to_value();
-        assert_eq!(value[&db.path]["enc_key"], wxread_keys::encode(&KEY));
-        assert_eq!(value[&db.path]["salt"], wxread_keys::encode(&SALT));
-        // A key that does not open the page yields nothing.
-        assert!(prove(&[9u8; 32], &db).is_none());
-    }
-
-    #[test]
-    fn nothing_captured_when_no_key_opens_a_database() {
-        let dbs = [Target { path: "m.db".to_string(), page1: page(&KEY, &SALT, b"chat") }];
-        // Captured something, but none of it opens the database.
-        let Failure(line) = verify(&[[9u8; 32]], &dbs).unwrap_err();
+        // Captured something that opens nothing, or nothing at all: same failure.
+        let Failure(line) = verify(&[other], &dbs).unwrap_err();
         assert!(line.contains("no database key was captured"), "{line}");
-        // Captured nothing at all is the same answer.
-        assert_eq!(verify(&[], &dbs).unwrap_err(), verify(&[[9u8; 32]], &dbs).unwrap_err());
+        assert_eq!(
+            verify(&[], &dbs).unwrap_err(),
+            verify(&[other], &dbs).unwrap_err(),
+            "empty capture answers the same failure"
+        );
     }
 
     #[test]
@@ -315,25 +308,21 @@ mod tests {
     }
 
     #[test]
-    fn the_qr_screen_is_told_by_its_window_and_rounding_at_other_scales_is_allowed() {
-        assert_eq!(WechatState::of_window(293, 387), WechatState::Qr);
-        assert_eq!(WechatState::of_window(293 + QR_SLACK, 387 - QR_SLACK), WechatState::Qr);
-        assert_eq!(WechatState::of_window(293 + QR_SLACK + 1, 387), WechatState::Unknown);
-    }
-
-    #[test]
-    fn a_logged_in_window_is_one_at_least_its_smallest_size() {
-        assert_eq!(WechatState::of_window(883, 642), WechatState::LoggedIn);
-        assert_eq!(WechatState::of_window(1920, 1040), WechatState::LoggedIn);
-        assert_eq!(WechatState::of_window(600, 450), WechatState::LoggedIn);
-        assert_eq!(WechatState::of_window(599, 642), WechatState::Unknown);
-        assert_eq!(WechatState::of_window(883, 449), WechatState::Unknown);
-    }
-
-    #[test]
     fn a_window_that_fits_neither_or_windows_that_disagree_are_unknown() {
-        assert_eq!(WechatState::of_window(0, 0), WechatState::Unknown);
-        assert_eq!(WechatState::of_window(400, 300), WechatState::Unknown);
+        for (w, h, want, why) in [
+            (293, 387, WechatState::Qr, "exact QR screen"),
+            (293 + QR_SLACK, 387 - QR_SLACK, WechatState::Qr, "QR screen within scale rounding"),
+            (293 + QR_SLACK + 1, 387, WechatState::Unknown, "past QR rounding slack"),
+            (883, 642, WechatState::LoggedIn, "standard logged-in window"),
+            (1920, 1040, WechatState::LoggedIn, "large logged-in window"),
+            (600, 450, WechatState::LoggedIn, "smallest logged-in window"),
+            (599, 642, WechatState::Unknown, "narrower than smallest logged-in"),
+            (883, 449, WechatState::Unknown, "shorter than smallest logged-in"),
+            (0, 0, WechatState::Unknown, "zero size"),
+            (400, 300, WechatState::Unknown, "between QR and logged-in"),
+        ] {
+            assert_eq!(WechatState::of_window(w, h), want, "{why} ({w}x{h})");
+        }
         assert_eq!(WechatState::of_windows(&[]), WechatState::Unknown);
         assert_eq!(WechatState::of_windows(&[(883, 642), (1000, 700)]), WechatState::LoggedIn);
         assert_eq!(WechatState::of_windows(&[(293, 387)]), WechatState::Qr);
