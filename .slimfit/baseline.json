@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14738,
-      "test_lines": 11637,
-      "tests": 462,
+      "test_lines": 11638,
+      "tests": 459,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8557,
@@ -535,12 +535,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_chat_that_is_not_the_group_is_passed_for_the_next_match",
-      "hash": "8a10a9e02e9b50b9",
-      "reason": "asserts the next match is opened after a left group, by its click and a new search; the other is a truncated name's"
-    },
-    {
-      "suite": "rust",
       "test": "wxread::cli::contacts::an_unnamed_group_answers_its_members_names_and_no_name_of_its_own",
       "hash": "55485527020b3f04",
       "reason": "it needs an account with an unnamed group; no_decrypted_byte_is_written asserts the exact listing of another account, which that group would change, so the setups conflict"
@@ -976,6 +970,12 @@
       "test": "wxread-doctor::tests::a_tally_counts_what_it_was_given",
       "hash": "3ca7355a7bfbc20b",
       "reason": "proptest over arbitrary 0..50 boolean sequences of keyed/unkeyed databases; an_account_with_every_key_is_ok only calls Tally::count(true) twice"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_retry_line_names_every_group_in_order",
+      "hash": "5f718d9a321dfd13",
+      "reason": "asserts exact formatted output of line() across Mode::Plan, Mode::Leave, Mode::Rehearse, and --account; next_says_what_to_run_now only checks substrings of next() prose and truefit.toml checks this test"
     }
   ],
   "kept_files": [
@@ -1379,7 +1379,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 710,
-      "test_seconds": 30.089
+      "test_seconds": 29.88
     }
   }
 }

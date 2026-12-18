@@ -295,32 +295,35 @@ fn a_rehearsal_clicks_nothing_past_opening_the_chat() {
 }
 
 #[test]
-fn the_path_keeps_what_the_last_chat_opened_showed_of_its_group() {
-    let mut path = Path::new(test_group(), RETRY, true);
-    path.first();
-    path.seen(&screen("search"));
-    assert_eq!(path.identity(), None, "no chat is opened yet");
-    path.seen(&screen("chat-left"));
-    let left = path.identity().expect("a chat not told to be the group is kept too");
-    assert_eq!(left.members, None);
-    path.seen(&screen("chat"));
-    let told = path.identity().expect("the chat opened");
-    assert_eq!(told.members, Some(test_group().members));
-    assert_eq!(told.of(&test_group()), Ok(()));
-}
-
-#[test]
 fn a_chat_that_is_not_the_group_is_passed_for_the_next_match() {
     // The first match opens a group of the name the account has left: its
     // title holds no member count. Once the step's patience runs out the
-    // search is made again and the next match opened.
-    let moves = walk(test_group(), &["search", "chat-left", WAITED, "search", "chat"]);
-    assert_eq!(moves[0], Move::Then(vec![Act::Click { x: 1166, y: 27 }], Look::Info));
-    assert_eq!(moves[1], Move::Then(vec![Act::Click { x: 176, y: 201 }], Look::Chat));
+    // search is made again and the next match opened. Along the way the path
+    // keeps what the last chat opened showed of its group.
+    let target = test_group();
+    let search = screen("search");
+    let mut path = Path::new(target.clone(), RETRY, false);
+    path.first();
+    path.seen(&search);
+    assert_eq!(path.identity(), None, "no chat is opened yet");
+
+    assert_eq!(path.seen(&screen("chat-left")), Move::Again);
+    let left = path.identity().expect("a chat not told to be the group is kept too");
+    assert_eq!(left.members, None, "left chat has no member count");
+
+    let retry_search = path.waited();
     assert!(
-        matches!(&moves[2], Move::Then(acts, Look::Search) if acts.contains(&Act::Menu(MenuItem::Search)) && clicks(acts) == 0)
+        matches!(&retry_search, Move::Then(acts, Look::Search) if acts.contains(&Act::Menu(MenuItem::Search)) && clicks(acts) == 0),
+        "patience runs out and searches again: {retry_search:?}"
     );
-    assert_eq!(moves[3], Move::Again);
+    assert_eq!(path.seen(&search), Move::Then(vec![Act::Click { x: 176, y: 201 }], Look::Chat));
+    assert_eq!(
+        path.seen(&screen("chat")),
+        Move::Then(vec![Act::Click { x: 1166, y: 27 }], Look::Info)
+    );
+    let told = path.identity().expect("the chat opened");
+    assert_eq!(told.members, Some(target.members), "told chat keeps member count");
+    assert_eq!(told.of(&target), Ok(()), "told chat matches target");
 }
 
 #[test]
@@ -388,21 +391,6 @@ fn an_ok_level_with_the_question_is_not_a_confirmation_button() {
 }
 
 #[test]
-fn a_name_starting_at_the_middle_of_the_question_is_outside_the_quote() {
-    let mut confirm = screen("confirm");
-    let question = confirm.lines.iter().find(|l| l.text.starts_with("You will leave")).unwrap();
-    let middle = question.center().1;
-    confirm.lines.iter_mut().find(|l| l.text.starts_with('"')).unwrap().y = middle;
-
-    let mut path = Path::new(test_group(), RETRY, false);
-    path.step = Step::Look(Look::Confirmation);
-    let next = path.seen(&confirm);
-    let (acts, why) = stopped(&next);
-    assert_eq!(acts, [Act::Click { x: 535, y: 460 }], "Cancel");
-    assert!(why.contains("does not quote the group's name"), "{why}");
-}
-
-#[test]
 fn a_confirmation_quoting_another_group_is_cancelled() {
     let mut path = Path::new(test_group(), RETRY, false);
     path.step = Step::Look(Look::Confirmation);
@@ -410,6 +398,18 @@ fn a_confirmation_quoting_another_group_is_cancelled() {
     let (acts, line) = stopped(&next);
     assert_eq!(acts, [Act::Click { x: 535, y: 460 }], "Cancel, not OK");
     assert!(line.starts_with("stopped on the confirmation: the confirmation does not quote the group's name (read there: wxread退群测试2); Cancel was clicked"), "{line}");
+
+    // A name starting at the middle of the question is outside the quote too.
+    let mut confirm = screen("confirm");
+    let question = confirm.lines.iter().find(|l| l.text.starts_with("You will leave")).unwrap();
+    let middle = question.center().1;
+    confirm.lines.iter_mut().find(|l| l.text.starts_with('"')).unwrap().y = middle;
+    let mut path = Path::new(test_group(), RETRY, false);
+    path.step = Step::Look(Look::Confirmation);
+    let next = path.seen(&confirm);
+    let (acts, why) = stopped(&next);
+    assert_eq!(acts, [Act::Click { x: 535, y: 460 }], "Cancel when name starts at middle");
+    assert!(why.contains("does not quote the group's name"), "{why}");
 }
 
 #[test]
@@ -425,26 +425,25 @@ fn a_confirmation_quoting_the_name_with_its_dash_misread_is_ok() {
     assert!(matches!(path.seen(&confirm), Move::Confirm(_)));
 }
 
-/// The confirmation of confirm.jsonl with `text` read at `y` inside it,
-/// before its own lines.
-fn confirm_with(text: &str, x: u32, y: u32) -> Move {
-    let mut path = Path::new(test_group(), RETRY, false);
-    path.step = Step::Look(Look::Confirmation);
-    let mut confirm = screen("confirm");
-    confirm.lines.insert(0, Line { text: text.into(), x, y, w: 20, h: 2 });
-    path.seen(&confirm)
-}
-
 #[test]
-fn the_quoted_name_stops_short_of_the_line_just_above_clear_chat_history() {
-    // Clear Chat History is read at y 400: a line at 398 is above its box, not the name.
-    assert_eq!(confirm_with("x", 580, 398), Move::Confirm(vec![Act::Click { x: 662, y: 460 }]));
-}
-
-#[test]
-fn the_buttons_are_read_below_the_question_not_level_with_it() {
-    // The question is read at y 330: an OK level with it is not the button.
-    assert_eq!(confirm_with("OK", 480, 330), Move::Confirm(vec![Act::Click { x: 662, y: 460 }]));
+fn extra_lines_outside_the_quote_and_buttons_are_ignored() {
+    let base = screen("confirm");
+    for (case, text, x, y) in [
+        // Clear Chat History is read at y 400: a line at 398 is above its box, not the name.
+        ("line just above Clear Chat History", "x", 580, 398),
+        // The question is read at y 330: an OK level with it is not the button.
+        ("OK level with the question", "OK", 480, 330),
+    ] {
+        let mut path = Path::new(test_group(), RETRY, false);
+        path.step = Step::Look(Look::Confirmation);
+        let mut confirm = base.clone();
+        confirm.lines.insert(0, Line { text: text.into(), x, y, w: 20, h: 2 });
+        assert_eq!(
+            path.seen(&confirm),
+            Move::Confirm(vec![Act::Click { x: 662, y: 460 }]),
+            "{case}"
+        );
+    }
 }
 
 #[test]
