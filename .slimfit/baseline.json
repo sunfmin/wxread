@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14759,
-      "test_lines": 11663,
-      "tests": 466,
+      "prod_lines": 14738,
+      "test_lines": 11638,
+      "tests": 459,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8566,
-      "uncovered_lines": 720
+      "covered_lines": 8557,
+      "uncovered_lines": 710
     }
   },
   "loosened": [
@@ -268,21 +268,9 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::help::search_help_says_whitespace_does_not_decide_a_match",
-      "hash": "3481916609eeca0e",
-      "reason": "it asserts search --help says whitespace does not decide a match; the file get test asserts another command's passage"
-    },
-    {
-      "suite": "rust",
       "test": "wxread::cli::help::file_get_help_names_the_moment_copies_the_code_reads",
       "hash": "ea60eb0da11f8034",
       "reason": "it asserts file get --help quotes the Moment file names the code reads; the chats query test asserts another command's passage"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
-      "hash": "e130b4694a8429fc",
-      "reason": "it asserts messages --help names --oldest-first and says so under Trips you up; the file get test asserts another command's passage"
     },
     {
       "suite": "rust",
@@ -544,12 +532,6 @@
       "test": "wxread-leave::tests::a_chat_whose_messages_are_not_the_groups_is_not_it",
       "hash": "478d2b1def126eb8",
       "reason": "asserts 0 messages found and the refusal naming it on chat-dash with another group's messages; the ads test tells groups apart by member count"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_chat_that_is_not_the_group_is_passed_for_the_next_match",
-      "hash": "8a10a9e02e9b50b9",
-      "reason": "asserts the next match is opened after a left group, by its click and a new search; the other is a truncated name's"
     },
     {
       "suite": "rust",
@@ -976,6 +958,42 @@
       "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
       "hash": "8f88b962ac9f85b6",
       "reason": "asserts incremental WAL grow across an uncommitted frame, skipping already-read (even damaged) frames when the commit arrives, matching a full read, and returning Some(false) when no new commit arrived; a_wal_that_is_not_the_one_read_is_read_whole_again only checks WAL reset/corruption fallback returning None"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-crack::tests::verify_reports_only_the_key_that_built_the_page",
+      "hash": "9ea7aaf82ec99d56",
+      "reason": "proptest over random keys, salts, and bodies with single-bit key flips; verify_finds_the_key_of_each_database_among_the_captured checks only one fixed key and salt"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-doctor::tests::a_tally_counts_what_it_was_given",
+      "hash": "3ca7355a7bfbc20b",
+      "reason": "proptest over arbitrary 0..50 boolean sequences of keyed/unkeyed databases; an_account_with_every_key_is_ok only calls Tally::count(true) twice"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::the_retry_line_names_every_group_in_order",
+      "hash": "5f718d9a321dfd13",
+      "reason": "asserts exact formatted output of line() across Mode::Plan, Mode::Leave, Mode::Rehearse, and --account; next_says_what_to_run_now only checks substrings of next() prose and truefit.toml checks this test"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-answer::tests::a_time_is_written_as_the_seconds_it_was",
+      "hash": "5163a146e4d0da07",
+      "reason": "proptest over 1..253_402_300_800 checking 20-char RFC 3339 format and seconds(&rfc3339(secs)) == Some(secs) round-trip; times_are_rfc3339_in_utc checks only 5 fixed values and never calls seconds"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-answer::tests::a_limit_is_one_to_the_most",
+      "hash": "b5587a106cacdce8",
+      "reason": "unit test of Limit::new and Limit::parse boundaries (0, 1000, 1001, non-digits, empty, default) and error text; favorites CLI test only runs --limit 5, default, and --limit 0"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-answer::tests::times_are_rfc3339_in_utc",
+      "hash": "bf2ebf8629092a5e",
+      "reason": "unit test of rfc3339 boundaries (1, leap day 2000-02-29, LAST_SECOND, LAST_SECOND + 1, negative); messages test in another crate checks only one mid-range timestamp and 0"
     }
   ],
   "kept_files": [
@@ -1378,8 +1396,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 720,
-      "test_seconds": 32.182
+      "uncovered_lines": 710,
+      "test_seconds": 29.88
     }
   }
 }

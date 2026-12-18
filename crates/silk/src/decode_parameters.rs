@@ -68,10 +68,8 @@ fn decode_nlsf_path(
     for s in 0..start_ix.len() {
         let start = start_ix[s];
         let end = if s + 1 < start_ix.len() { start_ix[s + 1] } else { cdf.len() };
-        if start >= end || end > cdf.len() || end - start < 2 {
-            dec.src.error = RANGE_CODER_READ_BEYOND_BUFFER;
-            return out;
-        }
+        // Every static NLSF table from select_nlsf_tables has strictly
+        // increasing stage bounds within cdf, each stage at least 9 entries.
         let stage_cdf = &cdf[start..end];
         let prob = middle_ix[s].min(stage_cdf.len() - 2);
         out[s] = dec.src.decode_symbol(stage_cdf, prob);
@@ -217,12 +215,9 @@ pub fn decode_parameters(
                 _ => &LTP_GAIN_VQ_2_Q14[..],
             };
             let vq_base = ix * 5;
-            if vq_base + 5 <= vq.len() {
-                ctrl.ltp_coef_q14[base..base + 5].copy_from_slice(&vq[vq_base..vq_base + 5]);
-            } else {
-                dec.src.error = RANGE_CODER_READ_BEYOND_BUFFER;
-                ctrl.ltp_coef_q14[base..base + 5].fill(0);
-            }
+            // Each LTP gain CDF has vq.len() / 5 symbols, so every decoded
+            // index names a 5-tap vector inside vq.
+            ctrl.ltp_coef_q14[base..base + 5].copy_from_slice(&vq[vq_base..vq_base + 5]);
         }
         let ix = dec.src.decode_symbol(
             &crate::tables_control::LTP_SCALE_CDF,

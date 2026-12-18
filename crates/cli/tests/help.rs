@@ -216,6 +216,11 @@ fn messages_help_says_how_to_read_a_chat_forward() {
     assert!(help.contains("\n- `--oldest-first`: "), "{help}");
     let trips = part(&help, "Trips you up").join("\n");
     assert!(trips.contains("--oldest-first"), "{trips}");
+    let kinds = part(&help, "The kinds and their fields").join("\n");
+    for said in ["- `solitaire`: `{id, title,", "a 接龙", "the same in every message of one 接龙"]
+    {
+        assert!(kinds.contains(said), "messages --help says {said}");
+    }
 }
 
 #[test]
@@ -514,6 +519,15 @@ fn search_help_says_whitespace_does_not_decide_a_match() {
     assert!(trips.contains("Whitespace does not decide a match"), "{help}");
     assert!(trips.contains("\"15万行\" and \"15 万行\" both find"), "{help}");
     assert!(help.contains("with or without spaces"), "{help}");
+    let searched_lines = part(&help, "What a message is searched by");
+    let searched = searched_lines.join("\n");
+    let indexed = searched.split("The rest are not searched").next().unwrap();
+    assert!(indexed.contains("- `solitaire`: "), "search --help says a solitaire is searched");
+    for kind in wxread_messages::Kind::ALL {
+        let item = format!("- `{}`: ", kind.name());
+        let count = searched_lines.iter().filter(|line| line.starts_with(&item)).count();
+        assert_eq!(count, 1, "search --help must list {} exactly once", kind.name());
+    }
 }
 
 #[test]
@@ -532,26 +546,6 @@ fn search_answers_exactly_the_keys_its_help_names() {
     for field in keys_of(&json["messages"][0]).iter().filter(|f| *f != "text") {
         let listed = help.contains(&format!("{field},")) && message.contains(field);
         assert!(own.contains(field) || listed, "search --help says what {field} is");
-    }
-}
-
-#[test]
-fn messages_and_search_help_say_what_a_solitaire_is() {
-    let messages = help_of("messages");
-    let kinds = part(&messages, "The kinds and their fields").join("\n");
-    for said in ["- `solitaire`: `{id, title,", "a 接龙", "the same in every message of one 接龙"]
-    {
-        assert!(kinds.contains(said), "messages --help says {said}");
-    }
-    let search = help_of("search");
-    let searched_lines = part(&search, "What a message is searched by");
-    let searched = searched_lines.join("\n");
-    let indexed = searched.split("The rest are not searched").next().unwrap();
-    assert!(indexed.contains("- `solitaire`: "), "search --help says a solitaire is searched");
-    for kind in wxread_messages::Kind::ALL {
-        let item = format!("- `{}`: ", kind.name());
-        let count = searched_lines.iter().filter(|line| line.starts_with(&item)).count();
-        assert_eq!(count, 1, "search --help must list {} exactly once", kind.name());
     }
 }
 
