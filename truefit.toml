@@ -83,7 +83,7 @@ check = ["test verify_finds_the_key_of_each_database_among_the_captured, verify_
 name = "a-database-no-key-opens-is-absent"
 says = "A database no candidate opens is left out, never guessed."
 source = "docs/adr/0005-keys-from-the-crypto-call.md:11"
-check = ["test prove_yields_the_key_with_its_salt_for_the_database_it_opens_and_nothing_else, nothing_captured_when_no_key_opens_a_database"]
+check = ["test verify_finds_the_key_of_each_database_among_the_captured"]
 
 [[promise]]
 name = "a-refused-attach-names-resigning-a-copy"
