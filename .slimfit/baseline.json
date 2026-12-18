@@ -976,6 +976,24 @@
       "test": "wxread-leave::tests::the_retry_line_names_every_group_in_order",
       "hash": "5f718d9a321dfd13",
       "reason": "asserts exact formatted output of line() across Mode::Plan, Mode::Leave, Mode::Rehearse, and --account; next_says_what_to_run_now only checks substrings of next() prose and truefit.toml checks this test"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-answer::tests::a_time_is_written_as_the_seconds_it_was",
+      "hash": "5163a146e4d0da07",
+      "reason": "proptest over 1..253_402_300_800 checking 20-char RFC 3339 format and seconds(&rfc3339(secs)) == Some(secs) round-trip; times_are_rfc3339_in_utc checks only 5 fixed values and never calls seconds"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-answer::tests::a_limit_is_one_to_the_most",
+      "hash": "b5587a106cacdce8",
+      "reason": "unit test of Limit::new and Limit::parse boundaries (0, 1000, 1001, non-digits, empty, default) and error text; favorites CLI test only runs --limit 5, default, and --limit 0"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-answer::tests::times_are_rfc3339_in_utc",
+      "hash": "bf2ebf8629092a5e",
+      "reason": "unit test of rfc3339 boundaries (1, leap day 2000-02-29, LAST_SECOND, LAST_SECOND + 1, negative); messages test in another crate checks only one mid-range timestamp and 0"
     }
   ],
   "kept_files": [
