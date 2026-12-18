@@ -70,10 +70,6 @@ impl RangeCoderState {
                     break;
                 }
                 high_q16 = low;
-                if high_q16 == 0 {
-                    self.error = RANGE_CODER_CDF_OUT_OF_RANGE;
-                    return 0;
-                }
             }
         } else {
             let mut low = high_q16;
