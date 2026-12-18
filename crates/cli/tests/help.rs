@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::common::World;
 use crate::synthetic::{
-    self, Account, Article, Contact, DATABASES, Group, Posted, Said, Saved, Session, Voice,
+    self, Account, Article, Contact, DATABASES, Group, Posted, Said, Saved, Session,
 };
 use wxread_doctor::{DATA_DIR_FLAG, DATA_DIR_VAR, KEYS_FLAG, KEYS_VAR};
 use wxread_keys::Key;
@@ -54,13 +54,13 @@ fn items(lines: &[&str], depth: usize) -> BTreeSet<String> {
 
 /// The keys `command`'s help lists under What it answers, `depth` levels
 /// deep: 0 for the keys of its answer, 1 for theirs.
-fn answered(command: &str, depth: usize) -> BTreeSet<String> {
+pub(crate) fn answered(command: &str, depth: usize) -> BTreeSet<String> {
     let help = help_of(command);
     items(&part(&help, "What it answers"), depth)
 }
 
 /// The keys of `value`, an object.
-fn keys_of(value: &Value) -> BTreeSet<String> {
+pub(crate) fn keys_of(value: &Value) -> BTreeSet<String> {
     value.as_object().unwrap().keys().cloned().collect()
 }
 
@@ -270,26 +270,6 @@ fn voice_and_file_get_help_name_the_opus_wechat_keeps() {
     {
         assert!(help.contains("#!OPUS_RAW_V1") && help.contains(says), "{says}: {help}");
     }
-}
-
-#[test]
-fn voice_answers_exactly_the_keys_its_help_names() {
-    let world = World::new();
-    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
-    let mut said = Said::text("wxid_amy", 1, 1_760_000_000, "wxid_amy", "<msg/>");
-    said.local_type = 34;
-    account.messages = vec![said];
-    account.voices =
-        vec![Voice("wxid_amy", 1, include_bytes!("../../silk/tests/tone.silk").to_vec())];
-    account.write();
-    let out = world.root.join("v.wav").display().to_string();
-    let json = world
-        .run(
-            &["voice", "1", "--chat", "wxid_amy", "--out", &out],
-            &[("WXREAD_KEYS", &account.all_keys())],
-        )
-        .ok();
-    assert_eq!(answered("voice", 0), keys_of(&json));
 }
 
 #[test]
@@ -564,18 +544,13 @@ fn messages_and_search_help_say_what_a_solitaire_is() {
         assert!(kinds.contains(said), "messages --help says {said}");
     }
     let search = help_of("search");
-    let searched = part(&search, "What a message is searched by").join("\n");
+    let searched_lines = part(&search, "What a message is searched by");
+    let searched = searched_lines.join("\n");
     let indexed = searched.split("The rest are not searched").next().unwrap();
     assert!(indexed.contains("- `solitaire`: "), "search --help says a solitaire is searched");
-}
-
-#[test]
-fn search_help_lists_each_kind_once_across_searched_and_unsearched_messages() {
-    let help = help_of("search");
-    let kinds = part(&help, "What a message is searched by");
     for kind in wxread_messages::Kind::ALL {
         let item = format!("- `{}`: ", kind.name());
-        let count = kinds.iter().filter(|line| line.starts_with(&item)).count();
+        let count = searched_lines.iter().filter(|line| line.starts_with(&item)).count();
         assert_eq!(count, 1, "search --help must list {} exactly once", kind.name());
     }
 }

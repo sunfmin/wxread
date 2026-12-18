@@ -103,6 +103,11 @@ fn a_voice_message_decodes_to_a_wav_as_long_as_the_message_and_nothing_else_is_w
             "transcription": "周六见",
         })
     );
+    assert_eq!(
+        crate::help::answered("voice", 0),
+        crate::help::keys_of(&json),
+        "voice --help names every key voice answers"
+    );
     assert_eq!(json["duration_ms"], json["length_ms"], "as long as WeChat says it is");
     // A WAV a player plays: RIFF, PCM, mono, 24 kHz, 16 bits, and the
     // samples the decoder answers.
