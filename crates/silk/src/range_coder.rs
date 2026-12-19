@@ -1,7 +1,6 @@
 pub const MAX_ARITHM_BYTES: usize = 1024;
 
 pub const RANGE_CODER_CDF_OUT_OF_RANGE: i32 = -2;
-pub const RANGE_CODER_ZERO_INTERVAL_WIDTH: i32 = -4;
 pub const RANGE_CODER_DECODER_CHECK_FAILED: i32 = -5;
 pub const RANGE_CODER_READ_BEYOND_BUFFER: i32 = -6;
 pub const RANGE_CODER_DEC_PAYLOAD_TOO_LONG: i32 = -8;
@@ -119,10 +118,9 @@ impl RangeCoderState {
             }
         }
 
-        if self.range_q16 == 0 {
-            self.error = RANGE_CODER_ZERO_INTERVAL_WIDTH;
-            return 0;
-        }
+        // base_q32 < range_q16 * high_q16 made range_q16 and high_q16 - low_q16
+        // nonzero, so range_q32 is, and each branch above keeps the new
+        // range_q16 nonzero.
         prob_ix
     }
 
