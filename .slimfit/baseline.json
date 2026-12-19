@@ -1060,6 +1060,12 @@
       "test": "wxread-messages::media::tests::an_image_and_a_video_are_found_by_the_names_their_packed_info_holds",
       "hash": "6dd1cfefac222bb4",
       "reason": "It asserts image and video fields (md5, seconds, names from packed_info) and nulls for text that is not XML; the CLI messages test asserts no image or video field: no assertion maps, and its world cannot hold a pure call"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::watch::a_db_storage_that_cannot_be_listed_ends_the_watch_naming_the_fix",
+      "hash": "3e7f4f731e92db84",
+      "reason": "it asserts an unreadable message/ db_storage is one error line naming cannot be listed and wxread doctor then exit 1 (promise a-watch-failure-is-one-error-line-then-exit-1); each fault terminates its own watch process so folding conflicts with rekeying message_0.db"
     }
   ],
   "kept_files": [
