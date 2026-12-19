@@ -1,0 +1,14 @@
+{
+  "tree": "db22e22f8abfb1addb4019b7e345c176bd3b5166+d1fba762150c532c",
+  "picker": "codex:01a28f8c-9228-79a2-8a11-e6ff8dd03ad7:default",
+  "author": "claude-code:3b032c96-1ea3-56ce-836a-3ac32741200f:opus",
+  "none": "The merged tests retain every removed assertion for unsafe names, size preference, fallback and both MD5 outcomes, and no candidate targets the changed paging tests.",
+  "removed_tests": {
+    "rust": [
+      "crates/media/src/lib.rs:529: a_files_name_never_leads_out_of_its_month",
+      "crates/media/src/lib.rs:537: a_file_of_the_size_its_message_says_is_taken_first",
+      "crates/media/src/lib.rs:607: bytes_are_checked_against_the_md5_their_message_names"
+    ]
+  },
+  "added_lines": 0
+}
