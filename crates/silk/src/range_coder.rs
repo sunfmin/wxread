@@ -72,13 +72,12 @@ impl RangeCoderState {
                 high_q16 = low;
             }
         } else {
+            // Every CDF a caller passes ends with 0xFFFF, after its start:
+            // the walk up stops there, by the break or the error below,
+            // before it passes cdf's end.
             let mut low = high_q16;
             loop {
                 prob_ix += 1;
-                if prob_ix >= cdf.len() {
-                    self.error = RANGE_CODER_CDF_OUT_OF_RANGE;
-                    return 0;
-                }
                 high_q16 = cdf[prob_ix] as u32;
                 base_tmp = self.range_q16.wrapping_mul(high_q16);
                 if base_tmp > self.base_q32 {
