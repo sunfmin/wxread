@@ -1294,6 +1294,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: wxread-voice is the Flux-verified pure crate of wxread voice (ADR 0002), owning option validation (written, message_id), container parsing/writing (raw_format, opus_packets, duration_ms, wav), shared constants (SAMPLE_RATE, MP3_KBPS) and every refusal message with its fix, while crates/cli/src/voice.rs keeps DB reads, codecs and file I/O; its 6 commits in 90 days are the voice features landing (WAV/SILK, Opus ADR 0020, MP3 ADR 0021) and growth-review cleanup, with all tests exercising only the public interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/silk/src/range_coder.rs",
+      "prod_lines": 119,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "Private module of the vendored SILK decoder (kept as the reference port is, lib.rs): four methods (dec_init, decode_symbol, get_length_bits_and_bytes, check_after_decoding) hide the range arithmetic and normalization; its 90-day churn is idle tasks deleting unreachable guards (wxread#17, #90, #104), not callers fighting its interface, so a deeper interface would only move code away from the reference"
     }
   ],
   "kept_spans": [
