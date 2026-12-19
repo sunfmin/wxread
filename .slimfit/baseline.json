@@ -1024,6 +1024,24 @@
       "test": "wxread-chats::tests::newest_first_pages_break_ties_by_id_and_stop_at_the_last_chat",
       "hash": "93320b0f23d0ec15",
       "reason": "It asserts ties sorted by id across pages, an empty id skipped and no cursor after a full or short last page; the CLI test's chats have no ties nor empty id, and adding them to its world changes the listing it pins"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_that_is_not_the_group_is_passed_for_the_next_match",
+      "hash": "e8170c4a16050a4e",
+      "reason": "It walks a wrong chat opened first: kept identity without member count, patience running out, a fresh search and the next match told to be the group; the other walks one renamed group straight to the confirmation: no assertion maps, and one walk cannot take both paths"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::chat_lines_on_the_title_and_panel_boundaries_stay_in_the_chat",
+      "hash": "acfede9151d5ae49",
+      "reason": "It asserts lines exactly on TOP and the panel edge are read as chat, on a hand-built screen; the other asserts a chat of other messages is refused on the dash screen: different screens and outcomes, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::extra_lines_outside_the_quote_and_buttons_are_ignored",
+      "hash": "f90605fbc2b91abb",
+      "reason": "It asserts lines just outside the Clear Chat History box and level with the question are not taken for the name or OK; the other asserts a misread dash in the quoted name still matches: different groups and screen edits, a merge would hide which failed"
     }
   ],
   "kept_files": [
