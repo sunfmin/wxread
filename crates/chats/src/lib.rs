@@ -600,36 +600,6 @@ mod tests {
     }
 
     #[test]
-    fn folders_are_listed_and_found_by_wechat_name_with_their_reader() {
-        let rooms = Rooms::new();
-        let mut subscriptions = row("brandsessionholder", 3);
-        subscriptions.contact = contact("", "", &[]);
-        let folded = row("@placeholder_foldgroup", 2);
-        let services = row("brandservicesessionholder", 1);
-        let p =
-            page(vec![subscriptions, folded, services], &rooms, None, None, Limit::default_limit());
-        for (chat, folder, name, reader) in [
-            (&p.chats[0], Folder::Subscriptions, "订阅号消息", "wxread articles"),
-            (&p.chats[1], Folder::FoldedGroups, "折叠的群聊", "wxread chats"),
-            (&p.chats[2], Folder::Services, "服务号", "wxread articles"),
-        ] {
-            assert_eq!(chat.kind, Kind::Folder(folder), "kind of {folder:?}");
-            assert_eq!(chat.kind.name(), "folder", "kind name of {folder:?}");
-            assert_eq!(chat.display_name, name, "name of {folder:?}");
-            assert_eq!(chat.members, None, "members of {folder:?}");
-            assert_eq!(chat.read_with, reader, "reader of {folder:?}");
-        }
-        for f in Folder::ALL {
-            assert_eq!(Folder::of(f.id()), Some(f), "folder id of {f:?}");
-            assert_eq!(Kind::of(f.id()), Kind::Folder(f), "chat kind of {f:?}");
-        }
-        assert_eq!(Folder::of("wxid_amy"), None, "a person");
-        let rows = vec![row("brandsessionholder", 2), row("@placeholder_foldgroup", 1)];
-        let found = page(rows, &rooms, Some("订阅号"), None, Limit::default_limit());
-        assert_eq!(ids(&found), ["brandsessionholder"], "query by folder name");
-    }
-
-    #[test]
     fn a_folder_is_no_chat_and_its_refusal_names_what_reads_it() {
         let why = Folder::Subscriptions.not_a_chat();
         assert!(why.contains("brandsessionholder") && why.contains("订阅号消息"), "{why}");

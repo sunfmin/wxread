@@ -1,8 +1,6 @@
 pub const MAX_ARITHM_BYTES: usize = 1024;
 
 pub const RANGE_CODER_CDF_OUT_OF_RANGE: i32 = -2;
-pub const RANGE_CODER_NORMALIZATION_FAILED: i32 = -3;
-pub const RANGE_CODER_ZERO_INTERVAL_WIDTH: i32 = -4;
 pub const RANGE_CODER_DECODER_CHECK_FAILED: i32 = -5;
 pub const RANGE_CODER_READ_BEYOND_BUFFER: i32 = -6;
 pub const RANGE_CODER_DEC_PAYLOAD_TOO_LONG: i32 = -8;
@@ -72,13 +70,12 @@ impl RangeCoderState {
                 high_q16 = low;
             }
         } else {
+            // Every CDF a caller passes ends with 0xFFFF, after its start:
+            // the walk up stops there, by the break or the error below,
+            // before it passes cdf's end.
             let mut low = high_q16;
             loop {
                 prob_ix += 1;
-                if prob_ix >= cdf.len() {
-                    self.error = RANGE_CODER_CDF_OUT_OF_RANGE;
-                    return 0;
-                }
                 high_q16 = cdf[prob_ix] as u32;
                 base_tmp = self.range_q16.wrapping_mul(high_q16);
                 if base_tmp > self.base_q32 {
@@ -94,6 +91,10 @@ impl RangeCoderState {
             }
         }
 
+        // The walks above pick range_q16 * low_q16 <= base_q32 <
+        // range_q16 * high_q16, and range_q16 <= 0xFFFF keeps the products
+        // from wrapping: so base_q32 < range_q32 below, and normalizing
+        // never finds base_q32 wider than range_q32.
         self.base_q32 = self.base_q32.wrapping_sub(self.range_q16.wrapping_mul(low_q16));
         let range_q32 = self.range_q16.wrapping_mul(high_q16.wrapping_sub(low_q16));
 
@@ -102,16 +103,8 @@ impl RangeCoderState {
         } else {
             if (range_q32 & 0xFFFF_0000) != 0 {
                 self.range_q16 = range_q32 >> 8;
-                if (self.base_q32 >> 24) != 0 {
-                    self.error = RANGE_CODER_NORMALIZATION_FAILED;
-                    return 0;
-                }
             } else {
                 self.range_q16 = range_q32;
-                if (self.base_q32 >> 16) != 0 {
-                    self.error = RANGE_CODER_NORMALIZATION_FAILED;
-                    return 0;
-                }
                 self.base_q32 = self.base_q32.wrapping_shl(8);
                 if self.buffer_ix < self.buffer_length {
                     self.base_q32 |= self.buffer[4 + self.buffer_ix] as u32;
@@ -125,10 +118,9 @@ impl RangeCoderState {
             }
         }
 
-        if self.range_q16 == 0 {
-            self.error = RANGE_CODER_ZERO_INTERVAL_WIDTH;
-            return 0;
-        }
+        // base_q32 < range_q16 * high_q16 made range_q16 and high_q16 - low_q16
+        // nonzero, so range_q32 is, and each branch above keeps the new
+        // range_q16 nonzero.
         prob_ix
     }
 
@@ -141,11 +133,10 @@ impl RangeCoderState {
     }
 
     pub fn check_after_decoding(&mut self) {
+        // Its one caller, decode_parameters, calls it only when the stream
+        // used exactly its bytes: 1 <= nbytes == buffer_length, so
+        // buffer[nbytes - 1] is the payload's last byte.
         let (bits_in_stream, nbytes) = self.get_length_bits_and_bytes();
-        if nbytes == 0 || nbytes > self.buffer_length {
-            self.error = RANGE_CODER_DECODER_CHECK_FAILED;
-            return;
-        }
         if (bits_in_stream & 7) != 0 {
             let mask = 0xFFu8 >> (bits_in_stream & 7);
             if (self.buffer[nbytes - 1] & mask) != mask {

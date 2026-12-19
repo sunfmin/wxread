@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14738,
-      "test_lines": 11665,
-      "tests": 460,
+      "prod_lines": 14716,
+      "test_lines": 11637,
+      "tests": 459,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8555,
-      "uncovered_lines": 710
+      "covered_lines": 8547,
+      "uncovered_lines": 700
     }
   },
   "loosened": [
@@ -994,6 +994,72 @@
       "test": "wxread-answer::tests::times_are_rfc3339_in_utc",
       "hash": "bf2ebf8629092a5e",
       "reason": "unit test of rfc3339 boundaries (1, leap day 2000-02-29, LAST_SECOND, LAST_SECOND + 1, negative); messages test in another crate checks only one mid-range timestamp and 0"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::search_help_says_whitespace_does_not_decide_a_match",
+      "hash": "68e04cc45344fd03",
+      "reason": "It asserts search --help's own text (whitespace rule, the searched kinds listed once); the other test reads file get --help, a different process and text: no assertion maps, and a merge pays no setup once"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
+      "hash": "54e6bcedd73c6c6b",
+      "reason": "It asserts messages --help's own text (--oldest-first, the solitaire kind); the other test reads keys --help, a different process and text: no assertion maps, and a merge pays no setup once"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-keys::tests::anything_but_64_hex_digits_is_no_key",
+      "hash": "c8c4b0a0b4455568",
+      "reason": "A property over any text up to 70 chars that key32 answers a key exactly for 64 hex digits (64 non-hex, 63, 65 included); every_fault_is_named_at_once checks parse's fault list on one fixed 'abc': no assertion maps, and folding a proptest into a fixed-case test would change what each checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::direct_and_group_chats_show_the_preferred_name_and_how_to_read_them",
+      "hash": "08b66266d6e0d7e4",
+      "reason": "It asserts the shown name's precedence (remark, nick, members joined, none) and read_with for each; the query test asserts only which ids a query finds: no assertion maps, and folding them would hide whether naming or matching failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::newest_first_pages_break_ties_by_id_and_stop_at_the_last_chat",
+      "hash": "93320b0f23d0ec15",
+      "reason": "It asserts ties sorted by id across pages, an empty id skipped and no cursor after a full or short last page; the CLI test's chats have no ties nor empty id, and adding them to its world changes the listing it pins"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::a_chat_that_is_not_the_group_is_passed_for_the_next_match",
+      "hash": "e8170c4a16050a4e",
+      "reason": "It walks a wrong chat opened first: kept identity without member count, patience running out, a fresh search and the next match told to be the group; the other walks one renamed group straight to the confirmation: no assertion maps, and one walk cannot take both paths"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::chat_lines_on_the_title_and_panel_boundaries_stay_in_the_chat",
+      "hash": "acfede9151d5ae49",
+      "reason": "It asserts lines exactly on TOP and the panel edge are read as chat, on a hand-built screen; the other asserts a chat of other messages is refused on the dash screen: different screens and outcomes, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::extra_lines_outside_the_quote_and_buttons_are_ignored",
+      "hash": "f90605fbc2b91abb",
+      "reason": "It asserts lines just outside the Clear Chat History box and level with the question are not taken for the name or OK; the other asserts a misread dash in the quoted name still matches: different groups and screen edits, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::media::tests::each_media_kind_is_found_by_its_fields",
+      "hash": "e1549ca8705673e8",
+      "reason": "It asserts locate's mapping from fields to Media for each kind, a text message's None among them, on pure inputs; the CLI file test asserts files written at --out from a whole account: no assertion maps, and its world cannot hold a pure call"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::media::tests::a_file_has_its_name_size_and_where_it_is_kept",
+      "hash": "6c81a8774c3e6f10",
+      "reason": "It asserts a file's every field (extension, md5 lowercased) and stored_as from packed_info's renamed copy; the other asserts only locate's name, size and a missing md5: unmapped, and folding would hide whether fields or locate failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::media::tests::an_image_and_a_video_are_found_by_the_names_their_packed_info_holds",
+      "hash": "6dd1cfefac222bb4",
+      "reason": "It asserts image and video fields (md5, seconds, names from packed_info) and nulls for text that is not XML; the CLI messages test asserts no image or video field: no assertion maps, and its world cannot hold a pure call"
     }
   ],
   "kept_files": [
@@ -1228,6 +1294,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "Deep enough: wxread-voice is the Flux-verified pure crate of wxread voice (ADR 0002), owning option validation (written, message_id), container parsing/writing (raw_format, opus_packets, duration_ms, wav), shared constants (SAMPLE_RATE, MP3_KBPS) and every refusal message with its fix, while crates/cli/src/voice.rs keeps DB reads, codecs and file I/O; its 6 commits in 90 days are the voice features landing (WAV/SILK, Opus ADR 0020, MP3 ADR 0021) and growth-review cleanup, with all tests exercising only the public interface"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/silk/src/range_coder.rs",
+      "prod_lines": 119,
+      "commits_90d": 11,
+      "commits_total": 11,
+      "reason": "Private module of the vendored SILK decoder (kept as the reference port is, lib.rs): four methods (dec_init, decode_symbol, get_length_bits_and_bytes, check_after_decoding) hide the range arithmetic and normalization; its 90-day churn is idle tasks deleting unreachable guards (wxread#17, #90, #104), not callers fighting its interface, so a deeper interface would only move code away from the reference"
     }
   ],
   "kept_spans": [
@@ -1396,8 +1470,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 712,
-      "test_seconds": 33.054
+      "uncovered_lines": 700,
+      "test_seconds": 29.847
     }
   }
 }
