@@ -1066,6 +1066,18 @@
       "test": "wxread::cli::watch::a_db_storage_that_cannot_be_listed_ends_the_watch_naming_the_fix",
       "hash": "3e7f4f731e92db84",
       "reason": "it asserts an unreadable message/ db_storage is one error line naming cannot be listed and wxread doctor then exit 1 (promise a-watch-failure-is-one-error-line-then-exit-1); each fault terminates its own watch process so folding conflicts with rekeying message_0.db"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::names::tests::a_remark_comes_before_the_group_name_and_that_before_the_own_name",
+      "hash": "2599231d37869ae1",
+      "reason": "it checks Names::of precedence across remark, group name, own name, group-only and unknown (promise a-chats-messages-add-the-name-in-the-group); a_message_carries_its_id_time_sender_kind_content_and_type checks message formatting with one nick-only contact and no group names, so no assertion maps and merging would join unrelated behaviours"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::names::tests::the_accounts_id_is_its_directory_without_the_suffix_when_known",
+      "hash": "db55d14c32a3352a",
+      "reason": "it checks account_id directly for known suffixed, unknown suffixed and unsuffixed directory names in milliseconds; the CLI chats test only exercises a known suffixed account through the binary and asserts recent/account_spoke, so its assertions do not map and merging would join unrelated fixtures"
     }
   ],
   "kept_files": [
