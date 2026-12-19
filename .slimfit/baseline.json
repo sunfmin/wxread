@@ -1042,6 +1042,24 @@
       "test": "wxread-leave::tests::extra_lines_outside_the_quote_and_buttons_are_ignored",
       "hash": "f90605fbc2b91abb",
       "reason": "It asserts lines just outside the Clear Chat History box and level with the question are not taken for the name or OK; the other asserts a misread dash in the quoted name still matches: different groups and screen edits, a merge would hide which failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::media::tests::each_media_kind_is_found_by_its_fields",
+      "hash": "e1549ca8705673e8",
+      "reason": "It asserts locate's mapping from fields to Media for each kind, a text message's None among them, on pure inputs; the CLI file test asserts files written at --out from a whole account: no assertion maps, and its world cannot hold a pure call"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::media::tests::a_file_has_its_name_size_and_where_it_is_kept",
+      "hash": "6c81a8774c3e6f10",
+      "reason": "It asserts a file's every field (extension, md5 lowercased) and stored_as from packed_info's renamed copy; the other asserts only locate's name, size and a missing md5: unmapped, and folding would hide whether fields or locate failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::media::tests::an_image_and_a_video_are_found_by_the_names_their_packed_info_holds",
+      "hash": "6dd1cfefac222bb4",
+      "reason": "It asserts image and video fields (md5, seconds, names from packed_info) and nulls for text that is not XML; the CLI messages test asserts no image or video field: no assertion maps, and its world cannot hold a pure call"
     }
   ],
   "kept_files": [
