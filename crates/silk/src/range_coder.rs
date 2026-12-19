@@ -1,7 +1,6 @@
 pub const MAX_ARITHM_BYTES: usize = 1024;
 
 pub const RANGE_CODER_CDF_OUT_OF_RANGE: i32 = -2;
-pub const RANGE_CODER_NORMALIZATION_FAILED: i32 = -3;
 pub const RANGE_CODER_ZERO_INTERVAL_WIDTH: i32 = -4;
 pub const RANGE_CODER_DECODER_CHECK_FAILED: i32 = -5;
 pub const RANGE_CODER_READ_BEYOND_BUFFER: i32 = -6;
@@ -107,10 +106,6 @@ impl RangeCoderState {
                 self.range_q16 = range_q32 >> 8;
             } else {
                 self.range_q16 = range_q32;
-                if (self.base_q32 >> 16) != 0 {
-                    self.error = RANGE_CODER_NORMALIZATION_FAILED;
-                    return 0;
-                }
                 self.base_q32 = self.base_q32.wrapping_shl(8);
                 if self.buffer_ix < self.buffer_length {
                     self.base_q32 |= self.buffer[4 + self.buffer_ix] as u32;
