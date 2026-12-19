@@ -1078,6 +1078,12 @@
       "test": "wxread-messages::names::tests::the_accounts_id_is_its_directory_without_the_suffix_when_known",
       "hash": "db55d14c32a3352a",
       "reason": "it checks account_id directly for known suffixed, unknown suffixed and unsuffixed directory names in milliseconds; the CLI chats test only exercises a known suffixed account through the binary and asserts recent/account_spoke, so its assertions do not map and merging would join unrelated fixtures"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-favorites::tests::a_chat_history_is_each_message_as_its_kind_a_nested_one_with_its_own",
+      "hash": "3b9fadaf20421e5e",
+      "reason": "it asserts a chat_history favorite (type 14) with title, summary, sender/at, image file_id, nested datatype 17 recordxml and unknown datatype 42; a_note_is_its_paragraphs_images_and_places tests a note (type 18) and asserts none of these outcomes, and merging would join unrelated kinds and fixtures for 6 ms"
     }
   ],
   "kept_files": [
