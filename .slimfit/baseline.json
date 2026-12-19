@@ -1006,6 +1006,12 @@
       "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
       "hash": "54e6bcedd73c6c6b",
       "reason": "It asserts messages --help's own text (--oldest-first, the solitaire kind); the other test reads keys --help, a different process and text: no assertion maps, and a merge pays no setup once"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-keys::tests::anything_but_64_hex_digits_is_no_key",
+      "hash": "c8c4b0a0b4455568",
+      "reason": "A property over any text up to 70 chars that key32 answers a key exactly for 64 hex digits (64 non-hex, 63, 65 included); every_fault_is_named_at_once checks parse's fault list on one fixed 'abc': no assertion maps, and folding a proptest into a fixed-case test would change what each checks"
     }
   ],
   "kept_files": [
