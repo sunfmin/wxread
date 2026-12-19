@@ -1,13 +1,13 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14738,
-      "test_lines": 11665,
-      "tests": 460,
+      "prod_lines": 14716,
+      "test_lines": 11637,
+      "tests": 459,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8555,
-      "uncovered_lines": 710
+      "covered_lines": 8547,
+      "uncovered_lines": 700
     }
   },
   "loosened": [
@@ -1012,6 +1012,18 @@
       "test": "wxread-keys::tests::anything_but_64_hex_digits_is_no_key",
       "hash": "c8c4b0a0b4455568",
       "reason": "A property over any text up to 70 chars that key32 answers a key exactly for 64 hex digits (64 non-hex, 63, 65 included); every_fault_is_named_at_once checks parse's fault list on one fixed 'abc': no assertion maps, and folding a proptest into a fixed-case test would change what each checks"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::direct_and_group_chats_show_the_preferred_name_and_how_to_read_them",
+      "hash": "08b66266d6e0d7e4",
+      "reason": "It asserts the shown name's precedence (remark, nick, members joined, none) and read_with for each; the query test asserts only which ids a query finds: no assertion maps, and folding them would hide whether naming or matching failed"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-chats::tests::newest_first_pages_break_ties_by_id_and_stop_at_the_last_chat",
+      "hash": "93320b0f23d0ec15",
+      "reason": "It asserts ties sorted by id across pages, an empty id skipped and no cursor after a full or short last page; the CLI test's chats have no ties nor empty id, and adding them to its world changes the listing it pins"
     }
   ],
   "kept_files": [
@@ -1414,8 +1426,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 712,
-      "test_seconds": 33.054
+      "uncovered_lines": 700,
+      "test_seconds": 29.847
     }
   }
 }

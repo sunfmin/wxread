@@ -175,7 +175,10 @@ fn with_an_id_that_is_no_contact_it_names_the_fix() {
 /// none of them a contact, as on a real account.
 fn with_folders(world: &World) -> Account {
     let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
-    account.contacts = vec![Contact("wxid_amy", "Amy", "")];
+    // A folder's row may carry a contact of its own: its name is still
+    // the folder's.
+    account.contacts =
+        vec![Contact("wxid_amy", "Amy", ""), Contact("brandsessionholder", "Subscriptions", "")];
     account.sessions = vec![
         Session("@placeholder_foldgroup", 1_760_000_400, 0),
         Session("brandsessionholder", 1_760_000_300, 3),
