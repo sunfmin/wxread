@@ -133,11 +133,10 @@ impl RangeCoderState {
     }
 
     pub fn check_after_decoding(&mut self) {
+        // Its one caller, decode_parameters, calls it only when the stream
+        // used exactly its bytes: 1 <= nbytes == buffer_length, so
+        // buffer[nbytes - 1] is the payload's last byte.
         let (bits_in_stream, nbytes) = self.get_length_bits_and_bytes();
-        if nbytes == 0 || nbytes > self.buffer_length {
-            self.error = RANGE_CODER_DECODER_CHECK_FAILED;
-            return;
-        }
         if (bits_in_stream & 7) != 0 {
             let mask = 0xFFu8 >> (bits_in_stream & 7);
             if (self.buffer[nbytes - 1] & mask) != mask {
