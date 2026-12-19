@@ -6,7 +6,7 @@
       "tests": 459,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8547,
+      "covered_lines": 8545,
       "uncovered_lines": 700
     }
   },
@@ -1470,8 +1470,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 700,
-      "test_seconds": 29.847
+      "uncovered_lines": 702,
+      "test_seconds": 29.949
     }
   }
 }

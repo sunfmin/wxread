@@ -1,0 +1,33 @@
+{
+  "tree": "b836e25cb3d8b77613311ff577a7b19174ff4b4f+d1fba762150c532c",
+  "picker": "codex:01a28f06-7afa-7b21-ae78-98b3be91506d:default",
+  "author": "claude-code:d1ebd782-c4b9-548d-a264-1d7f8ffafa8e:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/chats/src/lib.rs:80:9: replace Folder::name -> &'static str with \"xyzzy\"",
+        "why": "The deleted test checked all three Chinese folder names and lookup by name, including precedence over a contact.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/chats/src/lib.rs:89:9: replace Folder::read_with -> &'static str with \"xyzzy\"",
+        "why": "The deleted test distinguished the folded-groups reader from the articles reader for subscriptions and services.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/chats/src/lib.rs:132:9: replace Kind::name -> &'static str with \"xyzzy\"",
+        "why": "The deleted test explicitly checked the public kind label for every folder, independently of its internal classification.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/chats/src/lib.rs:603: folders_are_listed_and_found_by_wechat_name_with_their_reader"
+    ]
+  },
+  "added_lines": 0
+}
