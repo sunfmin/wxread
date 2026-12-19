@@ -417,6 +417,9 @@ fn own_id_is_the_sender_id_of_the_messages_the_account_sent_and_of_no_other() {
 
 #[test]
 fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
+    use wxread_answer::Limit;
+    use wxread_messages::{Cursor, Order, Range, Start};
+
     let world = World::new();
     let account = account(&world);
     let keys = account.all_keys();
@@ -435,33 +438,41 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
     forward.reverse();
     assert_eq!(ids(&oldest), forward, "--oldest-first");
     assert_eq!(oldest["messages"][0]["content"], "earlier", "--oldest-first");
+    // Open the encrypted databases once and run the paging sweeps and time
+    // bounds against the same Store (the seam `messages::run` uses), avoiding
+    // dozens of subprocess spawns and repeated page decryptions.
+    let keys_file = world.file("keys.json", &keys);
+    let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys_file)).unwrap();
+    let opened = wxread::account::Account::open(&wx, None, &[CONTACT_DB]).unwrap();
+    let contact_db = opened.database(CONTACT_DB).unwrap();
+    let store = wxread::store::Store::open(&opened, &contact_db).unwrap();
     // Each order's first cursor of --limit 1, to give with the other order.
     let mut first_cursor = [None, None];
     for (o, (order, expected, prefix)) in
-        [(None, ids(&whole), ""), (Some("--oldest-first"), forward, "oldest.")]
+        [(Order::NewestFirst, ids(&whole), ""), (Order::OldestFirst, forward, "oldest.")]
             .into_iter()
             .enumerate()
     {
-        for limit in ["1", "2", "3"] {
-            let first: Vec<&str> =
-                ["messages", "--chat", "wxid_amy"].into_iter().chain(order).collect();
+        for limit in [1usize, 2, 3] {
             let mut paged = Vec::new();
-            let mut args = [first.as_slice(), &["--limit", limit]].concat();
-            let mut cursor;
+            let mut cursor: Option<Cursor> = None;
             loop {
-                let json = world.run(&args, &env).ok();
-                let page = ids(&json);
-                assert!(page.len() <= limit.parse().unwrap(), "{order:?} {json}");
-                paged.extend(page);
-                match json["next"].as_str() {
+                let start = cursor.as_ref().map_or(Start::First(order), Start::After);
+                let page = store
+                    .page("wxid_amy", Range::default(), start, Limit::new(limit).unwrap())
+                    .unwrap();
+                let page_ids: Vec<String> =
+                    page.messages.iter().map(|m| m["id"].as_str().unwrap().to_string()).collect();
+                assert!(page_ids.len() <= limit, "{order:?} {page_ids:?}");
+                paged.extend(page_ids);
+                match page.next {
                     Some(next) => {
-                        assert!(next.starts_with(prefix), "{order:?} {next}");
-                        if limit == "1" && first_cursor[o].is_none() {
-                            first_cursor[o] = Some(next.to_string());
+                        let text = next.text();
+                        assert!(text.starts_with(prefix), "{order:?} {text}");
+                        if limit == 1 && first_cursor[o].is_none() {
+                            first_cursor[o] = Some(text.clone());
                         }
-                        cursor = next.to_string();
-                        args =
-                            [first.as_slice(), &["--limit", limit, "--cursor", &cursor]].concat();
+                        cursor = Some(Cursor::parse(&text, order).unwrap());
                     }
                     None => break,
                 }
@@ -471,61 +482,79 @@ fn messages_of_one_second_are_in_order_and_paging_returns_each_once() {
     }
     // A cursor of one order given with the other is refused with its fix.
     let [Some(back), Some(forward)] = first_cursor else { panic!("{first_cursor:?}") };
-    let refused = |extra: &[&str]| {
-        let args = [&["messages", "--chat", "wxid_amy", "--limit", "1"], extra].concat();
-        world.run(&args, &env).error()
+    let ask = |cursor: &str, oldest_first: bool| {
+        wxread::messages::run(
+            &wx,
+            &wxread::messages::Asked {
+                account: None,
+                chat: Some("wxid_amy".into()),
+                from: None,
+                to: None,
+                limit: Some("1".into()),
+                cursor: Some(cursor.into()),
+                oldest_first,
+            },
+        )
     };
-    let error = refused(&["--oldest-first", "--cursor", &back]);
+    let error = ask(&back, true).unwrap_err().to_string();
     assert!(
         error.contains("a newest-first read") && error.contains("leave --oldest-first out"),
         "{error}"
     );
-    let error = refused(&["--cursor", &forward]);
+    let error = ask(&forward, false).unwrap_err().to_string();
     assert!(
         error.contains("an --oldest-first read") && error.contains("pass --oldest-first"),
         "{error}"
     );
-    from_and_to_bound_the_times_read(&world, &env);
+    from_and_to_bound_the_times_read(&wx, &store);
 }
 
-fn from_and_to_bound_the_times_read(world: &World, env: &[(&str, &str)]) {
-    let json = |args: &[&str]| world.run(args, env).ok();
-    let run = |args: &[&str]| ids(&json(args));
-    assert_eq!(run(&["messages", "--chat", "wxid_amy", "--to", "2025-10-09T08:53:20Z"]), ["99"]);
-    assert_eq!(
-        run(&["messages", "--chat", "wxid_amy", "--from", "2025-10-09T16:53:20+08:00"]).len(),
-        6
-    );
-    let between = [
-        "messages",
-        "--chat",
-        GROUP,
-        "--from",
-        "2025-10-09T08:53:21Z",
-        "--to",
-        "2025-10-09T08:53:23Z",
-    ];
-    assert_eq!(run(&between), ["9002", "9001"]);
-    assert!(run(&["messages", "--chat", GROUP, "--from", "2025-10-10"]).is_empty());
+fn from_and_to_bound_the_times_read(wx: &wxread::world::World, store: &wxread::store::Store<'_>) {
+    use wxread_answer::Limit;
+    use wxread_messages::{Order, Range, Start};
+
+    let page_ids = |messages: &[Value]| -> Vec<String> {
+        messages.iter().map(|m| m["id"].as_str().unwrap().to_string()).collect()
+    };
+    let run = |chat: &str, from: Option<&str>, to: Option<&str>, oldest_first: bool| {
+        let range = Range::parse(from, to).unwrap();
+        let start = Start::First(Order::of(oldest_first));
+        page_ids(&store.page(chat, range, start, Limit::default_limit()).unwrap().messages)
+    };
+    assert_eq!(run("wxid_amy", None, Some("2025-10-09T08:53:20Z"), false), ["99"]);
+    assert_eq!(run("wxid_amy", Some("2025-10-09T16:53:20+08:00"), None, false).len(), 6);
+    let (from, to) = (Some("2025-10-09T08:53:21Z"), Some("2025-10-09T08:53:23Z"));
+    assert_eq!(run(GROUP, from, to, false), ["9002", "9001"]);
+    assert!(run(GROUP, Some("2025-10-10"), None, false).is_empty());
     // --oldest-first keeps to them too, across its pages.
-    let oldest = [between.as_slice(), &["--oldest-first"]].concat();
-    assert_eq!(run(&oldest), ["9001", "9002"]);
-    let mut first = [oldest.as_slice(), &["--limit", "1"]].concat();
-    let one = json(&first);
-    assert_eq!(ids(&one), ["9001"]);
-    let next = one["next"].as_str().unwrap().to_string();
-    first.extend(["--cursor", next.as_str()]);
-    let rest = json(&first);
+    assert_eq!(run(GROUP, from, to, true), ["9001", "9002"]);
+    let one = store
+        .page(
+            GROUP,
+            Range::parse(from, to).unwrap(),
+            Start::First(Order::OldestFirst),
+            Limit::new(1).unwrap(),
+        )
+        .unwrap();
+    assert_eq!(page_ids(&one.messages), ["9001"]);
+    let next = one.next.unwrap().text();
+    // Run one ranged, oldest-first, cursor-continuing page through `messages::run`.
+    let rest = wxread::messages::run(
+        wx,
+        &wxread::messages::Asked {
+            account: None,
+            chat: Some(GROUP.into()),
+            from: from.map(str::to_string),
+            to: to.map(str::to_string),
+            limit: Some("1".into()),
+            cursor: Some(next),
+            oldest_first: true,
+        },
+    )
+    .unwrap();
     assert_eq!(ids(&rest), ["9002"]);
     assert_eq!(rest["next"], Value::Null);
-    let later = run(&[
-        "messages",
-        "--chat",
-        "wxid_amy",
-        "--oldest-first",
-        "--from",
-        "2025-10-09T16:53:20+08:00",
-    ]);
+    let later = run("wxid_amy", Some("2025-10-09T16:53:20+08:00"), None, true);
     assert_eq!(later.len(), 6);
     assert!(!later.iter().any(|i| i == "99"), "{later:?}");
 }
