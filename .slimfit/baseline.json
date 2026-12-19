@@ -1084,6 +1084,12 @@
       "test": "wxread-favorites::tests::a_chat_history_is_each_message_as_its_kind_a_nested_one_with_its_own",
       "hash": "3b9fadaf20421e5e",
       "reason": "it asserts a chat_history favorite (type 14) with title, summary, sender/at, image file_id, nested datatype 17 recordxml and unknown datatype 42; a_note_is_its_paragraphs_images_and_places tests a note (type 18) and asserts none of these outcomes, and merging would join unrelated kinds and fixtures for 6 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::tests::a_join_has_who_joined_and_by_whom",
+      "hash": "456383c706b72182",
+      "reason": "it checks, in milliseconds through the pure crate, all four join template variants (multi-member invite, QR scan, account-plus-others, invited-by-me); a_removal_is_a_leave_and_a_rename_has_the_new_name checks leave and renamed on separate fixtures, so no assertion maps and merging would join unrelated message kinds and hide which behaviour failed, for 6 ms"
     }
   ],
   "kept_files": [
