@@ -461,6 +461,11 @@ mod tests {
         assert!(file.names(true).is_empty() && !file.has_thumbnail());
         assert_eq!(Media::Voice.shelf("x"), None);
         assert!(Media::Image { name: None }.names(false).is_empty());
+        // A file's name never leads out of its month.
+        for name in ["../../db_storage/x", "a/b", "..", "", "."] {
+            let file = Media::File { name: Some(name.into()), size: None, md5: None };
+            assert!(file.names(false).is_empty(), "file name leading out of its month: {name:?}");
+        }
     }
 
     #[test]
@@ -526,23 +531,6 @@ mod tests {
     }
 
     #[test]
-    fn a_files_name_never_leads_out_of_its_month() {
-        for name in ["../../db_storage/x", "a/b", "..", "", "."] {
-            let file = Media::File { name: Some(name.into()), size: None, md5: None };
-            assert!(file.names(false).is_empty(), "{name}");
-        }
-    }
-
-    #[test]
-    fn a_file_of_the_size_its_message_says_is_taken_first() {
-        let file = Media::File { name: Some("a".into()), size: Some(5), md5: None };
-        let none = |_: &&str| None::<Vec<u8>>;
-        assert_eq!(file.pick(&[("new", 9), ("old", 5)], &[], none), Some(&"old"));
-        assert_eq!(file.pick(&[("new", 9)], &[], none), Some(&"new"));
-        assert_eq!(Media::Video { name: None }.pick::<&str>(&[], &[], none), None);
-    }
-
-    #[test]
     fn a_copy_wechat_renamed_is_its_name_with_a_number_before_its_extension() {
         let file = |name: &str| Media::File { name: Some(name.into()), size: None, md5: None };
         let report = file("report (1).docx");
@@ -589,6 +577,33 @@ mod tests {
         assert_eq!(file(Some(9), None).pick(&[], &copies, bytes_of), Some(&"big"));
         assert_eq!(file(Some(4), None).pick(&[], &copies, bytes_of), None);
         assert_eq!(file(None, None).pick(&[], &copies, bytes_of), None);
+        // Without copies: a file of the message's size is taken first, else the first found.
+        let none = |_: &&str| None::<Vec<u8>>;
+        let sized = file(Some(5), None);
+        assert_eq!(
+            sized.pick(&[("new", 9), ("old", 5)], &[], none),
+            Some(&"old"),
+            "file of message size is taken first"
+        );
+        assert_eq!(
+            sized.pick(&[("new", 9)], &[], none),
+            Some(&"new"),
+            "first found is taken when none matches size"
+        );
+        assert_eq!(
+            Media::Video { name: None }.pick::<&str>(&[], &[], none),
+            None,
+            "non-file media with no found files picks none"
+        );
+        // Bytes are checked against the MD5 their message names, case-insensitively.
+        assert!(
+            has_md5(b"hi", "49F68A5C8493EC2C0BF489821C21FC3B"),
+            "matching uppercase MD5 accepted"
+        );
+        assert!(
+            !has_md5(b"ho", "49f68a5c8493ec2c0bf489821c21fc3b"),
+            "mismatched lowercase MD5 rejected"
+        );
     }
 
     #[test]
@@ -601,12 +616,6 @@ mod tests {
         assert_eq!(content_type(b"%PDF-1.7"), "application/pdf");
         assert_eq!(content_type(b"RIFF\0\0\0\0WEBPVP8"), "image/webp");
         assert_eq!(content_type(b""), "application/octet-stream");
-    }
-
-    #[test]
-    fn bytes_are_checked_against_the_md5_their_message_names() {
-        assert!(has_md5(b"hi", "49F68A5C8493EC2C0BF489821C21FC3B"));
-        assert!(!has_md5(b"ho", "49f68a5c8493ec2c0bf489821c21fc3b"));
     }
 
     #[test]
