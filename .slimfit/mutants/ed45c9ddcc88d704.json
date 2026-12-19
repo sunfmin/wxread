@@ -1,0 +1,14 @@
+{
+  "tree": "db22e22f8abfb1addb4019b7e345c176bd3b5166+d1fba762150c532c",
+  "picker": "agy:eed98570-092c-4a24-8fe6-993dc6f0fe1a:default",
+  "author": "agy:0a26e4a1-d1f5-5392-b37f-a13fb021f80e:default",
+  "none": "No production code changed and all assertions from the three merged media tests were moved verbatim into existing tests in the same module, leaving no newly unguarded decision.",
+  "removed_tests": {
+    "rust": [
+      "crates/media/src/lib.rs:529: a_files_name_never_leads_out_of_its_month",
+      "crates/media/src/lib.rs:537: a_file_of_the_size_its_message_says_is_taken_first",
+      "crates/media/src/lib.rs:607: bytes_are_checked_against_the_md5_their_message_names"
+    ]
+  },
+  "added_lines": 0
+}
