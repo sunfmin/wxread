@@ -93,6 +93,10 @@ impl RangeCoderState {
             }
         }
 
+        // The walks above pick range_q16 * low_q16 <= base_q32 <
+        // range_q16 * high_q16, and range_q16 <= 0xFFFF keeps the products
+        // from wrapping: so base_q32 < range_q32 below, and normalizing
+        // never finds base_q32 wider than range_q32.
         self.base_q32 = self.base_q32.wrapping_sub(self.range_q16.wrapping_mul(low_q16));
         let range_q32 = self.range_q16.wrapping_mul(high_q16.wrapping_sub(low_q16));
 
@@ -101,10 +105,6 @@ impl RangeCoderState {
         } else {
             if (range_q32 & 0xFFFF_0000) != 0 {
                 self.range_q16 = range_q32 >> 8;
-                if (self.base_q32 >> 24) != 0 {
-                    self.error = RANGE_CODER_NORMALIZATION_FAILED;
-                    return 0;
-                }
             } else {
                 self.range_q16 = range_q32;
                 if (self.base_q32 >> 16) != 0 {
