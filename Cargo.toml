@@ -12,7 +12,7 @@ repository = "https://github.com/sunfmin/wxread"
 # Refinement attributes for the pure crates; they expand to nothing under a
 # plain `cargo build`. ./verify.sh reads this revision: it is the Flux that
 # `cargo-flux` must be built from.
-flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "a7994160c2d4a5bddcce2581b642ca3b779068fa" }
+flux-rs = { git = "https://github.com/flux-rs/flux.git", rev = "94a22733fc198adc88b5f84855c2846dea4874d6" }
 serde_json = "1"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 
