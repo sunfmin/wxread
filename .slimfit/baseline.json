@@ -994,6 +994,18 @@
       "test": "wxread-answer::tests::times_are_rfc3339_in_utc",
       "hash": "bf2ebf8629092a5e",
       "reason": "unit test of rfc3339 boundaries (1, leap day 2000-02-29, LAST_SECOND, LAST_SECOND + 1, negative); messages test in another crate checks only one mid-range timestamp and 0"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::search_help_says_whitespace_does_not_decide_a_match",
+      "hash": "68e04cc45344fd03",
+      "reason": "It asserts search --help's own text (whitespace rule, the searched kinds listed once); the other test reads file get --help, a different process and text: no assertion maps, and a merge pays no setup once"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::help::messages_help_says_how_to_read_a_chat_forward",
+      "hash": "54e6bcedd73c6c6b",
+      "reason": "It asserts messages --help's own text (--oldest-first, the solitaire kind); the other test reads keys --help, a different process and text: no assertion maps, and a merge pays no setup once"
     }
   ],
   "kept_files": [
