@@ -1,0 +1,44 @@
+{
+  "tip": "7ba30291ccb7756b1d87ab56cb3c66724a59a959",
+  "from": "a9d6298d0fe6f463dce9c1c4879bbd25e00edc75",
+  "pool": 13,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/search.rs:80:72: replace == with != in Searcher<'a>::open",
+        "outcome": "killed",
+        "at": "19:72"
+      },
+      {
+        "name": "crates/cli/src/search.rs:103:28: replace > with == in Searcher<'a>::answer",
+        "outcome": "killed",
+        "at": "9:28"
+      },
+      {
+        "name": "crates/cli/src/search.rs:75:13: replace && with || in Searcher<'a>::open",
+        "outcome": "unviable",
+        "at": "14:13"
+      },
+      {
+        "name": "crates/cli/src/search.rs:99:9: replace Searcher<'a>::answer -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "5:9"
+      },
+      {
+        "name": "crates/cli/src/search.rs:103:28: replace > with < in Searcher<'a>::answer",
+        "outcome": "killed",
+        "at": "9:28"
+      },
+      {
+        "name": "crates/cli/src/search.rs:67:9: replace Searcher<'a>::open -> anyhow::Result<Searcher<'a>> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "6:9"
+      },
+      {
+        "name": "crates/cli/src/search.rs:43:49: delete ! in parse",
+        "outcome": "killed",
+        "at": "7:49"
+      }
+    ]
+  }
+}

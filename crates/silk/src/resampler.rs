@@ -499,6 +499,18 @@ mod tests {
         }
     }
 
+    /// Down by two keeps a steady level: once settled, a constant input
+    /// answers that same constant, every input sample weighing in.
+    #[test]
+    fn simple_resampler_down_by_two_keeps_a_steady_level() {
+        let x = vec![8_000i16; 256];
+        let mut out = vec![0i16; 128];
+        let mut rs = SimpleResampler::new(24_000, 12_000).unwrap();
+        rs.process(&x, &mut out).unwrap();
+        let settled = out[100..].iter();
+        assert!(settled.clone().all(|&y| (y - 8_000).abs() <= 8), "{out:?}");
+    }
+
     /// By a fraction: the output it says it needs is what it answers.
     #[test]
     fn simple_resampler_by_a_fraction() {
