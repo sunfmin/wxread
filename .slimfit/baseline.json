@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14716,
-      "test_lines": 11647,
-      "tests": 451,
+      "test_lines": 11648,
+      "tests": 450,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8547,
@@ -400,12 +400,6 @@
       "test": "wxread-messages::tests::a_group_message_drops_its_sender_prefix",
       "hash": "723740e0bf850d9f",
       "reason": "it checks, in milliseconds through the pure crate, that a group message drops its sender prefix; the CLI test each_kind_is_read_as_its_kind_with_its_fields_and_no_decrypted_byte_is_written, through the binary, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-messages::tests::a_group_notice_without_its_text_or_its_poster_reads_what_it_holds",
-      "hash": "698aeb934e08b2bf",
-      "reason": "it checks, in milliseconds through the pure crate, that a group notice without its text or its poster reads what it holds; a_group_notice_has_its_text_its_poster_and_its_time, on its own fixture, runs over its lines but asserts other outcomes on other inputs, so its assertions do not map, and a merge would join unrelated fixtures and hide which behaviour failed, for about 5 ms"
     },
     {
       "suite": "rust",
@@ -1483,7 +1477,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 700,
-      "test_seconds": 42.191
+      "test_seconds": 49.51
     }
   }
 }

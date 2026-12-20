@@ -672,7 +672,7 @@ fn group_notice_text() -> String {
 }
 
 #[test]
-fn a_group_notice_has_its_text_its_poster_and_its_time() {
+fn a_group_notice_without_its_text_or_its_poster_reads_what_it_holds() {
     let text = group_notice_text();
     assert!(text.starts_with("🍃【枫林苑・秋日便民活动通知】🍃\n秋意渐浓"), "{text}");
     assert_eq!(
@@ -681,14 +681,11 @@ fn a_group_notice_has_its_text_its_poster_and_its_time() {
             "text": text,
             "by": { "id": "wxid_steward", "display_name": "" },
             "at": "2026-10-16T06:55:31Z",
-        } })
+        } }),
+        "full group notice"
     );
     // Its subtype read from its XML, as WeChat stores some.
-    assert_eq!(read(APP, GROUP_NOTICE)["kind"], "group_notice");
-}
-
-#[test]
-fn a_group_notice_without_its_text_or_its_poster_reads_what_it_holds() {
+    assert_eq!(read(APP, GROUP_NOTICE)["kind"], "group_notice", "subtype read from XML");
     // Another shape WeChat writes: no type, its source after its items,
     // and no <textannouncement>: its text is its items' text.
     let item = r#"<group_notice_item><datalist count="3"><dataitem datatype="8" htmlid="WeNoteHtmlFile"><datafmt>.htm</datafmt></dataitem><dataitem datatype="1" htmlid="-1"><datadesc>Ride at 9.</datadesc></dataitem><dataitem datatype="1" htmlid="-1"><datadesc>Bring water.</datadesc></dataitem></datalist><source><tousr>1@chatroom</tousr><fromusr>wxid_ann</fromusr></source><edittime>1792221368</edittime></group_notice_item>"#;
@@ -697,19 +694,22 @@ fn a_group_notice_without_its_text_or_its_poster_reads_what_it_holds() {
     );
     assert_eq!(
         read(app(87), &notice)["group_notice"],
-        json!({ "text": "Ride at 9.\nBring water.", "by": { "id": "wxid_ann", "display_name": "" }, "at": "2026-10-17T07:16:08Z" })
+        json!({ "text": "Ride at 9.\nBring water.", "by": { "id": "wxid_ann", "display_name": "" }, "at": "2026-10-17T07:16:08Z" }),
+        "items text when no textannouncement"
     );
     // An announcement that does not read: its text alone, posted by who
     // the message says sent it, at no time it says.
     let bare = "<msg><appmsg><type>87</type><announcement><![CDATA[<group_notice_item>]]></announcement><textannouncement><![CDATA[Ride at 9.]]></textannouncement></appmsg><fromusername>wxid_bob</fromusername></msg>";
     assert_eq!(
         read(app(87), bare)["group_notice"],
-        json!({ "text": "Ride at 9.", "by": { "id": "wxid_bob", "display_name": "" }, "at": null })
+        json!({ "text": "Ride at 9.", "by": { "id": "wxid_bob", "display_name": "" }, "at": null }),
+        "unreadable announcement falls back to textannouncement and fromusername"
     );
     // One that says nothing is still a notice, its text empty.
     assert_eq!(
         read(app(87), "<msg><appmsg><type>87</type></appmsg></msg>")["group_notice"],
-        json!({ "text": "", "by": null, "at": null })
+        json!({ "text": "", "by": null, "at": null }),
+        "empty notice"
     );
 }
 
