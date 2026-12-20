@@ -3,7 +3,7 @@
     "rust": {
       "prod_lines": 14716,
       "test_lines": 11669,
-      "tests": 456,
+      "tests": 455,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8547,
@@ -277,12 +277,6 @@
       "test": "wxread::cli::chats::it_lists_every_chat_newest_first_the_wals_included_each_page_once_writing_nothing",
       "hash": "f2b2b79f91b295c1",
       "reason": "Its account differs from with_groups' (sessions with WALs, a stranger, unread counts) and its assertions (whole listing, paging, nothing written) are not in the --with test; folding would change the fixture the other checks."
-    },
-    {
-      "suite": "rust",
-      "test": "wxread::cli::chats::a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it",
-      "hash": "4b90e86779e72874",
-      "reason": "Its fixture holds WeChat's folders, which the help test's one-session account lacks; the help test checks only key names, not folder kinds, names, read_with or --query."
     },
     {
       "suite": "rust",
@@ -1495,7 +1489,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 700,
-      "test_seconds": 28.234
+      "test_seconds": 42.792
     }
   }
 }
