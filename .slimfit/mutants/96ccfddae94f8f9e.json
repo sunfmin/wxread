@@ -1,0 +1,50 @@
+{
+  "tree": "7ba30291ccb7756b1d87ab56cb3c66724a59a959+c053374da033a2f1",
+  "picker": "codex:01a29550-2ab6-76f1-8df8-3af200854f05:default",
+  "author": "claude-code:2d0f7734-73d3-5e52-b8e7-8ec8ae539918:opus",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/cli/src/search.rs:103:28: replace > with >= in Searcher<'a>::answer",
+        "why": "Stopping at exactly the page limit loses the indexed lookahead when no unindexed match supplies the next cursor.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/cli/src/search.rs:115:71: replace == with != in Searcher<'a>::answer",
+        "why": "The reused searcher opens without a chat restriction, so indexed hits could mask incorrect filtering of unindexed rows on subsequent queries.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/resampler.rs:438:49: replace << with >> in Down2State::process",
+        "why": "The merged chunking test compares two executions of the same filter, so both can agree while the odd input samples lose their amplitude.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/messages/src/kinds.rs:531:21: replace && with || in group_notice",
+        "why": "The merged notice fixtures may still yield the expected text when an item satisfies only one of the selection conditions.",
+        "outcome": "unviable",
+        "first_outcome": "unviable"
+      },
+      {
+        "name": "crates/sqlcipher/src/lib.rs:164:32: replace || with && in scan",
+        "why": "The merged WAL test corrupts magic without recomputing the checksum, so checksum rejection can conceal a weakened header validation guard.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/cli/src/store.rs:453: only_a_table_named_for_a_chats_hash_is_looked_in",
+      "crates/cli/tests/help.rs:252: chats_answers_exactly_the_keys_its_help_names",
+      "crates/messages/src/tests.rs:675: a_group_notice_has_its_text_its_poster_and_its_time",
+      "crates/silk/src/resampler.rs:466: up2_stateful_chunking_matches_full",
+      "crates/silk/src/resampler.rs:483: down2_stateful_chunking_matches_full",
+      "crates/sqlcipher/src/lib.rs:571: a_wal_that_is_not_the_one_read_is_read_whole_again"
+    ]
+  },
+  "added_lines": 97
+}
