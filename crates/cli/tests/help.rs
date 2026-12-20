@@ -9,9 +9,7 @@ use std::process::Command;
 use serde_json::{Value, json};
 
 use crate::common::World;
-use crate::synthetic::{
-    self, Account, Article, Contact, DATABASES, Group, Posted, Said, Saved, Session,
-};
+use crate::synthetic::{self, Account, Article, Contact, DATABASES, Group, Posted, Said, Saved};
 use wxread_doctor::{DATA_DIR_FLAG, DATA_DIR_VAR, KEYS_FLAG, KEYS_VAR};
 use wxread_keys::Key;
 
@@ -246,17 +244,6 @@ fn the_help_names_the_options_and_variables_wxread_reads() {
 fn doctor_answers_exactly_the_keys_its_help_names() {
     let json = World::new().run(&["doctor"], &[]).ok();
     assert_eq!(answered("doctor", 0), keys_of(&json));
-}
-
-#[test]
-fn chats_answers_exactly_the_keys_its_help_names() {
-    let world = World::new();
-    let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
-    account.sessions = vec![Session("wxid_amy", 1_760_000_000, 0)];
-    account.write();
-    let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.keys(&DATABASES))]).ok();
-    assert_eq!(answered("chats", 0), keys_of(&json));
-    assert_eq!(answered("chats", 1), keys_of(&json["chats"][0]), "chats --help says each field");
 }
 
 #[test]

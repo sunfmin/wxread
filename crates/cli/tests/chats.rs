@@ -195,6 +195,16 @@ fn a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it() 
     let account = with_folders(&world);
     let json = world.run(&["chats"], &[("WXREAD_KEYS", &account.keys(&DATABASES))]).ok();
     assert_eq!(
+        crate::help::answered("chats", 0),
+        crate::help::keys_of(&json),
+        "chats answers exactly the keys its help names"
+    );
+    assert_eq!(
+        crate::help::answered("chats", 1),
+        crate::help::keys_of(&json["chats"][0]),
+        "chats --help says each field"
+    );
+    assert_eq!(
         json["chats"],
         json!([
             {"id": "@placeholder_foldgroup", "display_name": "折叠的群聊", "kind": "folder", "read_with": "wxread chats", "last_message_at": "2025-10-09T09:00:00Z", "unread": 0, "members": null, "recent": null, "account_spoke": null},

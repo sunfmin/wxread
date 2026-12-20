@@ -143,6 +143,30 @@ fn search(world: &World, keys: &str, args: &[&str]) -> Value {
     world.run(&all, &[("WXREAD_KEYS", keys)]).ok()
 }
 
+fn asked(args: &[&str]) -> wxread::search::Asked {
+    let mut asked = wxread::search::Asked {
+        text: None,
+        account: None,
+        chat: None,
+        from: None,
+        to: None,
+        limit: None,
+        cursor: None,
+    };
+    let mut iter = args.iter().copied();
+    while let Some(arg) = iter.next() {
+        match arg {
+            "--chat" => asked.chat = iter.next().map(str::to_string),
+            "--from" => asked.from = iter.next().map(str::to_string),
+            "--to" => asked.to = iter.next().map(str::to_string),
+            "--limit" => asked.limit = iter.next().map(str::to_string),
+            "--cursor" => asked.cursor = iter.next().map(str::to_string),
+            text => asked.text = Some(text.to_string()),
+        }
+    }
+    asked
+}
+
 /// Every message "crag" finds, newest first.
 const CRAG: [&str; 7] = ["9008", "9007", "9006", "9005", "9003", "9002", "9001"];
 const GROUP_CRAG: [&str; 3] = ["9007", "9006", "9005"];
@@ -203,14 +227,23 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
     );
     assert_eq!(by_id("9005")["content"], "crag closed", "group content");
     assert_eq!(by_id("9008")["matched"], "CRAG again", "second database match");
+    // Open the encrypted databases and full-text index once for the follow-up
+    // queries, filters and paging sweeps instead of re-spawning and re-decrypting
+    // 36 times.
+    let keys_file = world.file("keys.json", &keys);
+    let wx = wxread::world::World::from_env(Some(world.data_dir()), Some(keys_file)).unwrap();
+    let opened = wxread::account::Account::open(&wx, None, &[CONTACT_DB]).unwrap();
+    let contact_db = opened.database(CONTACT_DB).unwrap();
+    let searcher = wxread::search::Searcher::open(&opened, &contact_db, None).unwrap();
+    let run = |args: &[&str]| searcher.search(&asked(args)).unwrap();
     // A word, a link's title and a file's name, each alone.
-    assert_eq!(ids(&search(&world, &keys, &["saturday"])), ["9002", "9001"], "saturday");
-    assert_eq!(ids(&search(&world, &keys, &["topo"])), ["9002"], "topo");
-    assert_eq!(ids(&search(&world, &keys, &["MAP.pdf"])), ["9003"], "MAP.pdf");
-    assert_eq!(ids(&search(&world, &keys, &["rules"])), ["9007"], "rules");
-    nothing_matches(&world, &keys);
-    chat_from_and_to_narrow_it(&world, &keys);
-    feed_and_whitespace(&world, &keys, true);
+    assert_eq!(ids(&run(&["saturday"])), ["9002", "9001"], "saturday");
+    assert_eq!(ids(&run(&["topo"])), ["9002"], "topo");
+    assert_eq!(ids(&run(&["MAP.pdf"])), ["9003"], "MAP.pdf");
+    assert_eq!(ids(&run(&["rules"])), ["9007"], "rules");
+    nothing_matches(&run);
+    chat_from_and_to_narrow_it(&run);
+    feed_and_whitespace(&run, true);
     // Paging with next answers each match once, in the same order.
     // The unpaged searches above and in chat_from_and_to_narrow_it
     // already check both lists against the same account.
@@ -224,7 +257,7 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
                 if let Some(c) = &cursor {
                     args.extend(["--cursor", c.as_str()]);
                 }
-                let json = search(&world, &keys, &args);
+                let json = run(&args);
                 let page = ids(&json);
                 assert!(
                     page.len() <= limit.parse().unwrap(),
@@ -242,8 +275,8 @@ fn a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_in
 }
 
 /// A query matching nothing answers an empty list and no next page.
-fn nothing_matches(world: &World, keys: &str) {
-    let json = search(world, keys, &["no such words"]);
+fn nothing_matches(run: &impl Fn(&[&str]) -> Value) {
+    let json = run(&["no such words"]);
     assert_eq!((&json["messages"], &json["next"]), (&json!([]), &Value::Null), "{json}");
 }
 
@@ -261,14 +294,15 @@ fn without_wechats_index_every_message_is_read_and_the_same_are_found() {
     let json = search(&world, &keys, &["crag", "--chat", "wxid_amy", "--limit", "2"]);
     assert_eq!(ids(&json), ["9003", "9002"], "{json}");
     assert!(json["next"].is_string(), "9001 follows: {json}");
-    nothing_matches(&world, &keys);
-    feed_and_whitespace(&world, &keys, false);
+    let run = |args: &[&str]| search(&world, &keys, args);
+    nothing_matches(&run);
+    feed_and_whitespace(&run, false);
 }
 
 /// Channels feeds (whose text is in `<finderFeed><desc>`) and queries
 /// differing only in whitespace are found the same with or without the index.
-fn feed_and_whitespace(world: &World, keys: &str, indexed: bool) {
-    let json = search(world, keys, &["周末"]);
+fn feed_and_whitespace(run: &impl Fn(&[&str]) -> Value, indexed: bool) {
+    let json = run(&["周末"]);
     assert_eq!(ids(&json), ["9012"], "indexed {indexed}: {json}");
     let found = &json["messages"][0];
     assert_eq!(found["matched"], "周末抱石 at dawn\nCliff TV", "feed match, indexed {indexed}");
@@ -277,22 +311,18 @@ fn feed_and_whitespace(world: &World, keys: &str, indexed: bool) {
         (&json!("channels_feed"), &json!("周末抱石 at dawn"), &json!("Cliff TV")),
         "feed fields, indexed {indexed}"
     );
-    assert_eq!(
-        ids(&search(world, keys, &["cliff tv"])),
-        ["9012"],
-        "feed nickname, indexed {indexed}"
-    );
+    assert_eq!(ids(&run(&["cliff tv"])), ["9012"], "feed nickname, indexed {indexed}");
     for query in ["15万行", "15 万行", " 1 5万 行 ", "Claude写了"] {
-        let json = search(world, keys, &[query]);
+        let json = run(&[query]);
         let want: &[&str] = if query == "Claude写了" { &["9010"] } else { &["9011", "9010"] };
         assert_eq!(ids(&json), want, "indexed {indexed}, {query:?}: {json}");
         assert_eq!(json["query"], query, "query {query:?} returned as given, indexed {indexed}");
     }
 }
 
-fn chat_from_and_to_narrow_it(world: &World, keys: &str) {
+fn chat_from_and_to_narrow_it(run: &impl Fn(&[&str]) -> Value) {
     let check = |args: &[&str], want: &[&str]| {
-        assert_eq!(ids(&search(world, keys, args)), want, "filters {args:?}");
+        assert_eq!(ids(&run(args)), want, "filters {args:?}");
     };
     check(&["crag", "--chat", GROUP], &GROUP_CRAG);
     check(&["crag", "--chat", "wxid_bob"], &["9008"]);

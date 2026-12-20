@@ -463,40 +463,6 @@ mod tests {
     }
 
     #[test]
-    fn up2_stateful_chunking_matches_full() {
-        let x = test_signal(128);
-        let mut full_state = Up2State::new();
-        let mut full = vec![0i16; x.len() * 2];
-        let n = full_state.process(&x, &mut full).unwrap();
-        assert_eq!(n, x.len() * 2, "every input sample makes two");
-
-        let mut chunk_state = Up2State::new();
-        let mut chunked = vec![0i16; x.len() * 2];
-        let (a, b) = x.split_at(37);
-        let n0 = chunk_state.process(a, &mut chunked[..a.len() * 2]).unwrap();
-        let n1 = chunk_state.process(b, &mut chunked[n0..]).unwrap();
-        assert_eq!(n0 + n1, chunked.len());
-        assert_eq!(full, chunked);
-    }
-
-    #[test]
-    fn down2_stateful_chunking_matches_full() {
-        let x = test_signal(128);
-        let mut full_state = Down2State::new();
-        let mut full = vec![0i16; x.len() / 2];
-        let n = full_state.process(&x, &mut full).unwrap();
-        assert_eq!(n, x.len() / 2, "every two input samples make one");
-
-        let mut chunk_state = Down2State::new();
-        let mut chunked = vec![0i16; x.len() / 2];
-        let (a, b) = x.split_at(48);
-        let n0 = chunk_state.process(a, &mut chunked[..a.len() / 2]).unwrap();
-        let n1 = chunk_state.process(b, &mut chunked[n0..]).unwrap();
-        assert_eq!(n0 + n1, chunked.len());
-        assert_eq!(full, chunked);
-    }
-
-    #[test]
     fn simple_resampler_copy() {
         let x = test_signal(19);
         let mut out = vec![0i16; x.len()];
@@ -507,15 +473,29 @@ mod tests {
     }
 
     /// By two, up or down: each rate change answers as many samples as
-    /// its output holds.
+    /// its output holds, and stateful chunked processing matches a single call.
     #[test]
     fn simple_resampler_by_two() {
-        for (len, out_len, from, to) in [(23, 46, 16_000, 32_000), (24, 12, 24_000, 12_000)] {
+        for (len, out_len, split, from, to) in [
+            (23, 46, 11, 16_000, 32_000),
+            (24, 12, 10, 24_000, 12_000),
+            (128, 256, 37, 16_000, 32_000),
+            (128, 64, 48, 24_000, 12_000),
+        ] {
             let x = test_signal(len);
-            let mut out = vec![0i16; out_len];
+            let mut full = vec![0i16; out_len];
             let mut rs = SimpleResampler::new(from, to).unwrap();
-            let n = rs.process(&x, &mut out).unwrap();
-            assert_eq!(n, out_len, "{from} -> {to}");
+            let n = rs.process(&x, &mut full).unwrap();
+            assert_eq!(n, out_len, "{from} -> {to} ({len}): full output len");
+
+            let mut chunk_rs = SimpleResampler::new(from, to).unwrap();
+            let mut chunked = vec![0i16; out_len];
+            let (a, b) = x.split_at(split);
+            let need_a = chunk_rs.output_len_for_input(a.len()).unwrap();
+            let n0 = chunk_rs.process(a, &mut chunked[..need_a]).unwrap();
+            let n1 = chunk_rs.process(b, &mut chunked[n0..]).unwrap();
+            assert_eq!(n0 + n1, out_len, "{from} -> {to} ({len}): chunked output len");
+            assert_eq!(full, chunked, "{from} -> {to} ({len}): chunked matches full");
         }
     }
 
