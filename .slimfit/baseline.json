@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14716,
-      "test_lines": 11648,
+      "prod_lines": 14749,
+      "test_lines": 11672,
       "tests": 450,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8547,
+      "covered_lines": 8567,
       "uncovered_lines": 700
     }
   },
@@ -769,12 +769,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread::cli::search::a_text_a_link_title_and_a_file_name_are_found_across_chats_through_wechats_index_a_page_at_a_time",
-      "hash": "32eddd04c09fed28",
-      "reason": "its account has WeChat's index and the other's has none, the one difference the pair is for: it asserts searched is wechat_index, what the index matched, chats and senders named, narrowing, paging and that nothing decrypted is written; the other asserts the same finds read message by message"
-    },
-    {
-      "suite": "rust",
       "test": "wxread::cli::leave::without_yes_it_answers_the_plan_and_changes_nothing",
       "hash": "5c3407606a7e3362",
       "reason": "it asserts the whole answer without a flag (each group's plan, order, blockers, the keys help names, ids on stdin); the other asserts --yes and --dry-run are refused: no assertion maps, and a merge would hide whether the plan or the refusal broke"
@@ -1477,7 +1471,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 700,
-      "test_seconds": 49.51
+      "test_seconds": 53.832
     }
   }
 }

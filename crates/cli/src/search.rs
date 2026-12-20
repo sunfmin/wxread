@@ -32,89 +32,132 @@ pub struct Asked {
     pub cursor: Option<String>,
 }
 
-/// What search answers of `world`.
-pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
+type Parsed<'a> = (String, Query, Limit, Range, Option<Cursor>, Option<&'a str>);
+
+fn parse(asked: &Asked) -> anyhow::Result<Parsed<'_>> {
     let text = asked.text.clone().unwrap_or_default();
     let query = Query::parse(&text).map_err(|e| anyhow!(e))?;
     let limit = Limit::parse(asked.limit.as_deref(), "messages").map_err(|e| anyhow!(e))?;
     let range = Range::parse(asked.from.as_deref(), asked.to.as_deref()).map_err(|e| anyhow!(e))?;
     let cursor = asked.cursor.as_deref().map(Cursor::parse).transpose().map_err(|e| anyhow!(e))?;
     let only = asked.chat.as_deref().filter(|c| !c.is_empty());
+    Ok((text, query, limit, range, cursor, only))
+}
+
+/// An account's message databases, full-text index and contact names,
+/// opened once so several searches can run against them.
+pub struct Searcher<'a> {
+    account: &'a Account,
+    store: Store<'a>,
+    dbs: Vec<Db>,
+    own: String,
+    index: Index,
+    entries: Vec<Entry>,
+    searched: &'static str,
+    shown_chats: BTreeMap<String, String>,
+}
+
+impl<'a> Searcher<'a> {
+    /// Opens `account`'s message databases and full-text index using `contact_db`.
+    pub fn open(
+        account: &'a Account,
+        contact_db: &'a Connection,
+        only: Option<&str>,
+    ) -> anyhow::Result<Searcher<'a>> {
+        let databases = account.databases()?;
+        let store = Store::open(account, contact_db)?;
+        let mut dbs = Vec::new();
+        for db in store.dbs() {
+            let chats = db.chats(store.contacts().chain(only));
+            dbs.push(Db { name: db.name().to_string(), stamp: db.stamp()?, chats });
+        }
+        if let Some(chat) = only
+            && store.holding(chat).is_empty()
+        {
+            return Err(anyhow!(wxread_messages::no_such_chat(chat, account.id())));
+        }
+        let own = store.own();
+        let (index, entries, searched) = if databases.iter().any(|d| d == MESSAGE_FTS_DB) {
+            let (index, entries) = index(&account.database(MESSAGE_FTS_DB)?, &dbs)?;
+            (index, entries, BY_INDEX)
+        } else {
+            (Index::default(), Vec::new(), BY_MESSAGE)
+        };
+        let shown_chats = Contacts::read(account.id(), contact_db)?.display_names();
+        Ok(Searcher { account, store, dbs, own, index, entries, searched, shown_chats })
+    }
+
+    /// What search answers for `asked` against the opened databases.
+    pub fn search(&self, asked: &Asked) -> anyhow::Result<Value> {
+        self.answer(parse(asked)?)
+    }
+
+    fn answer(
+        &self,
+        (text, query, limit, range, cursor, only): Parsed<'_>,
+    ) -> anyhow::Result<Value> {
+        let mut found = Vec::new();
+        // What the index found, each row read where it says, until a page's
+        // worth and one more is there: what it found past them is older.
+        for hit in self.index.hits(&query, self.entries.clone(), only, range, cursor.as_ref()) {
+            if found.len() > limit.get() {
+                break;
+            }
+            let Some(db) = self.store.dbs().iter().find(|db| db.name() == hit.db) else { continue };
+            let row = db.by_local_id(&hit.chat, hit.local_id)?;
+            if let Some(row) = row.filter(|r| hit.is(r)) {
+                found.push(Found { chat: hit.chat, row, matched: hit.matched });
+            }
+        }
+        // What the index does not hold, read message by message, newest first,
+        // until a page's worth and one more is found.
+        for (db, Db { name, chats, .. }) in self.store.dbs().iter().zip(&self.dbs) {
+            for chat in chats.iter().filter(|c| only.is_none_or(|o| o == *c)) {
+                let unindexed = Part {
+                    range,
+                    order: Order::NewestFirst,
+                    after: cursor.as_ref().map(|c| c.below_in(chat, name)),
+                    without: self.index.covered(chat, name),
+                };
+                found.extend(db.find(chat, &unindexed, limit.get() + 1, |row| {
+                    wxread_search::found(&query, &self.own, chat, row)
+                })?);
+            }
+        }
+        let page = wxread_search::page(found, range, cursor.as_ref(), limit);
+        let mut names: BTreeMap<String, Names> = BTreeMap::new();
+        // A voice message has no text to be found by, so no voice is on the
+        // page and the media databases are not read.
+        let (dir, voices) = (self.account.dir(), BTreeSet::new());
+        let mut messages = Vec::new();
+        for f in &page.found {
+            if !names.contains_key(&f.chat) {
+                names.insert(f.chat.clone(), self.store.names(&f.chat)?);
+            }
+            let chat_dir = wxread_media::chat_dir(&f.chat);
+            let held = |m: &Media, r: &Row| media::held(&dir, m, &chat_dir, r.server_id, &voices);
+            let shown = &names[&f.chat];
+            let chat_name = self.shown_chats.get(&f.chat).map(String::as_str);
+            messages.push(wxread_search::answer(f, &self.own, shown, chat_name, &held));
+        }
+        Ok(json!({
+            "account": self.account.id(),
+            "own_id": self.own,
+            "query": text,
+            "searched": self.searched,
+            "messages": messages,
+            "next": page.next.map(|n| n.text()),
+        }))
+    }
+}
+
+/// What search answers of `world`.
+pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
+    let parsed = parse(asked)?;
     let account =
         Account::open(world, asked.account.as_deref(), &[CONTACT_DB, MESSAGE_DBS, MESSAGE_FTS_DB])?;
-    let databases = account.databases()?;
     let contact_db = account.database(CONTACT_DB)?;
-    let store = Store::open(&account, &contact_db)?;
-    let mut dbs = Vec::new();
-    for db in store.dbs() {
-        let chats = db.chats(store.contacts().chain(only));
-        dbs.push(Db { name: db.name().to_string(), stamp: db.stamp()?, chats });
-    }
-    if let Some(chat) = only
-        && store.holding(chat).is_empty()
-    {
-        return Err(anyhow!(wxread_messages::no_such_chat(chat, account.id())));
-    }
-    let own = store.own();
-    let (index, entries, searched) = if databases.iter().any(|d| d == MESSAGE_FTS_DB) {
-        let (index, entries) = index(&account.database(MESSAGE_FTS_DB)?, &dbs)?;
-        (index, entries, BY_INDEX)
-    } else {
-        (Index::default(), Vec::new(), BY_MESSAGE)
-    };
-    let mut found = Vec::new();
-    // What the index found, each row read where it says, until a page's
-    // worth and one more is there: what it found past them is older.
-    for hit in index.hits(&query, entries, only, range, cursor.as_ref()) {
-        if found.len() > limit.get() {
-            break;
-        }
-        let Some(db) = store.dbs().iter().find(|db| db.name() == hit.db) else { continue };
-        let row = db.by_local_id(&hit.chat, hit.local_id)?;
-        if let Some(row) = row.filter(|r| hit.is(r)) {
-            found.push(Found { chat: hit.chat, row, matched: hit.matched });
-        }
-    }
-    // What the index does not hold, read message by message, newest first,
-    // until a page's worth and one more is found.
-    for (db, Db { name, chats, .. }) in store.dbs().iter().zip(&dbs) {
-        for chat in chats.iter().filter(|c| only.is_none_or(|o| o == *c)) {
-            let unindexed = Part {
-                range,
-                order: Order::NewestFirst,
-                after: cursor.as_ref().map(|c| c.below_in(chat, name)),
-                without: index.covered(chat, name),
-            };
-            found.extend(db.find(chat, &unindexed, limit.get() + 1, |row| {
-                wxread_search::found(&query, &own, chat, row)
-            })?);
-        }
-    }
-    let page = wxread_search::page(found, range, cursor.as_ref(), limit);
-    let mut names: BTreeMap<String, Names> = BTreeMap::new();
-    let shown_chats = Contacts::read(account.id(), &contact_db)?.display_names();
-    // A voice message has no text to be found by, so no voice is on the
-    // page and the media databases are not read.
-    let (dir, voices) = (account.dir(), BTreeSet::new());
-    let mut messages = Vec::new();
-    for f in &page.found {
-        if !names.contains_key(&f.chat) {
-            names.insert(f.chat.clone(), store.names(&f.chat)?);
-        }
-        let chat_dir = wxread_media::chat_dir(&f.chat);
-        let held = |m: &Media, r: &Row| media::held(&dir, m, &chat_dir, r.server_id, &voices);
-        let shown = &names[&f.chat];
-        let chat_name = shown_chats.get(&f.chat).map(String::as_str);
-        messages.push(wxread_search::answer(f, &own, shown, chat_name, &held));
-    }
-    Ok(json!({
-        "account": account.id(),
-        "own_id": own,
-        "query": text,
-        "searched": searched,
-        "messages": messages,
-        "next": page.next.map(|n| n.text()),
-    }))
+    Searcher::open(&account, &contact_db, parsed.5)?.answer(parsed)
 }
 
 /// Every table a database has, by name.
