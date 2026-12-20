@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14716,
-      "test_lines": 11669,
-      "tests": 455,
+      "test_lines": 11673,
+      "tests": 454,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8547,
@@ -943,12 +943,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-sqlcipher::tests::a_frame_past_the_last_commit_waits_for_its_commit",
-      "hash": "8f88b962ac9f85b6",
-      "reason": "asserts incremental WAL grow across an uncommitted frame, skipping already-read (even damaged) frames when the commit arrives, matching a full read, and returning Some(false) when no new commit arrived; a_wal_that_is_not_the_one_read_is_read_whole_again only checks WAL reset/corruption fallback returning None"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-crack::tests::verify_reports_only_the_key_that_built_the_page",
       "hash": "9ea7aaf82ec99d56",
       "reason": "proptest over random keys, salts, and bodies with single-bit key flips; verify_finds_the_key_of_each_database_among_the_captured checks only one fixed key and salt"
@@ -1489,7 +1483,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 700,
-      "test_seconds": 42.792
+      "test_seconds": 57.366
     }
   }
 }

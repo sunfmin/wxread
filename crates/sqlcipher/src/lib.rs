@@ -565,34 +565,37 @@ mod tests {
         assert_eq!(current, whole, "same pages and position as a full read");
         assert_eq!(current.grow(&key(), &damaged), Some(false));
         assert_eq!(current, whole, "no new commit");
-    }
-
-    #[test]
-    fn a_wal_that_is_not_the_one_read_is_read_whole_again() {
-        let new = sealed(&plain(2, 0x55));
-        let frames = [(2, 2, page(&new, 2)), (1, 2, page(&new, 1))];
-        let db = sealed(&plain(2, 0));
-        let first = read(&key(), &db, &wal(&frames, (1, 2))).unwrap();
-        let mut current = first.clone();
-        // A checkpoint, a shorter WAL, or none left.
+        // A checkpoint, a shorter WAL, or none left: must read whole again.
         let restarted = wal(&frames, (2, 3));
         let short = wal(&frames[..1], (1, 2));
-        assert_eq!(current.grow(&key(), &restarted), None);
-        assert_eq!(current.grow(&key(), &short), None);
-        assert_eq!(current.grow(&key(), &[]), None);
+        assert_eq!(current.grow(&key(), &restarted), None, "restarted WAL forces re-read");
+        assert_eq!(current.grow(&key(), &short), None, "shorter WAL forces re-read");
+        assert_eq!(current.grow(&key(), &[]), None, "removed WAL forces re-read");
         // One begun where there was none.
         let mut none = read(&key(), &db, &[]).unwrap();
-        assert_eq!(none.grow(&key(), &restarted), None);
-        assert_eq!(none.grow(&key(), &[]), Some(false));
-        assert_eq!(none.grow(&key(), &restarted[..20]), Some(false));
+        assert_eq!(none.grow(&key(), &restarted), None, "WAL appearing forces re-read");
+        assert_eq!(none.grow(&key(), &[]), Some(false), "still no WAL");
+        assert_eq!(
+            none.grow(&key(), &restarted[..20]),
+            Some(false),
+            "truncated WAL header when no WAL"
+        );
         // A header that is not a WAL's (its magic, or its checksum): no WAL.
         for at in [0, WAL_HEADER - 1] {
             let mut broken = restarted.clone();
             broken[at] ^= 1;
-            assert_eq!(read(&key(), &db, &broken).unwrap(), none);
-            assert_eq!(current.grow(&key(), &broken), None);
+            assert_eq!(
+                read(&key(), &db, &broken).unwrap(),
+                none,
+                "broken WAL header byte {at} reads as no WAL"
+            );
+            assert_eq!(
+                current.grow(&key(), &broken),
+                None,
+                "broken WAL header byte {at} forces re-read"
+            );
         }
-        assert_eq!(current, first, "a failed grow leaves the database read intact");
+        assert_eq!(current, whole, "a failed grow leaves the database read intact");
     }
 
     proptest! {
