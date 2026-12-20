@@ -9,9 +9,7 @@ use std::process::Command;
 use serde_json::{Value, json};
 
 use crate::common::World;
-use crate::synthetic::{
-    self, Account, Article, Contact, DATABASES, Group, Posted, Said, Saved,
-};
+use crate::synthetic::{self, Account, Article, Contact, DATABASES, Group, Posted, Said, Saved};
 use wxread_doctor::{DATA_DIR_FLAG, DATA_DIR_VAR, KEYS_FLAG, KEYS_VAR};
 use wxread_keys::Key;
 
