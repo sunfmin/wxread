@@ -241,23 +241,24 @@ fn a_recall_is_its_notice_and_the_accounts_own_is_its_own() {
             "{content}"
         );
     }
-}
-
-#[test]
-fn a_recall_has_the_id_of_the_message_recalled_when_wechat_keeps_it() {
+    // The recalled message's id when WeChat keeps it, `<replacemsg>` when
+    // `<content>` is absent, and 0 naming no message.
     let pushed = r#"<sysmsg type="revokemsg"><revokemsg><session>1@chatroom</session><oldmsgid>12</oldmsgid><msgid>34</msgid><newmsgid>8967088367583248018</newmsgid><replacemsg><![CDATA["Ann" 撤回了一条消息]]></replacemsg><content><![CDATA["Ann" 撤回了一条消息]]></content></revokemsg></sysmsg>"#;
     let p = parse("wxid_me", SYSTEM_XML, pushed, &[]);
-    assert_eq!(p.fields["recalled"], "8967088367583248018");
-    // Its text is the `<replacemsg>` when it has no `<content>`.
+    assert_eq!(p.fields["recalled"], "8967088367583248018", "pushed recall keeps newmsgid");
     let replaced = pushed.replace(r#"<content><![CDATA["Ann" 撤回了一条消息]]></content>"#, "");
     let p = parse("wxid_me", SYSTEM_XML, &replaced, &[]);
     assert_eq!(
         (p.kind, &p.fields["text"], p.named.as_deref()),
-        (Kind::Recall, &json!("\"Ann\" 撤回了一条消息"), Some("Ann"))
+        (Kind::Recall, &json!("\"Ann\" 撤回了一条消息"), Some("Ann")),
+        "replacemsg when no content"
     );
-    // 0 names no message.
     let zero = pushed.replace("8967088367583248018", "0");
-    assert_eq!(parse("wxid_me", SYSTEM_XML, &zero, &[]).fields["recalled"], Value::Null);
+    assert_eq!(
+        parse("wxid_me", SYSTEM_XML, &zero, &[]).fields["recalled"],
+        Value::Null,
+        "newmsgid 0 names no message"
+    );
 }
 
 #[test]
