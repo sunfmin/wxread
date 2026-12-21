@@ -1078,6 +1078,12 @@
       "test": "wxread-media::image::tests::a_kvcomm_files_name_holds_its_code",
       "hash": "07ca9b572324996e",
       "reason": "It checks kvcomm_code's edge cases (no digits, a non-digit start, another prefix, a code past u32, no second underscore) as a pure function; the CLI test only runs one well-formed name and a monitor file through a spawned wxread, so none of these assertions map, and folding them in would test a pure parser through a process."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-messages::proto::tests::what_is_not_protobuf_ends_the_reading",
+      "hash": "b46e927777d4144a",
+      "reason": "It checks malformed input (a varint that never ends, a field cut short, a length past the end) ends the reading empty; fields_are_found_by_number_through_others reads only well-formed messages, so none of its assertions map, and merging the two would hide which of reading and refusing failed."
     }
   ],
   "kept_files": [
