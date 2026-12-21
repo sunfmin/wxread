@@ -1072,6 +1072,12 @@
       "test": "wxread-articles::tests::articles_are_newest_first_and_each_on_one_page",
       "hash": "8463577003d240e0",
       "reason": "It pins the order of a page, newest first and among pushes of the same time by account then local id, and that a cursor's text parses back to the same place; the property paging_lists_every_article_once_in_order checks only that paging equals the whole list, whatever its order, so stating the order there would restate the sort, and folding the fixed case into the property would run it once per generated case."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::a_kvcomm_files_name_holds_its_code",
+      "hash": "07ca9b572324996e",
+      "reason": "It checks kvcomm_code's edge cases (no digits, a non-digit start, another prefix, a code past u32, no second underscore) as a pure function; the CLI test only runs one well-formed name and a monitor file through a spawned wxread, so none of these assertions map, and folding them in would test a pure parser through a process."
     }
   ],
   "kept_files": [
