@@ -1,0 +1,48 @@
+{
+  "tree": "d4c0e92b04d626da38e03cc3daf1ebdc2d58a144+331af5b14a5096b7",
+  "picker": "agy:221fb174-820f-4f27-972c-aa5cc155af6e:default",
+  "author": "agy:39ae2b9b-c156-5b1b-93ed-e481b018584e:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/silk/src/resampler.rs:438:36: replace + with * in Down2State::process",
+        "why": "Turns odd-sample indexing 2*k+1 into 2*k, which passes both the merged constant-8000 steady-level check and even-split full-vs-chunked equality.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/silk/src/resampler.rs:427:25: replace < with > in Down2State::process",
+        "why": "Inverts the output-length guard, which still passes when simple_resampler_by_two supplies exact-sized buffers unless another test checks oversized or undersized output buffers for down-by-two.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/silk/src/pitch.rs:40:26: replace + with - in decode_pitch",
+        "why": "With decode_pitch_shape deleted, negating the small stage-2 contour offset in the 8 kHz branch still yields valid positive lags that non-exact decode tests may not notice.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/silk/src/biquad.rs:30:48: replace + with - in biquad",
+        "why": "With biquad_smoke deleted and no remaining direct biquad unit test, flipping this addition to subtraction keeps outputs bounded without panicking so loose integration tests may miss it.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "crates/silk/src/math.rs:21:30: replace + with - in rshift_round",
+        "why": "Flips the shift==1 rounding branch by at most 2 LSB for odd inputs, surviving unless a remaining test strictly checks a shift==1 rounding result.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/messages/src/tests.rs:247: a_recall_has_the_id_of_the_message_recalled_when_wechat_keeps_it",
+      "crates/silk/src/biquad.rs:42: biquad_smoke",
+      "crates/silk/src/pitch.rs:55: decode_pitch_shape",
+      "crates/silk/src/resampler.rs:505: simple_resampler_down_by_two_keeps_a_steady_level"
+    ]
+  },
+  "added_lines": 20
+}

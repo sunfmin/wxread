@@ -72,3 +72,15 @@ pub(crate) fn inverse32_varq(b32: i32, qres: i32) -> i32 {
     let lshift = 61 - b_headrm - qres;
     shift_with_lshift(result, lshift)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rshift_round_by_one_rounds_odd_values_up() {
+        assert_eq!(rshift_round(3, 1), 2);
+        assert_eq!(rshift_round(-3, 1), -1);
+        assert_eq!(rshift_round(i32::MAX, 1), 1 << 30);
+    }
+}
