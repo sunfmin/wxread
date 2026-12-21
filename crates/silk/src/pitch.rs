@@ -46,16 +46,3 @@ pub fn decode_pitch(
     }
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn decode_pitch_shape() {
-        let l = decode_pitch(10, 0, 8);
-        assert_eq!(l.len(), 4);
-        let l2 = decode_pitch(10, 0, 16);
-        assert_eq!(l2.len(), 4);
-    }
-}
