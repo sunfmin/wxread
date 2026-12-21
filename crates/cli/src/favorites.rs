@@ -138,6 +138,7 @@ mod tests {
         let db = Connection::open_in_memory().unwrap();
         let why = row(&db, 1).unwrap_err().to_string();
         assert!(why.starts_with("favorite/favorite.db decrypted is not"), "{why}");
-        assert!(why.contains("no such table"), "{why}");
+        assert!(why.contains("(no such table: "), "{why}");
+        assert!(why.contains("https://github.com/sunfmin/wxread/issues"), "whom to tell: {why}");
     }
 }
