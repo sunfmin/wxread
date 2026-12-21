@@ -1,0 +1,12 @@
+{
+  "tree": "b68c358da89ab7a218289b6d3b17e7493f6f3d49+d1fba762150c532c",
+  "picker": "codex:01a29951-d83b-7380-b0f5-a389d9ac3688:default",
+  "author": "claude-code:e17b2b37-99e7-5d01-9571-1654ae565c8e:opus",
+  "none": "The favorites test requires the database prefix, parenthesized SQLite error and issue URL, so both constant replacements would fail it.",
+  "removed_tests": {
+    "rust": [
+      "crates/account/src/lib.rs:186: a_database_not_wechats_names_it_why_and_whom_to_tell"
+    ]
+  },
+  "added_lines": 0
+}
