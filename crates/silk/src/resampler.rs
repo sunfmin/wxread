@@ -507,6 +507,27 @@ mod tests {
             out[100..].iter().all(|&y| (y - 8_000).abs() <= 8),
             "down by two steady level: {out:?}"
         );
+
+        // Alternating even/odd samples cancel at Nyquist rather than repeating
+        // the even sample, and output-buffer bounds accept oversized buffers
+        // while rejecting undersized ones.
+        let mut alt = [0i16; 256];
+        for (i, sample) in alt.iter_mut().enumerate() {
+            *sample = if i % 2 == 0 { 8_000 } else { -8_000 };
+        }
+        let mut oversized = [0i16; 130];
+        let mut rs = SimpleResampler::new(24_000, 12_000).unwrap();
+        assert_eq!(rs.process(&alt, &mut oversized).unwrap(), 128);
+        assert!(
+            oversized[100..128].iter().all(|&y| y.abs() <= 8),
+            "down by two cancels alternating samples: {:?}",
+            &oversized[100..128]
+        );
+        let mut undersized = [0i16; 127];
+        assert_eq!(
+            SimpleResampler::new(24_000, 12_000).unwrap().process(&alt, &mut undersized),
+            Err(ResamplerError::OutputTooSmall)
+        );
     }
 
     /// By a fraction: the output it says it needs is what it answers.

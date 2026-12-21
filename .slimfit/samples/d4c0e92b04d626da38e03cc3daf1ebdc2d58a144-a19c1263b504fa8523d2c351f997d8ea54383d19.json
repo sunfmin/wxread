@@ -1,0 +1,39 @@
+{
+  "tip": "d4c0e92b04d626da38e03cc3daf1ebdc2d58a144",
+  "from": "a19c1263b504fa8523d2c351f997d8ea54383d19",
+  "pool": 6,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/favorites.rs:79:5: replace rows -> anyhow::Result<Vec<Row>> with Ok(vec![])",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:58:5: replace one -> anyhow::Result<Option<Row>> with Ok(None)",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:58:5: replace one -> anyhow::Result<Option<Row>> with Ok(Some(Default::default()))",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:28:5: replace run -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:79:5: replace rows -> anyhow::Result<Vec<Row>> with Ok(vec![Default::default()])",
+        "outcome": "unviable",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/file.rs:146:5: replace favorite -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      }
+    ]
+  }
+}

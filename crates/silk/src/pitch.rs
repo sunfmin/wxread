@@ -46,3 +46,16 @@ pub fn decode_pitch(
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_pitch_adds_stage2_and_stage3_contours() {
+        // 8 kHz uses CB_LAGS_STAGE2: min_lag = 16, lag = 26, contour 1 = [2, 1, 0, -1].
+        assert_eq!(decode_pitch(10, 1, 8), [28, 27, 26, 25]);
+        // 16 kHz uses CB_LAGS_STAGE3: min_lag = 32, lag = 42, contour 0 = [-9, -3, 3, 9].
+        assert_eq!(decode_pitch(10, 0, 16), [33, 39, 45, 51]);
+    }
+}
