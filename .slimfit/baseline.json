@@ -1078,6 +1078,12 @@
       "test": "wxread-messages::proto::tests::what_is_not_protobuf_ends_the_reading",
       "hash": "b46e927777d4144a",
       "reason": "It checks malformed input (a varint that never ends, a field cut short, a length past the end) ends the reading empty; fields_are_found_by_number_through_others reads only well-formed messages, so none of its assertions map, and merging the two would hide which of reading and refusing failed."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::plc::tests::a_reset_starts_the_pitch_lag_at_half_a_frame_as_the_sdk_does",
+      "hash": "dd5f8101dee43554",
+      "reason": "pins plc_reset setting pitch_l_q8 to half a frame (80/160/240) across 8, 16 and 24 kHz; the decode integration test only checks non-panicking on random packet 1 replacements (after valid frame 0) and cannot inspect internal DecoderState or assert the reset pitch lag"
     }
   ],
   "kept_files": [
