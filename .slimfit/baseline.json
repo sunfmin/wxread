@@ -1326,6 +1326,14 @@
       "commits_90d": 11,
       "commits_total": 11,
       "reason": "Private module of the vendored SILK decoder (kept as the reference port is, lib.rs): four methods (dec_init, decode_symbol, get_length_bits_and_bytes, check_after_decoding) hide the range arithmetic and normalization; its 90-day churn is idle tasks deleting unreachable guards (wxread#17, #90, #104), not callers fighting its interface, so a deeper interface would only move code away from the reference"
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/store.rs",
+      "prod_lines": 323,
+      "commits_90d": 5,
+      "commits_total": 5,
+      "reason": "Already deep: callers name a chat and a Part and are answered rows, a page or an answered message; the tables, Name2Id, the SQL and the media lookup stay inside. Its last five commits are what deepened it (moved out of messages, ask for a chat's rows not tables, dropped leaked helpers); no pass-through or leaked table name is left to move."
     }
   ],
   "kept_spans": [
