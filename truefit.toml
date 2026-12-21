@@ -275,7 +275,7 @@ check = ["test a_notes_items_name_their_files_by_its_message_and_say_whether_wec
 name = "every-person-is-id-and-display-name"
 says = "Every person, group, official account and chat an answer names is now `{id, display_name}`, the same shape in every command, and `wxread --help` says the rule once."
 source = "docs/adr/0014-every-person-an-answer-names-is-id-and-display-name.md:5"
-check = ["test a_remarked_contact_is_shown_by_the_remark_in_every_answer, chats_answers_exactly_the_keys_its_help_names, messages_answers_exactly_the_keys_its_help_names, search_answers_exactly_the_keys_its_help_names, favorites_answers_exactly_the_keys_its_help_names, moments_answers_exactly_the_keys_its_help_names"]
+check = ["test a_remarked_contact_is_shown_by_the_remark_in_every_answer, a_folder_is_listed_as_a_folder_named_as_wechat_names_it_with_what_reads_it, messages_answers_exactly_the_keys_its_help_names, search_answers_exactly_the_keys_its_help_names, favorites_answers_exactly_the_keys_its_help_names, moments_answers_exactly_the_keys_its_help_names"]
 
 [[promise]]
 name = "a-display-name-is-never-null"
