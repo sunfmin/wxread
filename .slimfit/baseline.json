@@ -1066,6 +1066,12 @@
       "test": "wxread::cli::search::without_wechats_index_every_message_is_read_and_the_same_are_found",
       "hash": "51835fbe575585a2",
       "reason": "Its setup is the account without WeChat's index; the other test's is the same account with it. Its assertions (searched is messages, the unindexed match text 'Crag topo\\nfor Saturday', a page filled by one chat of one database still says another follows, feed and whitespace read message by message) hold only without the index, so folding it in would change what the indexed test checks."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-articles::tests::articles_are_newest_first_and_each_on_one_page",
+      "hash": "8463577003d240e0",
+      "reason": "It pins the order of a page, newest first and among pushes of the same time by account then local id, and that a cursor's text parses back to the same place; the property paging_lists_every_article_once_in_order checks only that paging equals the whole list, whatever its order, so stating the order there would restate the sort, and folding the fixed case into the property would run it once per generated case."
     }
   ],
   "kept_files": [
