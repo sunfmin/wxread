@@ -275,8 +275,13 @@ fn an_account_without_a_favorites_database_has_none() {
     let mut account = Account::new(&world.data_dir(), "wxid_me_1a2b");
     account.contacts = vec![Contact("wxid_amy", "Amy", "")];
     account.write();
-    let json = world.run(&["favorites"], &[("WXREAD_KEYS", &account.all_keys())]).ok();
+    let keys = account.all_keys();
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    let json = world.run(&["favorites"], &env).ok();
     assert_eq!(json, json!({"account": "wxid_me_1a2b", "favorites": [], "next": null}));
+    let out = world.root.join("x").display().to_string();
+    let error = world.run(&["file", "get", "fav:1:img1", "--out", &out], &env).error();
+    assert!(error.contains("has no favorite 1"), "{error}");
 }
 
 #[test]

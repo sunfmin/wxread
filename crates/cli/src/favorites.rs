@@ -31,7 +31,7 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let Some(db) = database(&account)? else {
         return Ok(json!({ "account": account.id(), "favorites": [], "next": null }));
     };
-    let rows = rows(&db, None).map_err(sql_of(FAVORITE_DB))?;
+    let rows = rows(&db, None)?;
     let page = wxread_favorites::page(rows, cursor.as_ref(), limit);
     let names = crate::contacts::display_names(&account)?;
     let own = wxread_messages::names::account_id(account.id(), |id| names.contains_key(id));
@@ -52,10 +52,19 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     }))
 }
 
+/// The favorite `id` of `account`: None when the account has no favorites
+/// database or holds no favorite of that id.
+pub fn one(account: &Account, id: i64) -> anyhow::Result<Option<Row>> {
+    let Some(db) = database(account)? else {
+        return Ok(None);
+    };
+    Ok(rows(&db, Some(id))?.into_iter().next())
+}
+
 /// The favorites database, opened: None when the account has none, as
 /// one that never saved anything may not; a refusal naming how to get its
 /// key when the keys hold none of it.
-pub fn database(account: &Account) -> anyhow::Result<Option<Connection>> {
+fn database(account: &Account) -> anyhow::Result<Option<Connection>> {
     if !account.databases()?.iter().any(|d| d == FAVORITE_DB) {
         return Ok(None);
     }
@@ -66,11 +75,14 @@ pub fn database(account: &Account) -> anyhow::Result<Option<Connection>> {
 }
 
 /// Every favorite in `db`, or with `id` that one alone.
-pub fn rows(db: &Connection, id: Option<i64>) -> rusqlite::Result<Vec<Row>> {
-    let mut query = db.prepare(
-        "SELECT local_id, IFNULL(type, 0), IFNULL(update_time, 0), IFNULL(content, ''), fromusr, realchatname
-         FROM fav_db_item WHERE ?1 IS NULL OR local_id = ?1",
-    )?;
+fn rows(db: &Connection, id: Option<i64>) -> anyhow::Result<Vec<Row>> {
+    let sql = sql_of(FAVORITE_DB);
+    let mut query = db
+        .prepare(
+            "SELECT local_id, IFNULL(type, 0), IFNULL(update_time, 0), IFNULL(content, ''), fromusr, realchatname
+             FROM fav_db_item WHERE ?1 IS NULL OR local_id = ?1",
+        )
+        .map_err(&sql)?;
     query
         .query_map([id], |r| {
             Ok(Row {
@@ -81,13 +93,9 @@ pub fn rows(db: &Connection, id: Option<i64>) -> rusqlite::Result<Vec<Row>> {
                 from: r.get(4)?,
                 sender: r.get(5)?,
             })
-        })?
-        .collect()
-}
-
-/// The favorite `id` in `db`.
-pub fn row(db: &Connection, id: i64) -> anyhow::Result<Option<Row>> {
-    Ok(rows(db, Some(id)).map_err(sql_of(FAVORITE_DB))?.into_iter().next())
+        })
+        .and_then(Iterator::collect)
+        .map_err(sql)
 }
 
 /// What the help says of a favorite of `kind`: its object's fields, and
@@ -136,7 +144,7 @@ mod tests {
     #[test]
     fn a_favorites_database_without_wechats_tables_is_named_as_not_wechats() {
         let db = Connection::open_in_memory().unwrap();
-        let why = row(&db, 1).unwrap_err().to_string();
+        let why = rows(&db, Some(1)).unwrap_err().to_string();
         assert!(why.starts_with("favorite/favorite.db decrypted is not"), "{why}");
         assert!(why.contains("(no such table: "), "{why}");
         assert!(why.contains("https://github.com/sunfmin/wxread/issues"), "whom to tell: {why}");
