@@ -1060,6 +1060,12 @@
       "test": "wxread-messages::tests::a_join_has_who_joined_and_by_whom",
       "hash": "456383c706b72182",
       "reason": "it checks, in milliseconds through the pure crate, all four join template variants (multi-member invite, QR scan, account-plus-others, invited-by-me); a_removal_is_a_leave_and_a_rename_has_the_new_name checks leave and renamed on separate fixtures, so no assertion maps and merging would join unrelated message kinds and hide which behaviour failed, for 6 ms"
+    },
+    {
+      "suite": "rust",
+      "test": "wxread::cli::search::without_wechats_index_every_message_is_read_and_the_same_are_found",
+      "hash": "51835fbe575585a2",
+      "reason": "Its setup is the account without WeChat's index; the other test's is the same account with it. Its assertions (searched is messages, the unindexed match text 'Crag topo\\nfor Saturday', a page filled by one chat of one database still says another follows, feed and whitespace read message by message) hold only without the index, so folding it in would change what the indexed test checks."
     }
   ],
   "kept_files": [
