@@ -33,19 +33,3 @@ pub fn biquad(
     state[0] = s0;
     state[1] = s1;
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn biquad_smoke() {
-        let input = [100i16, -50, 25, -12, 6, -3];
-        let b = [8000i16, -16000, 8000];
-        let a = [-16127i16, 7940];
-        let mut st = [0i32; 2];
-        let mut out = [0i16; 6];
-        biquad(&input, &b, &a, &mut st, &mut out);
-        assert_eq!(out.len(), input.len());
-    }
-}

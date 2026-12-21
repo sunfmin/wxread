@@ -473,7 +473,8 @@ mod tests {
     }
 
     /// By two, up or down: each rate change answers as many samples as
-    /// its output holds, and stateful chunked processing matches a single call.
+    /// its output holds, stateful chunked processing matches a single call,
+    /// and down by two keeps a steady level once settled.
     #[test]
     fn simple_resampler_by_two() {
         for (len, out_len, split, from, to) in [
@@ -497,18 +498,15 @@ mod tests {
             assert_eq!(n0 + n1, out_len, "{from} -> {to} ({len}): chunked output len");
             assert_eq!(full, chunked, "{from} -> {to} ({len}): chunked matches full");
         }
-    }
 
-    /// Down by two keeps a steady level: once settled, a constant input
-    /// answers that same constant, every input sample weighing in.
-    #[test]
-    fn simple_resampler_down_by_two_keeps_a_steady_level() {
-        let x = vec![8_000i16; 256];
-        let mut out = vec![0i16; 128];
-        let mut rs = SimpleResampler::new(24_000, 12_000).unwrap();
-        rs.process(&x, &mut out).unwrap();
-        let settled = out[100..].iter();
-        assert!(settled.clone().all(|&y| (y - 8_000).abs() <= 8), "{out:?}");
+        // Down by two keeps a steady level: once settled, a constant input
+        // answers that same constant, every input sample weighing in.
+        let mut out = [0i16; 128];
+        SimpleResampler::new(24_000, 12_000).unwrap().process(&[8_000i16; 256], &mut out).unwrap();
+        assert!(
+            out[100..].iter().all(|&y| (y - 8_000).abs() <= 8),
+            "down by two steady level: {out:?}"
+        );
     }
 
     /// By a fraction: the output it says it needs is what it answers.
