@@ -1090,6 +1090,12 @@
       "test": "silk::gains::tests::dequant_smoke",
       "hash": "59a315fa570f32b5",
       "reason": "Checks all four gains are nonnegative for indices [10, 11, 12, 13] with previous index 5 and an unconditional first gain. decode_parameters_reads_some_symbols checks frame length from an all-0xff payload. Its decoded indices cannot stand in for the fixed inputs."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::math::tests::rshift_round_by_one_rounds_odd_values_up",
+      "hash": "38800e2a75d23b69",
+      "reason": "Pins a one-bit shift of 3, -3 and i32::MAX to 2, -1 and 1 << 30. simple_resampler_by_two shifts by 10 or 11 bits and checks filtered samples and lengths. Its input cannot exercise the one-bit branch."
     }
   ],
   "kept_files": [
