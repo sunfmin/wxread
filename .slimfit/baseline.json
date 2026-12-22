@@ -2,11 +2,11 @@
   "suites": {
     "rust": {
       "prod_lines": 14755,
-      "test_lines": 11690,
-      "tests": 448,
+      "test_lines": 11687,
+      "tests": 447,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8574,
+      "covered_lines": 8573,
       "uncovered_lines": 700
     }
   },
@@ -622,12 +622,6 @@
       "test": "wxread-leave::tests::a_plan_touches_nothing_and_each_group_is_planned",
       "hash": "5b11dc175b3e1a8e",
       "reason": "asserts Plan tries nothing and its outcomes; the other is a rehearsal's"
-    },
-    {
-      "suite": "rust",
-      "test": "wxread-leave::tests::a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
-      "hash": "e78df0844074125c",
-      "reason": "asserts Again twice then the stop's line and retry; the other asserts only that a late screen is refused"
     },
     {
       "suite": "rust",
@@ -1520,8 +1514,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 699,
-      "test_seconds": 26.819
+      "uncovered_lines": 700,
+      "test_seconds": 26.838
     }
   }
 }

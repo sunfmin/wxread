@@ -169,22 +169,32 @@ fn a_name_wrapped_onto_two_lines_is_read_whole() {
 }
 
 #[test]
-fn a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click() {
+fn an_empty_search_retries_then_refuses_even_a_late_chat() {
     // The search box does not hold the name: no paste landed. It is only
     // what was read: the matches listed, or none, decide.
-    let moves = walk(test_group(), &["search-empty", "search-empty", WAITED]);
-    assert_eq!(moves[1], Move::Again);
-    assert_eq!(moves[2], Move::Again);
-    let (acts, line) = stopped(&moves[0]);
-    assert!(acts.is_empty());
+    let mut path = Path::new(test_group(), RETRY, false);
+    let empty = screen("search-empty");
+    assert!(matches!(path.first(), Move::Then(_, Look::Search)), "start the search");
+    assert_eq!(path.seen(&empty), Move::Again, "first empty search");
+
+    // If time runs out after the first look, a late chat cannot restart the path.
+    let mut ended = path.clone();
+    ended.waited();
+    let late = ended.seen(&screen("chat"));
+    assert!(matches!(&late, Move::Stop(acts, _) if acts.is_empty()), "late chat: {late:?}");
+
+    assert_eq!(path.seen(&empty), Move::Again, "second empty search");
+    let timeout = path.waited();
+    let (acts, line) = stopped(&timeout);
+    assert!(acts.is_empty(), "search timeout: {acts:?}");
     assert!(
         line.starts_with(
             "stopped on the search's matches: the search lists no chat by a name like it (read there: QSearch)"
         ),
-        "{line}"
+        "empty search refusal: {line}"
     );
-    assert!(line.contains("nothing was clicked after it"), "{line}");
-    assert!(line.contains(&format!("`{RETRY}` again")), "{line}");
+    assert!(line.contains("nothing was clicked after it"), "no-click notice: {line}");
+    assert!(line.contains(&format!("`{RETRY}` again")), "retry command: {line}");
 }
 
 #[test]
@@ -490,17 +500,6 @@ fn no_leave_scrolls_the_chat_info_at_most_eight_times() {
     let (acts, line) = stopped(&last);
     assert!(acts.is_empty());
     assert!(line.starts_with("stopped on its chat info: no Leave in the chat info"), "{line}");
-}
-
-#[test]
-fn a_screen_after_the_path_ended_is_refused() {
-    let mut path = Path::new(test_group(), RETRY, false);
-    let _ = path.first();
-    let _ = path.seen(&screen("search-empty"));
-    let _ = path.waited();
-    let last = path.seen(&screen("chat"));
-    let (acts, _) = stopped(&last);
-    assert!(acts.is_empty());
 }
 
 #[test]
