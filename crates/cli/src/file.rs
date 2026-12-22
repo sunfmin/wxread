@@ -146,11 +146,7 @@ fn favorite(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     let id = FileId::parse(&asked.id)
         .ok_or_else(|| anyhow!(wxread_favorites::not_a_file_id(&asked.id)))?;
     let account = Account::open(world, asked.account.as_deref(), &[FAVORITE_DB])?;
-    let no_such = || anyhow!(wxread_favorites::no_such_file(&id, account.id()));
-    let row = crate::favorites::one(&account, id.favorite)?.ok_or_else(no_such)?;
-    let stored = wxread_favorites::stored(&row, &id.item)
-        .map_err(|kind| anyhow!(wxread_favorites::not_media(&id, kind)))?
-        .ok_or_else(no_such)?;
+    let stored = crate::favorites::stored(&account, &id)?;
     if asked.thumbnail && stored.thumbnail.is_none() {
         return Err(anyhow!(wxread_favorites::no_thumbnail(&id, stored.kind)));
     }

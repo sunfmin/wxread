@@ -1,12 +1,12 @@
 {
   "suites": {
     "rust": {
-      "prod_lines": 14755,
-      "test_lines": 11690,
-      "tests": 448,
+      "prod_lines": 14753,
+      "test_lines": 11685,
+      "tests": 446,
       "failures": 0,
       "test_seconds": 24.991,
-      "covered_lines": 8574,
+      "covered_lines": 8571,
       "uncovered_lines": 700
     }
   },
@@ -625,12 +625,6 @@
     },
     {
       "suite": "rust",
-      "test": "wxread-leave::tests::a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
-      "hash": "e78df0844074125c",
-      "reason": "asserts Again twice then the stop's line and retry; the other asserts only that a late screen is refused"
-    },
-    {
-      "suite": "rust",
       "test": "wxread-leave::tests::two_messages_of_the_same_text_are_found_one_above_the_other",
       "hash": "bc0af27fe984ac1c",
       "reason": "asserts in_order finds a repeated notice twice; the other is a dash and cursor on screens"
@@ -1081,9 +1075,21 @@
     },
     {
       "suite": "rust",
-      "test": "silk::plc::tests::a_reset_starts_the_pitch_lag_at_half_a_frame_as_the_sdk_does",
-      "hash": "dd5f8101dee43554",
-      "reason": "pins plc_reset setting pitch_l_q8 to half a frame (80/160/240) across 8, 16 and 24 kHz; the decode integration test only checks non-panicking on random packet 1 replacements (after valid frame 0) and cannot inspect internal DecoderState or assert the reset pitch lag"
+      "test": "silk::gains::tests::dequant_smoke",
+      "hash": "59a315fa570f32b5",
+      "reason": "Checks all four gains are nonnegative for indices [10, 11, 12, 13] with previous index 5 and an unconditional first gain. decode_parameters_reads_some_symbols checks frame length from an all-0xff payload. Its decoded indices cannot stand in for the fixed inputs."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::math::tests::rshift_round_by_one_rounds_odd_values_up",
+      "hash": "38800e2a75d23b69",
+      "reason": "Pins a one-bit shift of 3, -3 and i32::MAX to 2, -1 and 1 << 30. simple_resampler_by_two shifts by 10 or 11 bits and checks filtered samples and lengths. Its input cannot exercise the one-bit branch."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::pitch::tests::decode_pitch_adds_stage2_and_stage3_contours",
+      "hash": "7c4e2c9314ec4d18",
+      "reason": "Checks exact subframe lags for lag index 10 with contour 1 at 8 kHz and contour 0 at 16 kHz. The lost-packet test observes decoded audio at 24 kHz and cannot select those contours or see the four internal lags."
     }
   ],
   "kept_files": [
@@ -1334,6 +1340,14 @@
       "commits_90d": 5,
       "commits_total": 5,
       "reason": "Already deep: callers name a chat and a Part and are answered rows, a page or an answered message; the tables, Name2Id, the SQL and the media lookup stay inside. Its last five commits are what deepened it (moved out of messages, ask for a chat's rows not tables, dropped leaked helpers); no pass-through or leaked table name is left to move."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/silk/src/resampler.rs",
+      "prod_lines": 400,
+      "commits_90d": 6,
+      "commits_total": 6,
+      "reason": "SimpleResampler hides seven conversion modes, fixed-point filters, coefficients and history behind new, output_len_for_input and process. The decoder owns when a rate change resets that history. Tests use the same interface for sample values, chunk continuity, sizing and short buffers. All five edits since vendoring (ADR 0007) changed only tests."
     }
   ],
   "kept_spans": [
@@ -1502,8 +1516,8 @@
   ],
   "measured": {
     "rust": {
-      "uncovered_lines": 699,
-      "test_seconds": 42.852
+      "uncovered_lines": 701,
+      "test_seconds": 26.554
     }
   }
 }
