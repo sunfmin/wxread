@@ -1,8 +1,9 @@
 //! `wxread favorites`: reads what the account saved out of its favorites
 //! database and its contacts' names out of its contact database, looks for
 //! the files of the page's favorites where WeChat keeps them, and prints
-//! the page the favorites crate makes of them; and the one favorite whose
-//! file `wxread file get fav:<id>:<item>` writes.
+//! the page the favorites crate makes of them. For `wxread file get`,
+//! [`stored`] resolves an account and a favorite's file id to the item's
+//! kind and the paths of its file and optional thumbnail.
 
 use std::collections::BTreeSet;
 
@@ -10,7 +11,7 @@ use anyhow::anyhow;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use wxread_answer::Limit;
-use wxread_favorites::{Cursor, Row, Seen};
+use wxread_favorites::{Cursor, FileId, Row, Seen, Stored};
 use wxread_schema::{CONTACT_DB, FAVORITE_DB};
 
 use crate::account::{Account, sql_of};
@@ -52,13 +53,17 @@ pub fn run(world: &World, asked: &Asked) -> anyhow::Result<Value> {
     }))
 }
 
-/// The favorite `id` of `account`: None when the account has no favorites
-/// database or holds no favorite of that id.
-pub fn one(account: &Account, id: i64) -> anyhow::Result<Option<Row>> {
-    let Some(db) = database(account)? else {
-        return Ok(None);
-    };
-    Ok(rows(&db, Some(id))?.into_iter().next())
+/// Where WeChat stores the file named by `id` for this account.
+/// An absent database, favorite or item gives the same refusal. An item
+/// that carries no file is refused by kind. The caller checks which files
+/// WeChat has downloaded.
+pub fn stored(account: &Account, id: &FileId) -> anyhow::Result<Stored> {
+    let no_such = || anyhow!(wxread_favorites::no_such_file(id, account.id()));
+    let db = database(account)?.ok_or_else(no_such)?;
+    let row = rows(&db, Some(id.favorite))?.into_iter().next().ok_or_else(no_such)?;
+    wxread_favorites::stored(&row, &id.item)
+        .map_err(|kind| anyhow!(wxread_favorites::not_media(id, kind)))?
+        .ok_or_else(no_such)
 }
 
 /// The favorites database, opened: None when the account has none, as

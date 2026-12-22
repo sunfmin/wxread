@@ -289,13 +289,18 @@ fn keys_without_the_favorites_databases_name_it_and_how_to_get_it() {
     let world = World::new();
     let account = account(&world);
     let keys = account.keys(&[CONTACT_DB]);
-    let error = world.run(&["favorites"], &[("WXREAD_KEYS", &keys)]).error();
+    let env = [("WXREAD_KEYS", keys.as_str())];
+    let error = world.run(&["favorites"], &env).error();
     assert!(
         error.contains(FAVORITE_DB)
             && error.contains("Favorites (收藏)")
             && error.contains("sudo wxread keys"),
         "{error}"
     );
+    let out = world.root.join("out");
+    let get = ["file", "get", "fav:3:img1", "--out", out.to_str().unwrap()];
+    assert_eq!(world.run(&get, &env).error(), error, "the same missing key for one item");
+    assert!(!out.exists(), "no file written without the favorites key");
 }
 
 fn sha(bytes: &[u8]) -> String {

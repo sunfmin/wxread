@@ -168,7 +168,7 @@ A page of paragraphs, places, images and files written in WeChat (笔记), saved
 _Avoid_: memo, document, record
 
 **Item**:
-One part of a favorite or of a note sent into a chat, as WeChat keeps it in its data list: a chat history's messages, a note's paragraphs and images, or the one image or file a favorite is (docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md).
+One part of the data list WeChat keeps for a favorite or a note sent into a chat, such as a message in a chat history, a paragraph or an image. A favorite's file id names both the favorite and its item (docs/adr/0010-a-favorite-is-its-kind-and-its-files-are-named-by-its-items.md).
 _Avoid_: data item, element, entry
 
 **Image key**:
