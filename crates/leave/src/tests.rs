@@ -173,7 +173,12 @@ fn an_empty_search_retries_then_refuses_even_a_late_chat() {
     // The search box does not hold the name: no paste landed. It is only
     // what was read: the matches listed, or none, decide.
     let mut path = Path::new(test_group(), RETRY, false);
-    let empty = screen("search-empty");
+    let mut empty = screen("search-empty");
+    // The refusal must quote only the search box, even with text right on its edges.
+    empty.lines.extend([
+        Line { text: "First chat".into(), x: 52, y: TOP, w: 80, h: 16 },
+        Line { text: "Chat title".into(), x: LIST_TO, y: 14, w: 80, h: 16 },
+    ]);
     assert!(matches!(path.first(), Move::Then(_, Look::Search)), "start the search");
     assert_eq!(path.seen(&empty), Move::Again, "first empty search");
 
