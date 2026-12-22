@@ -318,16 +318,23 @@ pub fn plc_glue_frames(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::decoder::MIN_LPC_ORDER;
 
     #[test]
-    fn a_reset_starts_the_pitch_lag_at_half_a_frame_as_the_sdk_does() {
+    fn switching_rates_sets_the_lpc_order_frame_length_and_reset_lag() {
         // The SILK SDK seeds the lag a lost first frame is concealed with as
         // `SKP_RSHIFT(frame_length, 1)`, half a frame, not frame_length in Q8.
         let mut dec = DecoderState::default();
-        for (fs_khz, want) in [(8, 80), (16, 160), (24, 240)] {
+        for (fs_khz, order, frame, lag) in [
+            (8, MIN_LPC_ORDER, 160, 80),
+            (16, MAX_LPC_ORDER, 320, 160),
+            (24, MAX_LPC_ORDER, 480, 240),
+        ] {
             dec.set_fs(fs_khz);
+            assert_eq!(dec.lpc_order, order, "{fs_khz} kHz LPC order");
+            assert_eq!(dec.frame_length, frame, "{fs_khz} kHz frame length");
             plc_reset(&mut dec);
-            assert_eq!(dec.s_plc.pitch_l_q8, want, "{fs_khz} kHz");
+            assert_eq!(dec.s_plc.pitch_l_q8, lag, "{fs_khz} kHz reset pitch lag");
         }
     }
 }

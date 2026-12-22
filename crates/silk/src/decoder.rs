@@ -214,19 +214,3 @@ impl DecoderState {
         assert!(self.frame_length > 0 && self.frame_length <= MAX_FRAME_LENGTH);
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn set_fs_switches_orders() {
-        let mut s = DecoderState::default();
-        s.set_fs(8);
-        assert_eq!(s.lpc_order, MIN_LPC_ORDER);
-        assert_eq!(s.frame_length, 160);
-        s.set_fs(16);
-        assert_eq!(s.lpc_order, MAX_LPC_ORDER);
-        assert_eq!(s.frame_length, 320);
-    }
-}

@@ -2,8 +2,8 @@
   "suites": {
     "rust": {
       "prod_lines": 14755,
-      "test_lines": 11687,
-      "tests": 447,
+      "test_lines": 11680,
+      "tests": 446,
       "failures": 0,
       "test_seconds": 24.991,
       "covered_lines": 8573,
@@ -1075,12 +1075,6 @@
     },
     {
       "suite": "rust",
-      "test": "silk::plc::tests::a_reset_starts_the_pitch_lag_at_half_a_frame_as_the_sdk_does",
-      "hash": "dd5f8101dee43554",
-      "reason": "pins plc_reset setting pitch_l_q8 to half a frame (80/160/240) across 8, 16 and 24 kHz; the decode integration test only checks non-panicking on random packet 1 replacements (after valid frame 0) and cannot inspect internal DecoderState or assert the reset pitch lag"
-    },
-    {
-      "suite": "rust",
       "test": "silk::gains::tests::dequant_smoke",
       "hash": "59a315fa570f32b5",
       "reason": "Checks all four gains are nonnegative for indices [10, 11, 12, 13] with previous index 5 and an unconditional first gain. decode_parameters_reads_some_symbols checks frame length from an all-0xff payload. Its decoded indices cannot stand in for the fixed inputs."
@@ -1515,7 +1509,7 @@
   "measured": {
     "rust": {
       "uncovered_lines": 700,
-      "test_seconds": 26.838
+      "test_seconds": 26.435
     }
   }
 }
