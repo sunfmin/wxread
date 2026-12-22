@@ -1,0 +1,30 @@
+{
+  "tree": "049df0eb966b9bda34e9b334fe19d8cf86fe234a+abec91a05d59efcc",
+  "picker": "agy:3c8c504d-aacb-49f3-8bbd-a1f5577a80e6:default",
+  "author": "codex:68a5e624-b963-591e-b1e3-c61d0da10ca0:default",
+  "picks": {
+    "rust": [
+      {
+        "name": "crates/leave/src/lib.rs:721:49: replace < with <= in Path::searched",
+        "why": "The merged empty-search test exercises Path::searched's compound bounds check without pinning the exact first equality boundary, so relaxing < to <= is likely to survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "crates/leave/src/lib.rs:721:62: replace < with <= in Path::searched",
+        "why": "The merged empty-search test exercises Path::searched's compound bounds check without pinning the exact second equality boundary, so relaxing < to <= is likely to survive.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      }
+    ]
+  },
+  "removed_tests": {
+    "rust": [
+      "crates/leave/src/tests.rs:172: a_search_listing_nothing_yet_is_looked_at_again_then_stops_with_no_click",
+      "crates/leave/src/tests.rs:496: a_screen_after_the_path_ended_is_refused",
+      "crates/silk/src/decoder.rs:223: set_fs_switches_orders",
+      "crates/silk/src/plc.rs:323: a_reset_starts_the_pitch_lag_at_half_a_frame_as_the_sdk_does"
+    ]
+  },
+  "added_lines": 9
+}

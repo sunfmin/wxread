@@ -1,0 +1,19 @@
+{
+  "tip": "049df0eb966b9bda34e9b334fe19d8cf86fe234a",
+  "from": "ffaaacea9d27acb5fbec2ba845a17d7108dcc1e1",
+  "pool": 2,
+  "drawn": {
+    "rust": [
+      {
+        "name": "crates/cli/src/file.rs:146:5: replace favorite -> anyhow::Result<Value> with Ok(Default::default())",
+        "outcome": "killed",
+        "at": "2:5"
+      },
+      {
+        "name": "crates/cli/src/favorites.rs:61:5: replace stored -> anyhow::Result<Stored> with Ok(Default::default())",
+        "outcome": "unviable",
+        "at": "2:5"
+      }
+    ]
+  }
+}
