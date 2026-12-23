@@ -346,7 +346,7 @@ fn every_kind_has_its_name_and_types_name_their_kinds() {
 }
 
 #[test]
-fn a_cursor_wxread_did_not_write_is_refused_with_its_fix() {
+fn a_favorites_cursor_wxread_did_not_write_is_refused_with_its_fix() {
     for text in ["", "x", "1", "1:", "x:1", "1:y"] {
         assert!(Cursor::parse(text).unwrap_err().contains("leave --cursor out"), "{text}");
     }
