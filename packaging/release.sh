@@ -20,14 +20,20 @@
 #                             home; <text> checks that text instead.
 #   release.sh cut <vX.Y.Z>   writes X.Y.Z to Cargo.toml (and Cargo.lock) and
 #                             commits it, tags it v<X.Y.Z>, builds it, pushes
-#                             the tag and runs the tap's release.yml. Waits
-#                             for both that run and the tag's release.yml here
-#                             (RELEASE_WAIT_LIMIT seconds from the cut's start,
-#                             default 2400). Retries a missing runner on the
-#                             same tag within that limit. On failure cancels
-#                             outstanding runs and deletes the tag here and on
-#                             origin, with its GitHub release if one was made.
-#                             Publishes nothing from this host.
+#                             the tag and waits for the release.yml it starts
+#                             here; once that is green, runs the tap's and
+#                             waits for it (RELEASE_WAIT_LIMIT seconds for all,
+#                             from the cut's start, default 2700). A run that
+#                             failed as GitHub gave it no runner is run again
+#                             on the same tag within that limit. On failure
+#                             cancels the outstanding run and deletes the tag
+#                             here and on origin, with its GitHub release if
+#                             one was made. The tap then holds nothing of this
+#                             version, unless it was the tap's own run that
+#                             failed or was late after publishing (its mirror
+#                             comes last): that stays, and the next cut
+#                             publishes over it. Publishes nothing from this
+#                             host.
 #
 # DIST names the directory `cut` builds into, dist/ by default.
 set -eu
@@ -249,13 +255,18 @@ annotations() {
     done
 }
 
-# The tap retries only if nothing ran. Here a single matrix job can lack
-# a runner even when the others built. A skipped publish doesn't count.
+# missing_runner <repo> <jobs>: a run that failed did so only as GitHub gave it
+# no runner. The tap's: nothing ran. This repo's: one job of the matrix can
+# lack a runner when the others built, and GitHub calls that job cancelled or
+# failure; a job that failed on a runner would fail again.
 missing_runner() {
     if [ "$1" = "$TAP" ]; then
         [ -n "$2" ] && ! echo "$2" | grep -Eqv ' (0|null) 0$'
     else
-        echo "$2" | grep -q ' failure 0 0$'
+        echo "$2" | awk '$2 == "success" || $2 == "skipped" { next }
+            ($2 == "cancelled" || $2 == "failure") && $3 == "0" && $4 == "0" { lost = 1; next }
+            { failed = 1 }
+            END { exit !(lost && !failed) }'
     fi
 }
 
@@ -264,83 +275,88 @@ in_time() {
     [ $(($(date +%s) - started)) -lt "$limit" ]
 }
 
-# Save the last id before dispatch, even if gh fails. Until a newer run
-# appears, keep polling both repos without acting on that failure again.
+# dispatch: runs $repo's release.yml for the tag. The last run's id is kept
+# first, even if gh fails: until a newer run appears, that one's failure is
+# not acted on again.
 dispatch() {
-    if [ "$1" = "$TAP" ]; then
-        tap_before=${tap_run%% *} tap_run=''
+    before=${current%% *} current=''
+    if [ "$repo" = "$TAP" ]; then
         gh workflow run release.yml -R "$TAP" -f "repo=$NAME" -f "tag=$tag"
     else
-        slug_before=${slug_run%% *} slug_run=''
         gh workflow run release.yml -R "$SLUG" -f "tag=$tag"
     fi
 }
 
-# poll <repo> <before> <last>: keep a known run through a failed read.
+# poll: the run now, or $current when it cannot be read.
 poll() {
-    case "$3" in *" completed success") echo "$3"; return ;; esac
-    found=$(latest_run "$1" "$2") || {
-        echo "release: gh run list -R $1 failed; trying again" >&2
+    found=$(latest_run "$repo" "$before") || {
+        echo "release: gh run list -R $repo failed; trying again" >&2
         found=
     }
-    if [ -n "$found" ] && [ "${found%% *}" != "${3%% *}" ]; then
-        echo "release: waiting for https://github.com/$1/actions/runs/${found%% *}" >&2
+    if [ -n "$found" ] && [ "${found%% *}" != "${current%% *}" ]; then
+        echo "release: waiting for https://github.com/$repo/actions/runs/${found%% *}" >&2
     fi
-    echo "${found:-$3}"
+    echo "${found:-$current}"
 }
 
-# check_run <repo> <run>: leave waiting set until both runs succeed.
+# check_run: $current is not green: runs it again when it had no runner, and
+# fails the cut when it failed otherwise or the limit is up.
 check_run() {
-    run=${2%% *} state=${2#* }
-    [ "$state" != "completed success" ] || return 0
-    waiting=yes
+    run=${current%% *} state=${current#* }
     case "$state" in
     completed*)
-        ran=$(run_jobs "$1" "$run")
-        annotations "$1" "$ran" >&2
-        if [ "$state" = "completed failure" ] && missing_runner "$1" "$ran"; then
+        ran=$(run_jobs "$repo" "$run")
+        annotations "$repo" "$ran" >&2
+        if [ "$state" = "completed failure" ] && missing_runner "$repo" "$ran"; then
             lost="${lost:-; GitHub gave no runner to run} $run"
             if in_time; then
-                echo "release: a job in $1 run $run had no runner: running it again" >&2
-                dispatch "$1"
+                echo "release: a job in $repo run $run had no runner: running it again" >&2
+                dispatch
                 return
             fi
         fi
-        echo "release: run $run of $1 $tag ended '$state'$lost" >&2
-        gh run view "$run" -R "$1" --log-failed >&2 || true
+        echo "release: run $run of $repo $tag ended '$state'$lost" >&2
+        gh run view "$run" -R "$repo" --log-failed >&2 || true
         exit 1
         ;;
     esac
     in_time || {
         if [ -n "$run" ]; then
-            echo "release: run $run of $1 $tag still '$state' after ${limit}s: gh run view $run -R $1$lost" >&2
+            echo "release: run $run of $repo $tag still '$state' after ${limit}s: gh run view $run -R $repo$lost" >&2
         else
-            echo "release: no release.yml run of $NAME $tag in $1 after ${limit}s$lost" >&2
+            echo "release: no release.yml run of $NAME $tag in $repo after ${limit}s$lost" >&2
         fi
         exit 1
     }
 }
 
-# cancel_run <repo> <before> <run>: the push or dispatch can have taken
-# effect even if the cut failed before we saw the run.
+# wait_green: until $repo's run newer than $before is green.
+wait_green() {
+    while current=$(poll) && [ "${current#* }" != "completed success" ]; do
+        check_run
+        sleep 15
+    done
+}
+
+# cancel_run: the push or dispatch can have taken effect even if the cut
+# failed before we saw the run.
 cancel_run() {
-    current=$3
     for attempt in 1 2 3; do
         [ -z "$current" ] || break
         [ "$attempt" = 1 ] || sleep 5
-        current=$(latest_run "$1" "$2") || current=
+        current=$(latest_run "$repo" "$before") || current=
     done
     case "$current" in
     *" completed "*) return ;;
-    '') echo "release: no release.yml run of $NAME $tag in $1 found to cancel" >&2; return ;;
+    '') echo "release: no release.yml run of $NAME $tag in $repo found to cancel" >&2; return ;;
     esac
     run=${current%% *}
-    gh run cancel "$run" -R "$1" >/dev/null ||
-        echo "release: could not cancel run $run: gh run cancel $run -R $1" >&2
+    gh run cancel "$run" -R "$repo" >/dev/null ||
+        echo "release: could not cancel run $run: gh run cancel $run -R $repo" >&2
 }
 
 # end_cut, on the cut's exit: on success the tag stays, for factorium's tag
-# step to find on HEAD. Otherwise cancel outstanding runs before deleting
+# step to find on HEAD. Otherwise cancel the outstanding run before deleting
 # the tag here and on origin. A tag we pushed takes its GitHub release
 # with it, deleted first: one left on a deleted tag becomes a draft,
 # which the tap's token cannot see, and the next cut's mirror waits for it.
@@ -348,8 +364,7 @@ end_cut() {
     status=$?
     [ "$status" -ne 0 ] || return 0
     if [ "$pushed" = yes ]; then
-        cancel_run "$TAP" "$tap_before" "$tap_run"
-        cancel_run "$SLUG" "$slug_before" "$slug_run"
+        cancel_run
         if gh release view "$tag" -R "$SLUG" >/dev/null 2>&1; then
             gh release delete "$tag" -R "$SLUG" --yes ||
                 echo "release: could not delete $SLUG's release $tag: gh release delete $tag -R $SLUG --yes" >&2
@@ -383,9 +398,10 @@ esac
 check_tag "$2"
 tag=$2
 started=$(date +%s)
-# Room for the build, two runs GitHub gives no runner (it gives up after about
-# 900s) and a green one (about 200s).
-limit=${RELEASE_WAIT_LIMIT:-2400}
+# Room for the build (29s warm), a green run here (about 250s) and then the
+# tap's (281s, its mirror included), and two runs GitHub gives no runner (it
+# gives up after 900 to 1010s). factorium.toml's [cut] limit is over it.
+limit=${RELEASE_WAIT_LIMIT:-2700}
 # lost: what a cut that fails adds to its reason once a run got no runner.
 tagged='' pushed='' lost=''
 trap end_cut EXIT
@@ -400,20 +416,17 @@ git tag -a "$tag" -m "$tag"
 tagged=yes
 # Built here first: a tag goes out only on a commit that builds at its version.
 build "${tag#v}" "$DIST"
-# Ignore runs from earlier cuts of this same tag.
-tap_run=$(latest_run "$TAP")
-slug_run=$(latest_run "$SLUG")
-slug_before=${slug_run%% *} slug_run=''
+# $repo is the one whose run is waited for, $current that run as latest_run
+# says it, $before the last one of an earlier cut of this same tag.
+tap_before=$(latest_run "$TAP")
+before=$(latest_run "$SLUG")
+before=${before%% *} repo=$SLUG current=''
 git push --quiet origin "refs/tags/$tag"
 pushed=yes
-dispatch "$TAP"
-while :; do
-    slug_run=$(poll "$SLUG" "$slug_before" "$slug_run")
-    tap_run=$(poll "$TAP" "$tap_before" "$tap_run")
-    waiting=''
-    check_run "$SLUG" "$slug_run"
-    check_run "$TAP" "$tap_run"
-    [ "$waiting" = yes ] || break
-    sleep 15
-done
+wait_green
+# Only now: what the tap publishes, Homebrew offers, and a run here that
+# fails takes the tag back.
+repo=$TAP current=$tap_before
+dispatch
+wait_green
 echo "release: $NAME $tag is published ($(($(date +%s) - started))s)"

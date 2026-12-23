@@ -3,6 +3,8 @@
 # the tag's GitHub release, before the tag, so a retry starts from no release
 # (one left on a deleted tag becomes a draft the tap's token cannot see, and
 # the retry's mirror waits for it); one that pushed nothing deletes neither.
+# And what it does with this repo's run: again when GitHub gave a job no
+# runner, else no, and no tap run before it is green.
 # git, gh and the build's tools are stubbed, on a copy of the script in a
 # scratch repository.
 set -euo pipefail
@@ -13,9 +15,12 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 
 # Every stub logs its call to $STUB_DIR/calls. gh keeps the release as the
-# file $STUB_DIR/release, and gives the tap's release.yml run 7 once it was
-# dispatched. It fails after wxread's run 8 succeeds, or both are still
-# outstanding at the timeout. STUB_OUTCOME=fail fails cargo.
+# file $STUB_DIR/release, and gives wxread's release.yml run 8 once the tag is
+# pushed, run 9 once dispatched, and the tap's run 7 once dispatched.
+# STUB_OUTCOME: ok, run 8 is green and the tap's fails; timeout, run 8 stays
+# queued; lost, run 8 failed with a job no runner took, all else is green;
+# cancelled, someone cancelled run 8 with that job waiting; ran, run 8 failed
+# on a runner; fail, cargo fails.
 mkdir "$work/bin"
 stub() {
   # shellcheck disable=SC2016 # the stub expands it
@@ -23,22 +28,40 @@ stub() {
   chmod +x "$work/bin/$1"
 }
 stub git <<'STUB'
+[ "$1" != push ] || touch "$STUB_DIR/pushed"
+STUB
+stub sleep <<'STUB'
 exit 0
 STUB
 stub gh <<'STUB'
 case "$1 $2" in
-  "workflow run") touch "$STUB_DIR/dispatched" ;;
+  "workflow run") touch "$STUB_DIR/dispatched-${5#*/}" ;;
   "run list")
-    [ -f "$STUB_DIR/dispatched" ] || exit 0
     case "$4 $STUB_OUTCOME" in
-      "sunfmin/wxread timeout") echo "8 queued " ;;
-      "sunfmin/homebrew-tap timeout") echo "7 in_progress " ;;
-      sunfmin/wxread*) echo "8 completed success" ;;
-      sunfmin/homebrew-tap*) echo "7 completed failure" ;;
+      sunfmin/homebrew-tap*)
+        [ -f "$STUB_DIR/dispatched-homebrew-tap" ] || exit 0
+        [ "$STUB_OUTCOME" = lost ] && echo "7 completed success" || echo "7 completed failure" ;;
+      *)
+        [ -f "$STUB_DIR/pushed" ] || exit 0
+        [ ! -f "$STUB_DIR/dispatched-wxread" ] || { echo "9 completed success"; exit 0; }
+        case "$STUB_OUTCOME" in
+          timeout) echo "8 queued " ;;
+          lost | ran) echo "8 completed failure" ;;
+          cancelled) echo "8 completed cancelled" ;;
+          *) echo "8 completed success" ;;
+        esac ;;
     esac ;;
   "release view") [ -f "$STUB_DIR/release" ] ;;
   "release delete") [ -f "$STUB_DIR/release" ] && rm "$STUB_DIR/release" ;;
-  api*) case $2 in */jobs) echo "1 failure 5 3" ;; esac ;;
+  api*)
+    case "$2 $STUB_OUTCOME" in
+      # As GitHub answered for a run whose macos-arm64 got no runner.
+      */jobs\ lost | */jobs\ cancelled)
+        echo "158758059322 cancelled 0 0"
+        for job in 1 2 3 4 5; do echo "$job success $job 10"; done
+        echo "158769171112 skipped null 0" ;;
+      */jobs*) echo "1 failure 5 3" ;;
+    esac ;;
 esac
 STUB
 stub rustup <<'STUB'
@@ -65,10 +88,12 @@ stub ruby <<'STUB'
 exit 0
 STUB
 
-# try_cut <name> <release before: none|yes> <outcome: ok|fail|timeout>: release.sh cut
-# v1.2.3, which must fail, its calls in $work/<name>/calls.
+# try_cut <name> <release before: none|yes> <STUB_OUTCOME> [limit]: release.sh
+# cut v1.2.3 within limit seconds (0), its calls in $work/<name>/calls. It must
+# fail, but for lost.
 try_cut() {
-  local dir=$work/$1
+  local dir=$work/$1 ended=failed must=failed
+  [ "$3" != lost ] || must=succeeded
   mkdir -p "$dir/repo/packaging" "$dir/repo/crates/cli"
   cp "$here/release.sh" "$dir/repo/packaging/"
   printf '[workspace.package]\nversion = "1.2.3"\n' >"$dir/repo/Cargo.toml"
@@ -76,9 +101,10 @@ try_cut() {
   : >"$dir/calls"
   [ "$2" = none ] || touch "$dir/release"
   if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_OUTCOME=$3 \
-    RELEASE_WAIT_LIMIT=0 DIST=$dir/dist "$dir/repo/packaging/release.sh" cut v1.2.3 >"$dir/out" 2>&1; then
-    fail "$1" "the cut succeeded: $(cat "$dir/out")"
+    RELEASE_WAIT_LIMIT=${4:-0} DIST=$dir/dist "$dir/repo/packaging/release.sh" cut v1.2.3 >"$dir/out" 2>&1; then
+    ended=succeeded
   fi
+  [ "$ended" = "$must" ] || fail "$1" "the cut $ended: $(cat "$dir/out")"
 }
 
 # line <name> <call>: the number of the call's line in the log, or nothing.
@@ -117,16 +143,36 @@ else
   echo "ok   $name"
 fi
 
-name="a timeout cancels both the tap and wxread before deleting the tag"
+name="a timeout cancels wxread's run before deleting the tag, the tap not begun"
 try_cut "$name" none timeout
-tap=$(line "$name" "gh run cancel 7 -R sunfmin/homebrew-tap")
 slug=$(line "$name" "gh run cancel 8 -R sunfmin/wxread")
 t=$(line "$name" "$delete_tag")
-if (( tap > 0 && slug > 0 && tap < t && slug < t )); then
+if (( slug > 0 && slug < t )) && ! grep -q '^gh workflow run' "$work/$name/calls"; then
   echo "ok   $name"
 else
   fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
 fi
+
+name="a run with a job no runner took is run again on its tag, then the tap's"
+try_cut "$name" none lost 60
+dispatched=$(grep '^gh workflow run' "$work/$name/calls" || true)
+if [ "$dispatched" = "gh workflow run release.yml -R sunfmin/wxread -f tag=v1.2.3
+gh workflow run release.yml -R sunfmin/homebrew-tap -f repo=wxread -f tag=v1.2.3" ] &&
+  [ -z "$(line "$name" "$delete_tag")" ]; then
+  echo "ok   $name"
+else
+  fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
+fi
+
+for outcome in cancelled ran; do
+  name="a run that ended '$outcome' is not run again, and the tap has none"
+  try_cut "$name" none "$outcome" 60
+  if [ -z "$(line "$name" "$delete_tag")" ] || grep -q '^gh workflow run' "$work/$name/calls"; then
+    fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
+  else
+    echo "ok   $name"
+  fi
+done
 
 [ "$failures" -eq 0 ] || {
   echo "release-test: $failures failed" >&2
