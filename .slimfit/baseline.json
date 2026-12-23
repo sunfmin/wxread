@@ -1090,6 +1090,12 @@
       "test": "silk::pitch::tests::decode_pitch_adds_stage2_and_stage3_contours",
       "hash": "7c4e2c9314ec4d18",
       "reason": "Checks exact subframe lags for lag index 10 with contour 1 at 8 kHz and contour 0 at 16 kHz. The lost-packet test observes decoded audio at 24 kHz and cannot select those contours or see the four internal lags."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-leave::tests::an_empty_search_retries_then_refuses_even_a_late_chat",
+      "hash": "b95a2a7038efc345",
+      "reason": "It asserts that an empty search is looked at again (Move::Again, twice), that a path whose patience ran out refuses a chat seen late, and that the refusal quotes only the search box and names the retry; the other test's screen lists internet results and it asserts that they are quoted and not taken for a chat. The two screens conflict (matches listed, none listed), and one test of both would hide which failed."
     }
   ],
   "kept_files": [
