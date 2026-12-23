@@ -11,13 +11,14 @@ fast_limit = 300
 regenerated = [".slimfit/baseline.json", ".docfit/baseline.json"]
 
 # A release is the tap's (README, "Cutting a release"): release.sh commits the
-# version, builds both arches here (29s warm), pushes the tag and waits for
-# sunfmin/homebrew-tap's release.yml, which signs and notarizes it (release.sh
-# waits at most 2400s from its start).
+# version, builds both arches here (29s warm), pushes the tag, waits for this
+# repo's release.yml and then for sunfmin/homebrew-tap's, which signs and
+# notarizes it (release.sh waits at most 2700s from its start, and says there
+# what that has room for; the 300s over it are for taking a failed cut back).
 [cut]
 steps = ["packaging/release.sh cut $FACTORIUM_VERSION"]
 formula = "sunfmin/tap/wxread"
-limit = 2700
+limit = 3000
 
 # slimfit's, truefit's and docfit's tasks and an unbiased sample of landed
 # changes' mutants (`slimfit help sample`), filed as issues while the host is

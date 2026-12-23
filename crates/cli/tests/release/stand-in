@@ -1,9 +1,10 @@
 #!/bin/sh
 # A stand-in, by the name it is run as, for gh, rustup, cargo, lipo, ruby,
 # arch and sleep in tests/release.rs: each logs its argv to $FAKE_ARGV_LOG.
-# The tap's runs are 42, 43 and on, their states from views. wxread's
-# push is 52, its retry 53. FAKE_LOST names runs with a job given no
-# runner. Apply gh's --jq to the JSON. Like gh, on a failed first read
+# The tap's runs are 42, 43 and on, their states from views, their
+# dispatch's exit FAKE_DISPATCH. wxread's push is 52, there once origin has
+# the tag, its retry 53. FAKE_LOST names runs with a job given no runner.
+# Apply gh's --jq to the JSON. Like gh, on a failed first read
 # of a run's jobs, put the error body on stdout.
 set -eu
 name=$(basename "$0")
@@ -20,7 +21,9 @@ query() {
     jq -r "$2"
 }
 case "$name $*" in
-"gh workflow run"*"sunfmin/homebrew-tap"*) echo run >>"$FAKE_STATE/dispatched" ;;
+"gh workflow run"*"sunfmin/homebrew-tap"*)
+    echo run >>"$FAKE_STATE/dispatched"
+    exit "${FAKE_DISPATCH:-0}" ;;
 "gh workflow run"*"sunfmin/wxread"*)
     [ ! -e "$FAKE_STATE/retry" ] || exit 1
     printf '%s\n' hidden 'queued ' 'in_progress ' 'completed success' >"$FAKE_STATE/retry" ;;
@@ -36,7 +39,7 @@ JSON
 "gh run list -R sunfmin/wxread --workflow release.yml "*)
     runs='{"databaseId":51,"displayTitle":"release v1.2.3","status":"completed","conclusion":"failure"},
           {"databaseId":99,"displayTitle":"release v1.2.4","status":"completed","conclusion":"failure"}'
-    if [ -e "$FAKE_STATE/dispatched" ]; then
+    if [ -n "$(git ls-remote origin refs/tags/v1.2.3)" ]; then
         runs="$runs,{\"databaseId\":52,\"event\":\"push\",\"headBranch\":\"v1.2.3\",
             \"status\":\"completed\",\"conclusion\":\"${FAKE_WXREAD:-success}\"}"
         state=hidden
