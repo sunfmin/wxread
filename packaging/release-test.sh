@@ -14,7 +14,8 @@ failures=0
 
 # Every stub logs its call to $STUB_DIR/calls. gh keeps the release as the
 # file $STUB_DIR/release, and gives the tap's release.yml run 7 once it was
-# dispatched; the run fails, having run its job. STUB_BUILD=fail fails cargo.
+# dispatched. It fails after wxread's run 8 succeeds, or both are still
+# outstanding at the timeout. STUB_OUTCOME=fail fails cargo.
 mkdir "$work/bin"
 stub() {
   # shellcheck disable=SC2016 # the stub expands it
@@ -27,11 +28,17 @@ STUB
 stub gh <<'STUB'
 case "$1 $2" in
   "workflow run") touch "$STUB_DIR/dispatched" ;;
-  "run list") [ ! -f "$STUB_DIR/dispatched" ] || echo 7 ;;
-  "run view") case " $* " in *" --json "*) echo "completed failure" ;; esac ;;
+  "run list")
+    [ -f "$STUB_DIR/dispatched" ] || exit 0
+    case "$4 $STUB_OUTCOME" in
+      "sunfmin/wxread timeout") echo "8 queued " ;;
+      "sunfmin/homebrew-tap timeout") echo "7 in_progress " ;;
+      sunfmin/wxread*) echo "8 completed success" ;;
+      sunfmin/homebrew-tap*) echo "7 completed failure" ;;
+    esac ;;
   "release view") [ -f "$STUB_DIR/release" ] ;;
   "release delete") [ -f "$STUB_DIR/release" ] && rm "$STUB_DIR/release" ;;
-  api*) case $2 in */jobs) echo "1 5 3" ;; esac ;;
+  api*) case $2 in */jobs) echo "1 failure 5 3" ;; esac ;;
 esac
 STUB
 stub rustup <<'STUB'
@@ -41,7 +48,7 @@ case $1 in
 esac
 STUB
 stub cargo <<'STUB'
-[ "${STUB_BUILD:-}" != fail ] || exit 1
+[ "${STUB_OUTCOME:-}" != fail ] || exit 1
 while [ "$1" != --target ]; do shift; done
 mkdir -p "target/$2/release" && touch "target/$2/release/wxread"
 STUB
@@ -58,7 +65,7 @@ stub ruby <<'STUB'
 exit 0
 STUB
 
-# try_cut <name> <release before: none|yes> <build: ok|fail>: release.sh cut
+# try_cut <name> <release before: none|yes> <outcome: ok|fail|timeout>: release.sh cut
 # v1.2.3, which must fail, its calls in $work/<name>/calls.
 try_cut() {
   local dir=$work/$1
@@ -68,8 +75,8 @@ try_cut() {
   printf '[package]\ndescription = "Does a thing"\n' >"$dir/repo/crates/cli/Cargo.toml"
   : >"$dir/calls"
   [ "$2" = none ] || touch "$dir/release"
-  if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_BUILD=$3 \
-    DIST=$dir/dist "$dir/repo/packaging/release.sh" cut v1.2.3 >"$dir/out" 2>&1; then
+  if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_OUTCOME=$3 \
+    RELEASE_WAIT_LIMIT=0 DIST=$dir/dist "$dir/repo/packaging/release.sh" cut v1.2.3 >"$dir/out" 2>&1; then
     fail "$1" "the cut succeeded: $(cat "$dir/out")"
   fi
 }
@@ -108,6 +115,17 @@ if grep -q -e '^gh release' -e ':refs/tags/' "$work/$name/calls" || [ ! -f "$wor
   fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
 else
   echo "ok   $name"
+fi
+
+name="a timeout cancels both the tap and wxread before deleting the tag"
+try_cut "$name" none timeout
+tap=$(line "$name" "gh run cancel 7 -R sunfmin/homebrew-tap")
+slug=$(line "$name" "gh run cancel 8 -R sunfmin/wxread")
+t=$(line "$name" "$delete_tag")
+if (( tap > 0 && slug > 0 && tap < t && slug < t )); then
+  echo "ok   $name"
+else
+  fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
 fi
 
 [ "$failures" -eq 0 ] || {

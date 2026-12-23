@@ -1,29 +1,56 @@
 #!/bin/sh
 # A stand-in, by the name it is run as, for gh, rustup, cargo, lipo, ruby,
 # arch and sleep in tests/release.rs: each logs its argv to $FAKE_ARGV_LOG.
-# `gh run view <id> --json` answers the next line of $FAKE_STATE/views. The
-# runs dispatched are 42, 43 and on, each with one job, 90<id>; $FAKE_LOST
-# names those GitHub gave no runner. `gh api` applies its --jq, its last
-# argument, to GitHub's JSON; the first read of a run's jobs fails as gh does,
-# the error's body on stdout.
+# The tap's runs are 42, 43 and on, their states from views. wxread's
+# push is 52, its retry 53. FAKE_LOST names runs with a job given no
+# runner. Apply gh's --jq to the JSON. Like gh, on a failed first read
+# of a run's jobs, put the error body on stdout.
 set -eu
 name=$(basename "$0")
 echo "$name $*" >>"$FAKE_ARGV_LOG"
 # lost <id>: GitHub gave the run no runner.
 lost() { case " ${FAKE_LOST:-} " in *" $1 "*) ;; *) return 1 ;; esac }
+# Keep the last answer for a run polled again.
+next_view() {
+    head -n1 "$1"
+    [ "$(wc -l <"$1")" -le 1 ] || sed -i '' 1d "$1"
+}
+query() {
+    while [ "$1" != --jq ]; do shift; done
+    jq -r "$2"
+}
 case "$name $*" in
-"gh workflow run"*) echo run >>"$FAKE_STATE/dispatched" ;;
-"gh run list"*)
-    [ ! -e "$FAKE_STATE/dispatched" ] || echo $((41 + $(wc -l <"$FAKE_STATE/dispatched")))
+"gh workflow run"*"sunfmin/homebrew-tap"*) echo run >>"$FAKE_STATE/dispatched" ;;
+"gh workflow run"*"sunfmin/wxread"*)
+    [ ! -e "$FAKE_STATE/retry" ] || exit 1
+    printf '%s\n' hidden 'queued ' 'in_progress ' 'completed success' >"$FAKE_STATE/retry" ;;
+"gh run list -R sunfmin/homebrew-tap --workflow release.yml "*)
+    [ -e "$FAKE_STATE/dispatched" ] || exit 0
+    run=$((41 + $(wc -l <"$FAKE_STATE/dispatched")))
+    state=$(next_view "$FAKE_STATE/views")
+    query "$@" <<JSON
+[{"databaseId":$run,"displayTitle":"wxread v1.2.3","event":"workflow_dispatch",
+  "status":"${state%% *}","conclusion":"${state#* }"}]
+JSON
     ;;
-"gh run view"*--json*)
-    head -n1 "$FAKE_STATE/views"
-    # the last answer is kept: a run polled again says it again
-    [ "$(wc -l <"$FAKE_STATE/views")" -le 1 ] || sed -i '' 1d "$FAKE_STATE/views"
+"gh run list -R sunfmin/wxread --workflow release.yml "*)
+    runs='{"databaseId":51,"displayTitle":"release v1.2.3","status":"completed","conclusion":"failure"},
+          {"databaseId":99,"displayTitle":"release v1.2.4","status":"completed","conclusion":"failure"}'
+    if [ -e "$FAKE_STATE/dispatched" ]; then
+        runs="$runs,{\"databaseId\":52,\"event\":\"push\",\"headBranch\":\"v1.2.3\",
+            \"status\":\"completed\",\"conclusion\":\"${FAKE_WXREAD:-success}\"}"
+        state=hidden
+        [ ! -e "$FAKE_STATE/retry" ] || state=$(next_view "$FAKE_STATE/retry")
+        if [ "$state" != hidden ]; then
+            runs="$runs,{\"databaseId\":53,\"event\":\"workflow_dispatch\",\"headBranch\":\"main\",
+                \"displayTitle\":\"release v1.2.3\",\"status\":\"${state%% *}\",\"conclusion\":\"${state#* }\"}"
+        fi
+    fi
+    echo "[$runs]" | query "$@"
     ;;
 "gh run view"*--log-failed) echo "the failed step's log" ;;
 "gh run"*) ;;
-"gh api repos/sunfmin/homebrew-tap/actions/runs/"*/jobs\ *)
+"gh api repos/sunfmin/"*/actions/runs/*/jobs\ *)
     run=$(basename "${2%/jobs}")
     [ -e "$FAKE_STATE/read-$run" ] || {
         touch "$FAKE_STATE/read-$run"
@@ -32,13 +59,20 @@ case "$name $*" in
     }
     runner=7 steps='{"name":"Build"}'
     ! lost "$run" || runner=0 steps=
-    echo "{\"jobs\":[{\"id\":90$run,\"runner_id\":$runner,\"steps\":[$steps]}]}" | jq -r "$4"
+    others=
+    case "$2" in
+    */wxread/*) others=',{"id":101,"conclusion":"success","runner_id":8,"steps":[{}]},
+                       {"id":102,"conclusion":"skipped","runner_id":0,"steps":[]}' ;;
+    esac
+    query "$@" <<JSON
+{"jobs":[{"id":90$run,"labels":["macos-15"],"conclusion":"failure","runner_id":$runner,"steps":[$steps]}$others]}
+JSON
     ;;
-"gh api repos/sunfmin/homebrew-tap/check-runs/90"*/annotations\ *)
+"gh api repos/sunfmin/"*/check-runs/90*/annotations\ *)
     run=$(basename "${2%/annotations}")
     why="Process completed with exit code 1."
     ! lost "${run#90}" || why="The job was not acquired by Runner of type hosted even after multiple attempts"
-    echo "[{\"annotation_level\":\"failure\",\"message\":\"$why\"}]" | jq -r "$4"
+    echo "[{\"annotation_level\":\"failure\",\"message\":\"$why\"}]" | query "$@"
     ;;
 "rustup target list"*) printf 'aarch64-apple-darwin\nx86_64-apple-darwin\n' ;;
 "rustup which"*) echo "$(dirname "$0")/cargo" ;;
