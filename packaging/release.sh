@@ -1,9 +1,10 @@
 #!/bin/sh
 # One version of wxread (sunfmin/homebrew-tap's README is the contract): this
 # repo builds it; sunfmin/homebrew-tap's release workflow signs, notarizes and
-# publishes it. factorium.toml's cut step runs `packaging/release.sh cut
-# $FACTORIUM_VERSION` in a worktree at the base's tip, then factorium tags
-# what it left at HEAD and `brew upgrade`s sunfmin/tap/wxread.
+# publishes it. factorium.toml's [cut] runs `packaging/release.sh prepare
+# $FACTORIUM_VERSION` as its step and `publish` as its wait, off the host's
+# heavy queue, in one worktree at the base's tip, then factorium tags what
+# they left at HEAD and `brew upgrade`s sunfmin/tap/wxread.
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             what the tap's workflow runs at the tag: release
@@ -18,24 +19,34 @@
 #                             refuses it as build does, with why. The desc is
 #                             crates/cli/Cargo.toml's description, its one
 #                             home; <text> checks that text instead.
-#   release.sh cut <vX.Y.Z>   writes X.Y.Z to Cargo.toml (and Cargo.lock) and
-#                             commits it, tags it v<X.Y.Z>, builds it, pushes
-#                             the tag and waits for the release.yml it starts
-#                             here; once that is green, runs the tap's and
-#                             waits for it (RELEASE_WAIT_LIMIT seconds for all,
-#                             from the cut's start, default 2700). A run that
-#                             failed as GitHub gave it no runner is run again
-#                             on the same tag within that limit. On failure
-#                             cancels the outstanding run and deletes the tag
-#                             here and on origin, with its GitHub release if
-#                             one was made. The tap then holds nothing of this
-#                             version, unless it was the tap's own run that
-#                             failed or was late after publishing (its mirror
-#                             comes last): that stays, and the next cut
-#                             publishes over it. Publishes nothing from this
-#                             host.
+#   release.sh prepare <vX.Y.Z>
+#                             the cut's part that uses the host: writes X.Y.Z
+#                             to Cargo.toml (and Cargo.lock), commits it and
+#                             builds it into $DIST. Tags nothing and asks
+#                             GitHub for no run.
+#   release.sh publish <vX.Y.Z>
+#                             the cut's part that waits, after prepare in the
+#                             same tree at the same commit: tags it v<X.Y.Z>,
+#                             pushes the tag and waits for the release.yml it
+#                             starts here; once that is green, runs the tap's
+#                             and waits for it (RELEASE_WAIT_LIMIT seconds for
+#                             all, from publish's start, default 3300). A run
+#                             that failed as GitHub gave it no runner is run
+#                             again on the same tag within that limit. On
+#                             failure cancels the outstanding run and deletes
+#                             the tag here and on origin, with its GitHub
+#                             release if one was made. The tap then holds
+#                             nothing of this version, unless it was the tap's
+#                             own run that failed or was late after publishing
+#                             (its mirror comes last): that stays, and the
+#                             next cut publishes over it. On TERM it leaves
+#                             the tag and the tap's run both while that run
+#                             goes on or is green, else takes back both the
+#                             tag and this repo's run. Publishes nothing from
+#                             this host.
+#   release.sh cut <vX.Y.Z>   prepare, then publish: a release by hand.
 #
-# DIST names the directory `cut` builds into, dist/ by default.
+# DIST names the directory `prepare` builds into, dist/ by default.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -53,7 +64,7 @@ TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
 
 usage() {
-    echo "usage: release.sh build <vX.Y.Z> <outdir> | desc [<text>] | cut <vX.Y.Z>" >&2
+    echo "usage: release.sh build <vX.Y.Z> <outdir> | desc [<text>] | prepare|publish|cut <vX.Y.Z>" >&2
     exit 2
 }
 
@@ -131,7 +142,7 @@ toolchain() {
 # build <X.Y.Z> <outdir>: the universal binary and the formula in <outdir>.
 build() {
     [ "$1" = "$(version)" ] || {
-        echo "release: v$1 is not v$(version), the version in Cargo.toml: cut it (release.sh cut v$1), or build v$(version)" >&2
+        echo "release: v$1 is not v$(version), the version in Cargo.toml: prepare it (release.sh prepare v$1), or build v$(version)" >&2
         exit 1
     }
     description=$(desc)
@@ -270,7 +281,7 @@ missing_runner() {
     fi
 }
 
-# in_time: the cut's limit is not up.
+# in_time: publish's limit is not up.
 in_time() {
     [ $(($(date +%s) - started)) -lt "$limit" ]
 }
@@ -282,6 +293,7 @@ dispatch() {
     before=${current%% *} current=''
     if [ "$repo" = "$TAP" ]; then
         gh workflow run release.yml -R "$TAP" -f "repo=$NAME" -f "tag=$tag"
+        publishing=yes
     else
         gh workflow run release.yml -R "$SLUG" -f "tag=$tag"
     fi
@@ -305,6 +317,7 @@ check_run() {
     run=${current%% *} state=${current#* }
     case "$state" in
     completed*)
+        publishing=''
         ran=$(run_jobs "$repo" "$run")
         annotations "$repo" "$ran" >&2
         if [ "$state" = "completed failure" ] && missing_runner "$repo" "$ran"; then
@@ -332,7 +345,12 @@ check_run() {
 
 # wait_green: until $repo's run newer than $before is green.
 wait_green() {
-    while current=$(poll) && [ "${current#* }" != "completed success" ]; do
+    while :; do
+        # Not into $current: a TERM ends the poll with nothing read, and
+        # stopped cancels the run $current names.
+        now=$(poll)
+        current=$now
+        [ "${current#* }" != "completed success" ] || return 0
         check_run
         sleep 15
     done
@@ -363,6 +381,7 @@ cancel_run() {
 end_cut() {
     status=$?
     [ "$status" -ne 0 ] || return 0
+    publishing=''
     if [ "$pushed" = yes ]; then
         cancel_run
         if gh release view "$tag" -R "$SLUG" >/dev/null 2>&1; then
@@ -374,6 +393,98 @@ end_cut() {
     fi
     [ "$tagged" != yes ] || git tag -d "$tag" >/dev/null
     exit "$status"
+}
+
+# stopped, on TERM, which factorium sends as the wait's limit is up or its
+# daemon stops, KILL 2s later: too short for end_cut. A tap's run that goes on
+# or is green is left with its tag: factorium waits for the version the tag
+# names. With none, nothing would publish the tag, so it is taken back, and
+# this repo's run cancelled beside it, not before. A run not seen yet, or whose
+# cancel did not get through, fails on the missing tag and publishes nothing; a
+# release already made stays, as a draft the next cut's run publishes.
+stopped() {
+    trap '' TERM
+    trap - EXIT
+    # What is not there to take back is no failure.
+    set +e
+    if [ "$publishing" = yes ]; then
+        echo "release: stopped: $NAME $tag is left to the tap's run, with its tag: https://github.com/$TAP/actions" >&2
+        exit 143
+    fi
+    [ "$tagged" != yes ] || git tag -d "$tag" >/dev/null
+    if [ "$pushed" = yes ]; then
+        case "$current" in
+        '' | *" completed "*) ;;
+        *) gh run cancel "${current%% *}" -R "$repo" >/dev/null & ;;
+        esac
+        git push --quiet origin ":refs/tags/$tag" &
+        wait
+    fi
+    exit 143
+}
+
+# untaken: a tag already on origin is another cut's: no version is taken twice.
+untaken() {
+    there=$(git ls-remote origin "refs/tags/$tag")
+    [ -z "$there" ] || {
+        echo "release: origin has $tag already: cut the next version" >&2
+        exit 1
+    }
+}
+
+# prepare: $tag's version committed and built here, as the tap's runner will: a
+# tag goes out only on a commit that builds at its version. $DIST/prepared says
+# which tag and commit.
+prepare() {
+    untaken
+    set_version "${tag#v}"
+    build "${tag#v}" "$DIST"
+    echo "$tag $(git rev-parse HEAD)" >"$DIST/prepared"
+    echo "release: $NAME $tag is prepared: packaging/release.sh publish $tag tags and publishes it"
+}
+
+# publish: the tag, this repo's run on it, then the tap's.
+publish() {
+    [ "$(cat "$DIST/prepared" 2>/dev/null)" = "$tag $(git rev-parse HEAD)" ] || {
+        echo "release: $NAME $tag is not prepared at this commit: packaging/release.sh prepare $tag" >&2
+        exit 1
+    }
+    untaken
+    started=$(date +%s)
+    # Room for two runs GitHub gives no runner (it gives up after 900 to 1010s)
+    # and then a slow green run here (40 of the last 45 took at most 610s, half
+    # at most 298s) and at the tap (281 and 572s, its mirror included).
+    # factorium.toml's [cut] limit is over it.
+    limit=${RELEASE_WAIT_LIMIT:-3300}
+    # $repo is the one whose run is waited for, $current that run as latest_run
+    # says it, $before the last one of an earlier cut of this same tag.
+    tap_before=$(latest_run "$TAP")
+    before=$(latest_run "$SLUG")
+    before=${before%% *} repo=$SLUG current=''
+    # What end_cut and stopped undo or leave. publishing: the tap's run goes on
+    # or is green. lost: what a cut that fails adds to its reason once a run
+    # got no runner.
+    tagged='' pushed='' publishing='' lost=''
+    trap end_cut EXIT
+    trap stopped TERM
+    # Each is set before its command: a TERM can come as that ends.
+    tagged=yes
+    git tag -a "$tag" -m "$tag" || {
+        tagged=''
+        exit 1
+    }
+    pushed=yes
+    git push --quiet origin "refs/tags/$tag" || {
+        pushed=''
+        exit 1
+    }
+    wait_green
+    # Only now: what the tap publishes, Homebrew offers, and a run here that
+    # fails takes the tag back.
+    repo=$TAP current=$tap_before
+    dispatch
+    wait_green
+    echo "release: $NAME $tag is published ($(($(date +%s) - started))s)"
 }
 
 case "${1:-}" in
@@ -392,41 +503,16 @@ desc)
     printf '%s\n' "$text"
     exit 0
     ;;
-cut) [ $# -eq 2 ] || usage ;;
+prepare | publish | cut) [ $# -eq 2 ] || usage ;;
 *) usage ;;
 esac
 check_tag "$2"
 tag=$2
-started=$(date +%s)
-# Room for the build (29s warm), a green run here (about 250s) and then the
-# tap's (281s, its mirror included), and two runs GitHub gives no runner (it
-# gives up after 900 to 1010s). factorium.toml's [cut] limit is over it.
-limit=${RELEASE_WAIT_LIMIT:-2700}
-# lost: what a cut that fails adds to its reason once a run got no runner.
-tagged='' pushed='' lost=''
-trap end_cut EXIT
-
-# A tag already on origin is another cut's: this one takes no version twice.
-[ -z "$(git ls-remote origin "refs/tags/$tag")" ] || {
-    echo "release: origin has $tag already: cut the next version" >&2
-    exit 1
-}
-set_version "${tag#v}"
-git tag -a "$tag" -m "$tag"
-tagged=yes
-# Built here first: a tag goes out only on a commit that builds at its version.
-build "${tag#v}" "$DIST"
-# $repo is the one whose run is waited for, $current that run as latest_run
-# says it, $before the last one of an earlier cut of this same tag.
-tap_before=$(latest_run "$TAP")
-before=$(latest_run "$SLUG")
-before=${before%% *} repo=$SLUG current=''
-git push --quiet origin "refs/tags/$tag"
-pushed=yes
-wait_green
-# Only now: what the tap publishes, Homebrew offers, and a run here that
-# fails takes the tag back.
-repo=$TAP current=$tap_before
-dispatch
-wait_green
-echo "release: $NAME $tag is published ($(($(date +%s) - started))s)"
+case "$1" in
+prepare) prepare ;;
+publish) publish ;;
+cut)
+    prepare
+    publish
+    ;;
+esac
