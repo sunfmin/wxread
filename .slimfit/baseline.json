@@ -1108,6 +1108,12 @@
       "test": "wxread-favorites::tests::a_favorites_cursor_wxread_did_not_write_is_refused_with_its_fix",
       "hash": "8e8311212d59faa4",
       "reason": "It asserts the refusal of each malformed shape (empty, no colon, either side missing or not a number) and that a negative time is read back as written; the other test gives the binary only 'nope', one of those shapes. Folding the rest in would spawn the binary once more per shape to check a pure parse."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-watch::tests::a_row_written_late_or_of_another_database_is_new",
+      "hash": "f8581eca37492ae6",
+      "reason": "It asserts that a row sent before those already answered is new, that a mark in one database does not hide a row of the same chat in another, and the order of rows sent in the same second; the other test runs the live watch on messages each sent later than the last, no chat's mark in one database above its row in another. Folding these in would change the stream whose order it checks and add waits on a live process."
     }
   ],
   "kept_files": [
