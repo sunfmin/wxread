@@ -28,7 +28,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(out.stdout).unwrap().trim().to_string()
 }
 
-/// `release.sh <args>` in a repo at version 1.2.2, whose `gh run view`
+/// `release.sh <args>` in a repo at version 1.2.2, whose tap run
 /// answers `views` in turn, with `env`: this crate's description, and the
 /// agent skill.
 fn release(args: &[&str], views: &[&str], env: &[(&str, &str)]) -> Ran {
@@ -215,6 +215,75 @@ const NO_RUNNER: &str = "release: failure: The job was not acquired by Runner of
 
 fn dispatches(ran: &Ran) -> usize {
     ran.argv.matches("gh workflow run release.yml").count()
+}
+
+#[test]
+fn a_matrix_job_without_a_runner_retries_wxread_once_while_the_tap_waits() {
+    let ran = release(
+        &["cut", "v1.2.3"],
+        &["in_progress ", "completed success"],
+        &[("FAKE_WXREAD", "failure"), ("FAKE_LOST", "52")],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    let retry = "gh workflow run release.yml -R sunfmin/wxread -f tag=v1.2.3\n";
+    assert_eq!(ran.argv.matches(retry).count(), 1, "{}", ran.argv);
+    assert_eq!(dispatches(&ran), 2, "{}", ran.argv);
+    assert!(ran.said.contains(NO_RUNNER), "{}", ran.said);
+    assert!(ran.said.contains("sunfmin/wxread/actions/runs/53"), "{}", ran.said);
+    assert!(!ran.argv.contains("gh run cancel"), "{}", ran.argv);
+}
+
+#[test]
+fn both_workflows_can_lose_a_runner_in_the_same_poll() {
+    let ran = release(
+        &["cut", "v1.2.3"],
+        &["completed failure", "queued ", "completed success"],
+        &[("FAKE_WXREAD", "failure"), ("FAKE_LOST", "42 52")],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.said);
+    assert_eq!(ran.said.matches(NO_RUNNER).count(), 2, "{}", ran.said);
+    assert_eq!(dispatches(&ran), 3, "{}", ran.argv);
+    assert!(ran.said.contains("sunfmin/homebrew-tap/actions/runs/43"), "{}", ran.said);
+    assert!(ran.said.contains("sunfmin/wxread/actions/runs/53"), "{}", ran.said);
+}
+
+#[test]
+fn a_tap_failure_cancels_a_wxread_retry_still_appearing_in_the_run_list() {
+    let ran = release(
+        &["cut", "v1.2.3"],
+        &["in_progress ", "completed failure"],
+        &[("FAKE_WXREAD", "failure"), ("FAKE_LOST", "52")],
+    );
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert_eq!(dispatches(&ran), 2, "{}", ran.argv);
+    assert!(ran.argv.contains("gh run cancel 53 -R sunfmin/wxread"), "{}", ran.argv);
+    assert_eq!(ran.argv.matches("gh run cancel").count(), 1, "{}", ran.argv);
+    assert_eq!(tags(&ran.origin), "");
+}
+
+#[test]
+fn a_matrix_job_without_a_runner_cannot_extend_the_cut_deadline() {
+    let env = [("FAKE_WXREAD", "failure"), ("FAKE_LOST", "52"), ("RELEASE_WAIT_LIMIT", "0")];
+    let ran = release(&["cut", "v1.2.3"], &["in_progress "], &env);
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert_eq!(dispatches(&ran), 1, "{}", ran.argv);
+    assert!(ran.said.contains("GitHub gave no runner to run 52"), "{}", ran.said);
+    assert!(ran.argv.contains("gh run cancel 42 -R sunfmin/homebrew-tap"), "{}", ran.argv);
+}
+
+#[test]
+fn a_failed_build_and_skipped_publish_stop_the_cut_while_the_tap_waits() {
+    let ran = release(
+        &["cut", "v1.2.3"],
+        &["in_progress ", "completed success"],
+        &[("FAKE_WXREAD", "failure")],
+    );
+    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert_eq!(dispatches(&ran), 1, "{}", ran.argv);
+    assert!(ran.argv.contains("gh run view 52 -R sunfmin/wxread --log-failed"), "{}", ran.argv);
+    assert!(ran.said.contains("the failed step's log"), "{}", ran.said);
+    assert!(ran.argv.contains("gh run cancel 42 -R sunfmin/homebrew-tap"), "{}", ran.argv);
+    assert_eq!(tags(&ran.origin), "");
 }
 
 #[test]
