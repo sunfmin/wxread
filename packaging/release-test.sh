@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Tests ./release.sh cut's end: a cut that fails after pushing its tag deletes
+# Tests ./release.sh publish's end, after prepare: a cut that fails after pushing its tag deletes
 # the tag's GitHub release, before the tag, so a retry starts from no release
 # (one left on a deleted tag becomes a draft the tap's token cannot see, and
 # the retry's mirror waits for it); one that pushed nothing deletes neither.
 # And what it does with this repo's run: again when GitHub gave a job no
-# runner, else no, and no tap run before it is green.
+# runner, else no, and no tap run before it is green. And what a TERM leaves:
+# the tag with the tap's run, or neither the tag nor this repo's run.
 # git, gh and the build's tools are stubbed, on a copy of the script in a
 # scratch repository.
 set -euo pipefail
@@ -20,7 +21,8 @@ failures=0
 # STUB_OUTCOME: ok, run 8 is green and the tap's fails; timeout, run 8 stays
 # queued; lost, run 8 failed with a job no runner took, all else is green;
 # cancelled, someone cancelled run 8 with that job waiting; ran, run 8 failed
-# on a runner; fail, cargo fails.
+# on a runner; fail, cargo fails; stop, run 8 is queued and stop-tap, the tap's
+# run is, as the script's first sleep brings it factorium's TERM.
 mkdir "$work/bin"
 stub() {
   # shellcheck disable=SC2016 # the stub expands it
@@ -31,7 +33,7 @@ stub git <<'STUB'
 [ "$1" != push ] || touch "$STUB_DIR/pushed"
 STUB
 stub sleep <<'STUB'
-exit 0
+case $STUB_OUTCOME in stop*) kill -TERM "$PPID" ;; esac
 STUB
 stub gh <<'STUB'
 case "$1 $2" in
@@ -40,12 +42,16 @@ case "$1 $2" in
     case "$4 $STUB_OUTCOME" in
       sunfmin/homebrew-tap*)
         [ -f "$STUB_DIR/dispatched-homebrew-tap" ] || exit 0
-        [ "$STUB_OUTCOME" = lost ] && echo "7 completed success" || echo "7 completed failure" ;;
+        case "$STUB_OUTCOME" in
+          lost) echo "7 completed success" ;;
+          stop-tap) echo "7 queued " ;;
+          *) echo "7 completed failure" ;;
+        esac ;;
       *)
         [ -f "$STUB_DIR/pushed" ] || exit 0
         [ ! -f "$STUB_DIR/dispatched-wxread" ] || { echo "9 completed success"; exit 0; }
         case "$STUB_OUTCOME" in
-          timeout) echo "8 queued " ;;
+          timeout | stop) echo "8 queued " ;;
           lost | ran) echo "8 completed failure" ;;
           cancelled) echo "8 completed cancelled" ;;
           *) echo "8 completed success" ;;
@@ -89,10 +95,10 @@ exit 0
 STUB
 
 # try_cut <name> <release before: none|yes> <STUB_OUTCOME> [limit]: release.sh
-# cut v1.2.3 within limit seconds (0), its calls in $work/<name>/calls. It must
+# prepare v1.2.3, then publish within limit seconds (0), their calls in $work/<name>/calls. It must
 # fail, but for lost.
 try_cut() {
-  local dir=$work/$1 ended=failed must=failed
+  local dir=$work/$1 ended=succeeded must=failed mode
   [ "$3" != lost ] || must=succeeded
   mkdir -p "$dir/repo/packaging" "$dir/repo/crates/cli"
   cp "$here/release.sh" "$dir/repo/packaging/"
@@ -100,10 +106,11 @@ try_cut() {
   printf '[package]\ndescription = "Does a thing"\n' >"$dir/repo/crates/cli/Cargo.toml"
   : >"$dir/calls"
   [ "$2" = none ] || touch "$dir/release"
-  if PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_OUTCOME=$3 \
-    RELEASE_WAIT_LIMIT=${4:-0} DIST=$dir/dist "$dir/repo/packaging/release.sh" cut v1.2.3 >"$dir/out" 2>&1; then
-    ended=succeeded
-  fi
+  for mode in prepare publish; do
+    PATH="$work/bin:$PATH" STUB_BIN=$work/bin STUB_DIR=$dir STUB_OUTCOME=$3 \
+      RELEASE_WAIT_LIMIT=${4:-0} DIST=$dir/dist "$dir/repo/packaging/release.sh" "$mode" v1.2.3 \
+      >>"$dir/out" 2>&1 || { ended=failed; break; }
+  done
   [ "$ended" = "$must" ] || fail "$1" "the cut $ended: $(cat "$dir/out")"
 }
 
@@ -173,6 +180,24 @@ for outcome in cancelled ran; do
     echo "ok   $name"
   fi
 done
+
+name="a TERM before the tap's run cancels wxread's and deletes the tag"
+try_cut "$name" none stop 60
+if [ -n "$(line "$name" "gh run cancel 8 -R sunfmin/wxread")" ] && [ -n "$(line "$name" "$delete_tag")" ] &&
+  [ -n "$(line "$name" "git tag -d v1.2.3")" ] && ! grep -q '^gh workflow run' "$work/$name/calls"; then
+  echo "ok   $name"
+else
+  fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
+fi
+
+name="a TERM while the tap's run goes on leaves the run and the tag"
+try_cut "$name" none stop-tap 60
+if grep -q '^gh workflow run release.yml -R sunfmin/homebrew-tap' "$work/$name/calls" &&
+  ! grep -q -e '^gh run cancel' -e '^git tag -d' -e ' :refs/tags/' "$work/$name/calls"; then
+  echo "ok   $name"
+else
+  fail "$name" "calls: $(tr '\n' ';' <"$work/$name/calls")"
+fi
 
 [ "$failures" -eq 0 ] || {
   echo "release-test: $failures failed" >&2

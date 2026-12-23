@@ -1,7 +1,7 @@
 # Every platform's wxread, published as this repository's GitHub release.
 #
 # A version tag vX.Y.Z on origin (factorium's cut pushes it through
-# packaging/release.sh cut, or a person does) builds wxread at the tag on
+# packaging/release.sh publish, or a person does) builds wxread at the tag on
 # stable Rust for macOS, Linux and Windows, each on arm64 and x86_64, each on a
 # runner of its own platform and arch so the binary is run once before it
 # ships: it must say `wxread X.Y.Z`, where X.Y.Z is Cargo.toml's version. The
