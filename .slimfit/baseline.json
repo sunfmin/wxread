@@ -1546,6 +1546,14 @@
       "reason": "recognize, front, menu, key presses, clicks, scrolls and the pasteboard go through Vision, Accessibility, CGEvent and NSPasteboard against the real WeChat; a fast test could only run them (and post real events to the desktop), not assert what they decide; the pure parts here (accounts_open, points, shot_of, private_dir) are tested in window::tests"
     }
   ],
+  "kept_levels": [
+    {
+      "suite": "rust",
+      "metric": "uncovered_lines",
+      "level": 702.0,
+      "reason": "Prod lines fell 14755 to 14753 across ffaaacea9d27..2c69e7f861a4 (wxread#27 folded favorites::one into stored and merged tests; wxread#28 restored leave's boundary coverage to 700; wxread#112 and wxread#30 touched no Rust prod code). The 700 to 702 jump at 2c69e7f861a4 is run-to-run measurement jitter (re-measuring 2c69e7f861a4 gives 700, matching evidence.now and repeating earlier +2 bounces on pure-mutant landings); every multi-line uncovered span is already kept (evidence.spans is empty) and uncovered_lines is down 272 lines from the 972 reference."
+    }
+  ],
   "measured": {
     "rust": {
       "uncovered_lines": 702,
