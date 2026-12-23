@@ -1372,6 +1372,14 @@
       "commits_90d": 6,
       "commits_total": 6,
       "reason": "SimpleResampler hides seven conversion modes, fixed-point filters, coefficients and history behind new, output_len_for_input and process. The decoder owns when a rate change resets that history. Tests use the same interface for sample values, chunk continuity, sizing and short buffers. All five edits since vendoring (ADR 0007) changed only tests."
+    },
+    {
+      "suite": "rust",
+      "file": "crates/cli/src/favorites.rs",
+      "prod_lines": 112,
+      "commits_90d": 7,
+      "commits_total": 7,
+      "reason": "Already deep: run and stored hide the database's absence and missing key, the SQL, the contacts' names and the look for files on disk, and file get takes an item's kind and paths without seeing a row or a connection; what a favorite is, is in the pure wxread-favorites crate. kind_help and numbered are the help's text beside the module that answers it, as ADR 0018 settles. Its churn is the feature landing, the manual's move, and two deepenings that already narrowed it (one, then stored); nothing is left passing through."
     }
   ],
   "kept_spans": [
