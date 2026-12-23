@@ -1,0 +1,14 @@
+{
+  "tree": "bd0110c32703a7cabdd5ad22e9fbd74070ccdfd2+d1fba762150c532c",
+  "picker": "agy:aca3b539-14a3-41c8-95b5-d38186a1b224:default",
+  "author": "codex:bbecf47d-a1c0-50c5-85de-eb3f01b8efc8:default",
+  "none": "No Rust source code changed (only packaging/release.sh, factorium.toml, and release integration tests); slimfit lists no mutant candidates, and the three removed tests only exercised the shell script's old concurrent-wait behavior.",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/release.rs:221: a_matrix_job_without_a_runner_retries_wxread_once_while_the_tap_waits",
+      "crates/cli/tests/release.rs:251: a_tap_failure_cancels_a_wxread_retry_still_appearing_in_the_run_list",
+      "crates/cli/tests/release.rs:275: a_failed_build_and_skipped_publish_stop_the_cut_while_the_tap_waits"
+    ]
+  },
+  "added_lines": 0
+}
