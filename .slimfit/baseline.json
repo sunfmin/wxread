@@ -1096,6 +1096,12 @@
       "test": "wxread-leave::tests::an_empty_search_retries_then_refuses_even_a_late_chat",
       "hash": "b95a2a7038efc345",
       "reason": "It asserts that an empty search is looked at again (Move::Again, twice), that a path whose patience ran out refuses a chat seen late, and that the refusal quotes only the search box and names the retry; the other test's screen lists internet results and it asserts that they are quoted and not taken for a chat. The two screens conflict (matches listed, none listed), and one test of both would hide which failed."
+    },
+    {
+      "suite": "rust",
+      "test": "silk::plc::tests::switching_rates_sets_the_lpc_order_frame_length_and_reset_lag",
+      "hash": "6446825afc5db44e",
+      "reason": "It asserts the LPC order, frame length and reset pitch lag at 8, 16 and 24 kHz, state private to the crate; the other test decodes damaged 24 kHz packets through the public decode and asserts only that none panics, that frame 0 is kept and one length, so nothing maps, and an integration test cannot reach the state to fold these in."
     }
   ],
   "kept_files": [
