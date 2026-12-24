@@ -301,7 +301,7 @@ fn a_dispatch_that_failed_but_took_effect_has_its_run_cancelled() {
 fn a_matrix_job_without_a_runner_cannot_extend_the_cut_deadline() {
     let env = [("FAKE_WXREAD", "failure"), ("FAKE_LOST", "52"), ("RELEASE_WAIT_LIMIT", "0")];
     let ran = release(CUT, &["in_progress "], &env);
-    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert_eq!(ran.code, 75, "{}", ran.said);
     assert_eq!(dispatches(&ran), 0, "{}", ran.argv);
     assert!(ran.said.contains("GitHub gave no runner to run 52"), "{}", ran.said);
 }
@@ -359,7 +359,7 @@ fn a_run_that_fails_fails_the_cut_and_takes_its_tag_away() {
 fn a_run_never_given_a_runner_is_not_run_again_past_the_limit() {
     let env = [("FAKE_LOST", "42"), ("RELEASE_WAIT_LIMIT", "0")];
     let ran = release(CUT, &["completed failure"], &env);
-    assert_eq!(ran.code, 1, "{}", ran.said);
+    assert_eq!(ran.code, 75, "{}", ran.said);
     assert_eq!(dispatches(&ran), 1, "{}", ran.argv);
     let why = "ended 'completed failure'; GitHub gave no runner to run 42\n";
     assert!(ran.said.contains(why), "{}", ran.said);
