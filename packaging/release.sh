@@ -35,7 +35,10 @@
 #                             again on the same tag within that limit. On
 #                             failure cancels the outstanding run and deletes
 #                             the tag here and on origin, with its GitHub
-#                             release if one was made. The tap then holds
+#                             release if one was made, and exits 75
+#                             (EX_TEMPFAIL: factorium tries the cut again by
+#                             itself) when GitHub's want of a runner alone
+#                             ended it, else 1. The tap then holds
 #                             nothing of this version, unless it was the tap's
 #                             own run that failed or was late after publishing
 #                             (its mirror comes last): that stays, and the
@@ -62,6 +65,9 @@ REPO=https://github.com/$SLUG
 TAP=sunfmin/homebrew-tap
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
+# EX_TEMPFAIL: the exit factorium's [cut] reads as the release host having had
+# no room, not as a failure.
+NO_RUNNER=75
 
 usage() {
     echo "usage: release.sh build <vX.Y.Z> <outdir> | desc [<text>] | prepare|publish|cut <vX.Y.Z>" >&2
@@ -266,13 +272,19 @@ annotations() {
     done
 }
 
+# never_ran <jobs>: the run has jobs, and none has had a runner. Jobs that
+# could not be read say neither.
+never_ran() {
+    [ -n "$1" ] && ! echo "$1" | grep -Eqv ' (0|null) 0$'
+}
+
 # missing_runner <repo> <jobs>: a run that failed did so only as GitHub gave it
 # no runner. The tap's: nothing ran. This repo's: one job of the matrix can
 # lack a runner when the others built, and GitHub calls that job cancelled or
 # failure; a job that failed on a runner would fail again.
 missing_runner() {
     if [ "$1" = "$TAP" ]; then
-        [ -n "$2" ] && ! echo "$2" | grep -Eqv ' (0|null) 0$'
+        never_ran "$2"
     else
         echo "$2" | awk '$2 == "success" || $2 == "skipped" { next }
             ($2 == "cancelled" || $2 == "failure") && $3 == "0" && $4 == "0" { lost = 1; next }
@@ -312,9 +324,10 @@ poll() {
 }
 
 # check_run: $current is not green: runs it again when it had no runner, and
-# fails the cut when it failed otherwise or the limit is up.
+# fails the cut when it failed otherwise or the limit is up: with NO_RUNNER
+# when that is all that is wrong, as that hides the failure for a day.
 check_run() {
-    run=${current%% *} state=${current#* }
+    run=${current%% *} state=${current#* } code=1
     case "$state" in
     completed*)
         publishing=''
@@ -327,19 +340,26 @@ check_run() {
                 dispatch
                 return
             fi
+            code=$NO_RUNNER
         fi
         echo "release: run $run of $repo $tag ended '$state'$lost" >&2
         gh run view "$run" -R "$repo" --log-failed >&2 || true
-        exit 1
+        exit "$code"
         ;;
     esac
     in_time || {
         if [ -n "$run" ]; then
             echo "release: run $run of $repo $tag still '$state' after ${limit}s: gh run view $run -R $repo$lost" >&2
+            # Not one that waits for something else (another run, an approval).
+            case "$state" in
+            queued* | in_progress*) never_ran "$(run_jobs "$repo" "$run")" && code=$NO_RUNNER ;;
+            esac
         else
             echo "release: no release.yml run of $NAME $tag in $repo after ${limit}s$lost" >&2
+            # $before, the last run there was, is one that had no runner.
+            case "$lost" in *" $before") code=$NO_RUNNER ;; esac
         fi
-        exit 1
+        exit "$code"
     }
 }
 
