@@ -1114,6 +1114,12 @@
       "test": "wxread-watch::tests::a_row_written_late_or_of_another_database_is_new",
       "hash": "f8581eca37492ae6",
       "reason": "It asserts that a row sent before those already answered is new, that a mark in one database does not hide a row of the same chat in another, and the order of rows sent in the same second; the other test runs the live watch on messages each sent later than the last, no chat's mark in one database above its row in another. Folding these in would change the stream whose order it checks and add waits on a live process."
+    },
+    {
+      "suite": "rust",
+      "test": "wxread-media::image::tests::v1_and_the_older_format_need_no_key",
+      "hash": "ab3088091d4d37aa",
+      "reason": "It checks what opens without the account's key: V1 with no key given, needs_key false for V1, and the older XORed format holding a PNG and, under byte 0, a JPEG. what_is_not_an_image_or_is_cut_short_is_refused asserts only refusals, of V2 and unknown bytes, so no assertion maps; the two share no setup, and one test of both would hide whether opening or refusing broke."
     }
   ],
   "kept_files": [
