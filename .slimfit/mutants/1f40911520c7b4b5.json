@@ -1,0 +1,24 @@
+{
+  "tree": "de8b834499e32b45abdc200d4275284570a732c9+d1fba762150c532c",
+  "picker": "claude-code:19169a2d:claude-opus-5-6",
+  "author": "codex:ringmaster-61:gpt-6.3-astra",
+  "none": "No Rust source line changes. The 13 removed tests drove only packaging/release.sh's prepare, publish and cut, which the change deletes as sendoff now tags, dispatches, waits and cleans up; the build, the formula's desc and the six-archive publisher keep their tests",
+  "removed_tests": {
+    "rust": [
+      "crates/cli/tests/release.rs:129: a_cut_commits_its_version_tags_it_and_waits_for_the_taps_run",
+      "crates/cli/tests/release.rs:154: prepare_builds_the_version_and_leaves_the_tag_and_the_wait_to_publish",
+      "crates/cli/tests/release.rs:169: a_release_by_hand_is_both_parts_in_one_command",
+      "crates/cli/tests/release.rs:256: a_matrix_job_without_a_runner_retries_wxread_before_the_tap_is_run",
+      "crates/cli/tests/release.rs:277: both_workflows_can_lose_a_runner_in_one_cut",
+      "crates/cli/tests/release.rs:291: a_dispatch_that_failed_but_took_effect_has_its_run_cancelled",
+      "crates/cli/tests/release.rs:300: a_matrix_job_without_a_runner_cannot_extend_the_cut_deadline",
+      "crates/cli/tests/release.rs:309: a_failed_build_and_skipped_publish_stop_the_cut_before_the_tap_is_run",
+      "crates/cli/tests/release.rs:319: a_run_never_given_a_runner_is_run_again_on_the_same_build_and_tag",
+      "crates/cli/tests/release.rs:339: a_run_that_fails_fails_the_cut_and_takes_its_tag_away",
+      "crates/cli/tests/release.rs:358: a_run_never_given_a_runner_is_not_run_again_past_the_limit",
+      "crates/cli/tests/release.rs:369: a_run_unfinished_at_the_limit_is_cancelled_before_the_tag_is_taken_away",
+      "crates/cli/tests/release.rs:379: a_version_origin_has_already_is_not_cut_again"
+    ]
+  },
+  "added_lines": 0
+}
