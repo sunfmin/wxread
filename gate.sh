@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The director runs this once before pushing main.
 # Besides rustup it needs cargo-flux (./verify.sh names the one to install),
-# cargo-nextest (`cargo install cargo-nextest --locked`) and slimfit, truefit
-# and docfit (Homebrew's `sunfmin/tap/<name>`).
+# cargo-nextest (`cargo install cargo-nextest --locked`) and slimfit, truefit,
+# docfit and sendoff (Homebrew's `sunfmin/tap/<name>`).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,6 +23,16 @@ truefit contract
 # Catch duplicate ADR numbers, including ones chosen in parallel.
 ./adr-numbers-test.sh >/dev/null
 ./adr-numbers.sh
+
+# Check the universal binary and formula offline.
+sendoff_min=0.1.0
+sendoff_said=$(sendoff --version 2>&1) || sendoff_said="no sendoff: $sendoff_said"
+sendoff_has=$(printf '%s\n' "$sendoff_said" | sed -nE 's/^sendoff ([0-9]+\.[0-9]+\.[0-9]+)(\+.*)?$/\1/p')
+if [ "$(printf '%s\n' "$sendoff_min" "$sendoff_has" | sort -t. -k1,1n -k2,2n -k3,3n | sed -n 1p)" != "$sendoff_min" ]; then
+  echo "gate: 'sendoff check' needs sendoff $sendoff_min or newer, got '$sendoff_said'. Run brew upgrade sunfmin/tap/sendoff (or brew install sunfmin/tap/sendoff)." >&2
+  exit 1
+fi
+sendoff check
 
 # What release.yml runs to publish a tag's release: it ends published, never
 # a draft, whatever a failed cut left.

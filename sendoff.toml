@@ -1,0 +1,2 @@
+version_file = "Cargo.toml"
+needs = ["docfit", "slimfit", "truefit"]
