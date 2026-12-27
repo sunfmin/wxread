@@ -50,7 +50,7 @@ with:
 npx skills add sunfmin/wxread
 ```
 
-macOS only, Apache-2.0 ([ADR 0001](docs/adr/0001-macos-only-and-apache-2.md)).
+wxread is licensed under Apache-2.0 ([ADR 0001](docs/adr/0001-macos-only-and-apache-2.md)).
 The formats are as [wechat-cli](https://github.com/huohuoer/wechat-cli) and
 wechat-decrypt (both Apache-2.0) found them. Voice messages are decoded by
 silk-decoder-rs (MIT), vendored in [crates/silk](crates/silk)
@@ -68,13 +68,12 @@ See [AGENTS.md](AGENTS.md) for how the director uses `ringmaster` and
 
 ## Cutting a release
 
-Only when the owner asks, run `packaging/release.sh cut vX.Y.Z` on a clean
-`main`. [`packaging/release.sh`](packaging/release.sh) commits the version,
-builds it and pushes only the tag. The director pushes the version commit
-to `main` once the gate passes.
+Only when the owner asks for a release, run `sendoff plan wxread`. Review
+the commits, version, order and any refusals, then run `sendoff run <plan id>`
+([ADR 0023](docs/adr/0023-sendoff-releases-wxread.md)).
 
 The tag starts [`.github/workflows/release.yml`](.github/workflows/release.yml),
 which publishes the macOS, Linux and Windows archives for arm64 and x86_64.
-Once that succeeds, the script runs the release workflow in
-[sunfmin/homebrew-tap](https://github.com/sunfmin/homebrew-tap) to sign,
-notarize and publish the Homebrew build.
+At the same tag, [sunfmin/homebrew-tap](https://github.com/sunfmin/homebrew-tap)
+runs [`packaging/release.sh`](packaging/release.sh) to build the universal
+macOS binary, then signs, notarizes and publishes it for Homebrew.

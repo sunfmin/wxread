@@ -157,7 +157,9 @@ fn a_build_refuses_what_is_not_cargos_version_tag() {
 fn the_readme_gives_the_one_way_a_release_is_made() {
     assert!(README.contains("[`packaging/release.sh`](packaging/release.sh)"), "{README}");
     assert!(README.contains("Only when the owner asks"), "{README}");
-    assert!(README.contains("`packaging/release.sh cut vX.Y.Z`"), "{README}");
+    let (_, plan) = README.split_once("`sendoff plan wxread`").expect("plan wxread first");
+    let (review, _) = plan.split_once("`sendoff run <plan id>`").expect("run the reviewed plan");
+    assert!(review.contains("Review"), "{README}");
     assert!(README.contains("https://github.com/sunfmin/homebrew-tap"), "{README}");
     let workflow = ".github/workflows/release.yml";
     assert!(README.contains(&format!("[`{workflow}`]({workflow})")), "{README}");

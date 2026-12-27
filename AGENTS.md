@@ -10,4 +10,7 @@ record them before the gate.
 Workers test their changes and commit by file. Use `ringmaster ask` for a
 decision and `ringmaster done` to report. The director reviews the combined
 diff, runs [`./gate.sh`](gate.sh) once and pushes `main` directly when green.
-See [README.md](README.md) for owner-requested releases.
+
+Only when the owner asks for a release, run `sendoff plan wxread`. Review
+the plan, then run `sendoff run <plan id>`. Check both workflows as described
+in [ADR 0023](docs/adr/0023-sendoff-releases-wxread.md).

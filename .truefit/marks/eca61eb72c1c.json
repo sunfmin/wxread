@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "Only when the owner asks for a release, run `sendoff plan wxread`. Review the plan, then run `sendoff run <plan id>`. Check both workflows as described in [ADR 0023](docs/adr/0023-sendoff-releases-wxread.md).",
+  "source": "AGENTS.md:14",
+  "why": "An instruction to the agent handling the release. wxread cannot tell who asked for it."
+}

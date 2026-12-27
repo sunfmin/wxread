@@ -11,7 +11,7 @@
 standins = []
 
 [promises]
-sources = ["CLAUDE.md", "docs/adr/*.md"]
+sources = ["AGENTS.md", "docs/adr/*.md"]
 # The suite: cargo's tests, on the toolchain ./gate.sh runs them on, and the
 # gate's own shell tests (./*-test.sh).
 tests = '''
@@ -20,9 +20,9 @@ PATH="$HOME/.cargo/bin:$PATH" RUSTUP_TOOLCHAIN=$(sed -n 's/^RUSTUP_TOOLCHAIN=//p
 '''
 
 [[promise]]
-name = "released-for-macos-alone"
-says = "wxread reads WeChat for Mac 4.x's own databases and files, which exist only on a Mac where WeChat is logged in, so it is built and released for macOS alone (arm64 and x86_64, through Homebrew): the one departure from the five platforms (macOS, Linux and Windows) every other agent CLI here is released for."
-source = "docs/adr/0001-macos-only-and-apache-2.md:3"
+name = "universal-homebrew-build"
+says = "`packaging/release.sh build vX.Y.Z OUT` writes a universal macOS binary and a Homebrew formula."
+source = "docs/adr/0023-sendoff-releases-wxread.md:16"
 check = ["test a_build_is_one_universal_binary_of_both_macos_arches_and_a_formula"]
 
 [[promise]]

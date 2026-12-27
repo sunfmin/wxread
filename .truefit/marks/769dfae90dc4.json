@@ -1,0 +1,6 @@
+{
+  "mark": "not",
+  "sentence": "sendoff retries the tap workflow only.",
+  "source": "docs/adr/0023-sendoff-releases-wxread.md:23",
+  "why": "The retry policy belongs to sendoff. wxread keeps its tag workflow available for a missing runner."
+}
