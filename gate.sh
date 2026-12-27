@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The definition of "may land": the same for a person and for afkconvoy.
+# The director runs this once before pushing main.
 # Besides rustup it needs cargo-flux (./verify.sh names the one to install),
 # cargo-nextest (`cargo install cargo-nextest --locked`) and slimfit, truefit
 # and docfit (Homebrew's `sunfmin/tap/<name>`).
@@ -16,14 +16,11 @@ export PATH RUSTUP_TOOLCHAIN
 
 cargo fmt --all --check
 
-# Every document in its one home, within its budget; every stand-in's
-# contract, of which there is none yet (truefit.toml says why).
+# Check document budgets and each stand-in's contract.
 docfit check
 truefit contract
 
-# Every ADR has a number of its own: two branches built in parallel can each
-# take the next free one, and the second to land is caught here. The check is
-# itself tested.
+# Catch duplicate ADR numbers, including ones chosen in parallel.
 ./adr-numbers-test.sh >/dev/null
 ./adr-numbers.sh
 

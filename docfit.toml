@@ -21,7 +21,7 @@
 "docs/adr/0016-several-groups-are-left-in-turn-stopping-at-the-first-failure.md" = "adr"
 "docs/adr/0017-the-group-opened-is-told-by-its-member-count-and-newest-messages.md" = "adr"
 "docs/adr/0018-the-help-is-one-manual-assembled-where-each-fact-lives.md" = "adr"
-"docs/agents/afkconvoy.md" = "agent"
+"AGENTS.md" = "agent"
 "skills/wxread/SKILL.md" = "skill"
 # One mechanism each: the path a leave takes through WeChat's window, and the
 # rule WeChat names a Moment's cached media by.

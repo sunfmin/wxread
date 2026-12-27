@@ -6,4 +6,4 @@ root = "."
 [check]
 coverage_slack = 1
 growth_allowance = 50
-mutants_target = "origin/main"
+target = "origin/main"

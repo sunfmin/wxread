@@ -1,5 +1,5 @@
 //! Run a copy of `packaging/release.sh` with tests/release/stand-in for
-//! gh and the build tools, a cut as factorium runs it: prepare, then publish.
+//! gh and the build tools. Exercise both `cut` and its two steps separately.
 //! Only a cut needs a Git repo and a bare origin.
 //! Check its version commit, tag, runner retries and cleanup on failure,
 //! along with the formula description, audience marker and shipped skill.
@@ -29,7 +29,7 @@ fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(out.stdout).unwrap().trim().to_string()
 }
 
-/// The two commands of a cut, as factorium.toml's `[cut]` runs them.
+/// The two steps of `release.sh cut` in separate processes.
 const CUT: &[&[&str]] = &[&["prepare", "v1.2.3"], &["publish", "v1.2.3"]];
 
 /// `release.sh <args>` for each of `runs` until one fails, in one repo at
@@ -135,7 +135,7 @@ fn a_cut_commits_its_version_tags_it_and_waits_for_the_taps_run() {
     assert!(toml.contains("foo = { version = \"1\" }"), "only the package's version: {toml}");
     assert_eq!(git(&ran.repo, &["log", "-1", "--format=%s"]), "wxread 1.2.3");
     assert_eq!(git(&ran.repo, &["status", "--porcelain"]), "", "all of it committed");
-    // the tag stays on HEAD, here and on origin, for factorium's tag step
+    // Both tags must point to the version commit.
     let head = git(&ran.repo, &["rev-parse", "HEAD"]);
     assert_eq!(git(&ran.origin, &["rev-parse", "v1.2.3^{commit}"]), head);
     assert_eq!(git(&ran.repo, &["rev-parse", "v1.2.3^{commit}"]), head);
@@ -149,8 +149,7 @@ fn a_cut_commits_its_version_tags_it_and_waits_for_the_taps_run() {
     assert!(!ran.argv.contains("gh run cancel"), "{}", ran.argv);
 }
 
-/// The part that holds the host asks GitHub for nothing and tags nothing; the
-/// part that waits takes only the commit it built.
+/// Only publish may tag the prepared commit and start the workflows.
 #[test]
 fn prepare_builds_the_version_and_leaves_the_tag_and_the_wait_to_publish() {
     let ran = release(&[&["prepare", "v1.2.3"]], &[], &[]);
@@ -418,7 +417,9 @@ fn a_build_refuses_what_is_not_cargos_version_tag() {
 #[test]
 fn the_readme_gives_the_one_way_a_release_is_made() {
     assert!(README.contains("[`packaging/release.sh`](packaging/release.sh)"), "{README}");
-    assert!(README.contains("[`[cut]`](factorium.toml)"), "{README}");
+    assert!(README.contains("Only when the owner asks"), "{README}");
+    assert!(README.contains("`packaging/release.sh cut vX.Y.Z`"), "{README}");
+    assert!(README.contains("https://github.com/sunfmin/homebrew-tap"), "{README}");
     let workflow = ".github/workflows/release.yml";
     assert!(README.contains(&format!("[`{workflow}`]({workflow})")), "{README}");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

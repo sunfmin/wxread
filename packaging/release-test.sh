@@ -27,8 +27,8 @@ failures=0
 # run 8 failed as lost's and run 9 on a runner; lost-unseen, run 8 did and no
 # run is seen after it; lost, run 8 failed with a job no runner took, all else is green;
 # cancelled, someone cancelled run 8 with that job waiting; ran, run 8 failed
-# on a runner; fail, cargo fails; stop, run 8 is queued and stop-tap, the tap's
-# run is, as the script's first sleep brings it factorium's TERM.
+# on a runner. In fail, cargo fails. The first sleep sends TERM while run 8
+# is queued (stop) or the tap's run is queued (stop-tap).
 mkdir "$work/bin"
 stub() {
   # shellcheck disable=SC2016 # the stub expands it

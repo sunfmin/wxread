@@ -1,10 +1,7 @@
 #!/bin/sh
-# One version of wxread (sunfmin/homebrew-tap's README is the contract): this
-# repo builds it; sunfmin/homebrew-tap's release workflow signs, notarizes and
-# publishes it. factorium.toml's [cut] runs `packaging/release.sh prepare
-# $FACTORIUM_VERSION` as its step and `publish` as its wait, off the host's
-# heavy queue, in one worktree at the base's tip, then factorium tags what
-# they left at HEAD and `brew upgrade`s sunfmin/tap/wxread.
+# Run `packaging/release.sh cut vX.Y.Z` only when the owner asks. This repo
+# builds wxread and publishes the archives. The release workflow in
+# sunfmin/homebrew-tap signs, notarizes and publishes the Homebrew build.
 #
 #   release.sh build <vX.Y.Z> <outdir>
 #                             what the tap's workflow runs at the tag: release
@@ -20,41 +17,31 @@
 #                             crates/cli/Cargo.toml's description, its one
 #                             home; <text> checks that text instead.
 #   release.sh prepare <vX.Y.Z>
-#                             the cut's part that uses the host: writes X.Y.Z
-#                             to Cargo.toml (and Cargo.lock), commits it and
-#                             builds it into $DIST. Tags nothing and asks
-#                             GitHub for no run.
+#                             writes X.Y.Z to Cargo.toml and Cargo.lock,
+#                             commits the version and builds it into $DIST.
+#                             Tags nothing and asks GitHub for no run.
 #   release.sh publish <vX.Y.Z>
-#                             the cut's part that waits, after prepare in the
-#                             same tree at the same commit: tags it v<X.Y.Z>,
-#                             pushes the tag and waits for the release.yml it
-#                             starts here; once that is green, runs the tap's
-#                             and waits for it (RELEASE_WAIT_LIMIT seconds for
-#                             all, from publish's start, default 3300). A run
-#                             that failed as GitHub gave it no runner is run
-#                             again on the same tag within that limit. On
-#                             failure cancels the outstanding run and deletes
-#                             the tag here and on origin, with its GitHub
-#                             release if one was made, and exits 75
-#                             (EX_TEMPFAIL: factorium tries the cut again by
-#                             itself) when GitHub's want of a runner alone
-#                             ended it, else 1. The tap then holds
-#                             nothing of this version, unless it was the tap's
-#                             own run that failed or was late after publishing
-#                             (its mirror comes last): that stays, and the
-#                             next cut publishes over it. On TERM it leaves
-#                             the tag and the tap's run both while that run
-#                             goes on or is green, else takes back both the
-#                             tag and this repo's run. Publishes nothing from
-#                             this host.
-#   release.sh cut <vX.Y.Z>   prepare, then publish: a release by hand.
+#                             tags the commit built by prepare as vX.Y.Z,
+#                             pushes the tag and waits for release.yml here.
+#                             On success, starts the tap's workflow and waits
+#                             for it too. Both share RELEASE_WAIT_LIMIT
+#                             seconds (default 3300), including retries on the
+#                             same tag when GitHub gave a job no runner.
+#                             On failure, cancels the outstanding run and
+#                             deletes this repo's release and the tag here
+#                             and on origin. Exits 75 (EX_TEMPFAIL) if the
+#                             only problem was a missing runner, otherwise 1.
+#                             A build the tap published before its mirror
+#                             failed stays until the next cut replaces it.
+#                             On TERM, keeps the tag if the tap's run is
+#                             underway or green.
+#   release.sh cut <vX.Y.Z>   prepare, then publish.
 #
 # DIST names the directory `prepare` builds into, dist/ by default.
 set -eu
 cd "$(dirname "$0")/.."
 
-# A cut runs under factorium's daemon, whose PATH may lack rustup's
-# ~/.cargo/bin. It goes last, so a cargo already on PATH still comes first;
+# Keep any cargo already on PATH ahead of rustup's fallback.
 # `toolchain` puts stable's own bin first below.
 PATH="$PATH:$HOME/.cargo/bin"
 export PATH
@@ -65,8 +52,7 @@ REPO=https://github.com/$SLUG
 TAP=sunfmin/homebrew-tap
 TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 DIST=${DIST:-dist}
-# EX_TEMPFAIL: the exit factorium's [cut] reads as the release host having had
-# no room, not as a failure.
+# EX_TEMPFAIL lets the caller distinguish a missing runner from a failed build.
 NO_RUNNER=75
 
 usage() {
@@ -323,9 +309,8 @@ poll() {
     echo "${found:-$current}"
 }
 
-# check_run: $current is not green: runs it again when it had no runner, and
-# fails the cut when it failed otherwise or the limit is up: with NO_RUNNER
-# when that is all that is wrong, as that hides the failure for a day.
+# Retry a run that got no runner while there is time. Return NO_RUNNER only
+# when the lack of a runner alone exhausted the wait.
 check_run() {
     run=${current%% *} state=${current#* } code=1
     case "$state" in
@@ -393,11 +378,9 @@ cancel_run() {
         echo "release: could not cancel run $run: gh run cancel $run -R $repo" >&2
 }
 
-# end_cut, on the cut's exit: on success the tag stays, for factorium's tag
-# step to find on HEAD. Otherwise cancel the outstanding run before deleting
-# the tag here and on origin. A tag we pushed takes its GitHub release
-# with it, deleted first: one left on a deleted tag becomes a draft,
-# which the tap's token cannot see, and the next cut's mirror waits for it.
+# On failure, cancel the outstanding run and delete the GitHub release before
+# deleting the tag here and on origin. Otherwise the release becomes a draft
+# the tap's token cannot see, and the next cut's mirror waits for it.
 end_cut() {
     status=$?
     [ "$status" -ne 0 ] || return 0
@@ -415,13 +398,10 @@ end_cut() {
     exit "$status"
 }
 
-# stopped, on TERM, which factorium sends as the wait's limit is up or its
-# daemon stops, KILL 2s later: too short for end_cut. A tap's run that goes on
-# or is green is left with its tag: factorium waits for the version the tag
-# names. With none, nothing would publish the tag, so it is taken back, and
-# this repo's run cancelled beside it, not before. A run not seen yet, or whose
-# cancel did not get through, fails on the missing tag and publishes nothing; a
-# release already made stays, as a draft the next cut's run publishes.
+# On TERM, keep the tag if the tap's run is in progress or green. Otherwise
+# delete the tag and cancel this repo's run in parallel. A run that misses
+# the cancellation fails on the missing tag. A release already made stays
+# as a draft for the next cut to publish.
 stopped() {
     trap '' TERM
     trap - EXIT
@@ -474,7 +454,6 @@ publish() {
     # Room for two runs GitHub gives no runner (it gives up after 900 to 1010s)
     # and then a slow green run here (40 of the last 45 took at most 610s, half
     # at most 298s) and at the tap (281 and 572s, its mirror included).
-    # factorium.toml's [cut] limit is over it.
     limit=${RELEASE_WAIT_LIMIT:-3300}
     # $repo is the one whose run is waited for, $current that run as latest_run
     # says it, $before the last one of an earlier cut of this same tag.

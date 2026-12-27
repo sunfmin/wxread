@@ -62,15 +62,19 @@ and encoded as MP3, when asked, by chelys-mp3 (MIT,
 
 ## Developing
 
-[`./gate.sh`](gate.sh) decides whether a change may land; its comments say
-what it checks and what it needs. Terms are in [GLOSSARY.md](GLOSSARY.md),
-decisions in [docs/adr](docs/adr).
+See [AGENTS.md](AGENTS.md) for how the director uses `ringmaster` and
+[`./gate.sh`](gate.sh) for the checks and their prerequisites. Terms are in
+[GLOSSARY.md](GLOSSARY.md), decisions in [docs/adr](docs/adr).
 
 ## Cutting a release
 
-factorium cuts it, through [`[cut]`](factorium.toml);
-[`packaging/release.sh`](packaging/release.sh) says how.
+Only when the owner asks, run `packaging/release.sh cut vX.Y.Z` on a clean
+`main`. [`packaging/release.sh`](packaging/release.sh) commits the version,
+builds it and pushes only the tag. The director pushes the version commit
+to `main` once the gate passes.
 
-The tag the cut pushes also runs [`.github/workflows/release.yml`](.github/workflows/release.yml),
-which builds wxread for macOS, Linux and Windows, arm64 and x86_64, and
-publishes the archives as this repository's GitHub release.
+The tag starts [`.github/workflows/release.yml`](.github/workflows/release.yml),
+which publishes the macOS, Linux and Windows archives for arm64 and x86_64.
+Once that succeeds, the script runs the release workflow in
+[sunfmin/homebrew-tap](https://github.com/sunfmin/homebrew-tap) to sign,
+notarize and publish the Homebrew build.
