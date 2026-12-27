@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The director runs this once before pushing main.
-# Besides rustup it needs cargo-flux (./verify.sh names the one to install),
+# Besides rustup (stable with both macOS targets) it needs cargo-flux (./verify.sh),
 # cargo-nextest (`cargo install cargo-nextest --locked`) and slimfit, truefit,
 # docfit and sendoff (Homebrew's `sunfmin/tap/<name>`).
 set -euo pipefail
@@ -34,13 +34,8 @@ if [ "$(printf '%s\n' "$sendoff_min" "$sendoff_has" | sort -t. -k1,1n -k2,2n -k3
 fi
 sendoff check
 
-# What release.yml runs to publish a tag's release: it ends published, never
-# a draft, whatever a failed cut left.
+# The tag workflow publishes all six archives, even from a draft.
 ./packaging/publish-release-test.sh >/dev/null
-
-# A cut that fails takes back the tag it pushed and that tag's release, so a
-# retry starts from neither.
-./packaging/release-test.sh >/dev/null
 
 # The gate's reading of Flux's summaries is itself tested.
 ./flux-summary-test.sh >/dev/null

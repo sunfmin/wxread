@@ -1,15 +1,14 @@
 # Every platform's wxread, published as this repository's GitHub release.
 #
-# When packaging/release.sh pushes vX.Y.Z to origin, build wxread at the tag on
+# When sendoff pushes vX.Y.Z to origin, build wxread at the tag on
 # stable Rust for macOS, Linux and Windows, each on arm64 and x86_64, each on a
 # runner of its own platform and arch so the binary is run once before it
 # ships: it must say `wxread X.Y.Z`, where X.Y.Z is Cargo.toml's version. The
 # archives and SHA256SUMS go to the release vX.Y.Z here, made or updated and
 # left published (packaging/publish-release.sh, tested by the gate).
 #
-# The signed, notarized macOS binary Homebrew installs is not this one: it is
-# sunfmin/homebrew-tap's release (packaging/release.sh). The macOS archives
-# here are unsigned.
+# These macOS archives are unsigned. The tap builds the universal binary
+# with packaging/release.sh build, then signs and notarizes it for Homebrew.
 #
 # A pull request that changes this file builds every target and publishes
 # nothing. workflow_dispatch publishes a tag already on origin again.

@@ -4,11 +4,8 @@
 # this repository's release <vX.Y.Z> (gh, GH_REPO and GH_TOKEN from the
 # environment), made if missing, the tag on origin required.
 #
-# When it succeeds the release is published, never a draft: a cut that fails
-# withdraws its tag, and GitHub turns a release already published on it into
-# a draft, which the tag's next run finds and must publish again. Another
-# repository's token (sunfmin/homebrew-tap's) cannot see a draft, and waits
-# for it until its cut fails too.
+# Publish any draft left from an earlier attempt. The tap's mirror waits
+# for SHA256SUMS and cannot see drafts with its own token.
 set -euo pipefail
 tag=$1
 cd "$2"
